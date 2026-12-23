@@ -25,7 +25,7 @@ const FRACTION: Record<string, 'sava' | 'dedh' | 'dhai' | 'sadhe' | 'paune' | 'h
   'सवा': 'sava', 'डेढ': 'dedh', 'ढाई': 'dhai', 'अढाई': 'dhai', 'साढे': 'sadhe', 'पौने': 'paune', 'पौन': 'paune', 'आधा': 'half', 'आधे': 'half',
 };
 const TIMES: Record<string, number> = { hundred: 100, hundreds: 100, sau: 100, soo: 100, thousand: 1000, hazar: 1000, hajar: 1000, k: 1000, lakh: 100_000, lac: 100_000, 'सौ': 100, 'हजार': 1000, 'लाख': 100_000 };
-const MONEY = /^(?:₹|rs|rs\.|rupees?|rupa?y[ea]s?|rupai|rupay|rupiya|rupaiya|rupya|rupye|inr|bucks?|रुपय[ेा]|रुपए|रुपये)$/, MINUTE = /^(?:min|mins|minutes?|minat|mint|mints|मिनट|मिनिट)$/, HOUR = /^(?:hours?|hrs?|ghant[aeo]|ghante|ghnt[ae]|घंट[ेाो]|घण्ट[ेा])$/;
+const MONEY = /^(?:₹|rs|rs\.|rupees?|rupe|rupa?iye|rupiye|rupa?y[ea]s?|rupai|rupay|rupiya|rupaiya|rupya|rupye|inr|bucks?|रुपय[ेा]|रुपए|रुपये)$/, MINUTE = /^(?:min|mins|minutes?|minat|mint|mints|मिनट|मिनिट)$/, HOUR = /^(?:hours?|hrs?|ghant[aeo]|ghante|ghnt[ae]|घंट[ेाो]|घण्ट[ेा])$/;
 /** What may follow a bare number so that it can only be a limit. */
 const LIMITER = /^(?:ke|k|se|tak|max|maximum|only|hi|ya|ka|ki|के|से|तक|का|की|ही|या)$/;
 const BEFORE_PRICE = /^(?:under|below|budget|limit|max|maximum|within|upto|to|over|than|only|most|of|is|for|cap|spend|around|about|at|hai|sirf|just)$/;
@@ -62,7 +62,9 @@ function numberAt(w: string[], i: number): Num | null {
     else if (timesOf(first) && first !== 'k') value = 1;
     else return null;
   }
-  const times = timesOf(w[at] ?? '');
+  // "Teen so rupe": "so" is a hundred only between a Hindi number and a price word.
+  const isSo = w[at] === 'so' && HINDI_NUMBERS.has(fold(first)) && (MONEY.test(w[at + 1] ?? '') || LIMITER.test(w[at + 1] ?? ''));
+  const times = isSo ? 100 : timesOf(w[at] ?? '');
   if (times && !(w[at] === 'k' && !/^\d/.test(first))) {
     if (w[at] === 'k' && /^(?:andar|under|ander|niche|neeche|liye|bhitar)$/.test(w[at + 1] ?? '')) return { value, len: at - i, strong }; // "300 k andar"
     value *= times; at++; strong = true;

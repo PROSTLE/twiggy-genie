@@ -22,6 +22,7 @@ it('leaves the cart alone after a question, a condition, a report, or a command 
 it('hears every limit, and loosens one only when plainly told to', () => {
   const read = (kind: string, t: string) => {
     if (kind.startsWith('max')) return `max ${limitChange(t, {}).set.maxTotal}`;
+    if (kind === 'none') return Object.keys(limitChange(t, {}).set).length ? 'a limit' : 'none';
     if (kind.startsWith('minutes')) return `minutes ${limitChange(t, {}).set.maxEtaMinutes}`;
     const { set } = limitChange(t, { maxTotal: 300 });
     return (set.maxTotal ?? 0) > 300 ? `raised ${set.maxTotal}` : limitsLifted(t).sure && limitsLifted(t).limits.includes('maxTotal') ? 'lifted' : 'stays';
@@ -30,6 +31,14 @@ it('hears every limit, and loosens one only when plainly told to', () => {
   expect(all.map(([kind, t]) => `${read(kind, t)} | ${t}`)).toEqual(all.map(([kind, t]) => `${kind} | ${t}`));
 });
 
+/** Not good, but known and counted: if this list grows, somebody made Genie ask more. */
+it('asks needlessly about these 31 of 300 harmless messages, and no more', () => {
+  const all = lines('asked-needlessly.txt').map((l) => l.split(' | ') as [string, string]);
+  expect(all.filter(([want, t]) => reading(t) !== want)).toEqual([]); // one that is quiet now belongs in orders.txt
+  expect(all.length).toBeLessThanOrEqual(31);
+});
+
+it('takes a clear yes as one', () => expect(lines('yes.txt').filter((t) => assent(t) === null)).toEqual([]));
 it('places nothing on an answer that is not a yes', () => expect(lines('not-a-yes.txt').filter((t) => assent(t) !== null)).toEqual([]));
 
 /** One of the blind phrases did not get a wrong answer but an exception. So: the same words in any order, and nothing may throw. */

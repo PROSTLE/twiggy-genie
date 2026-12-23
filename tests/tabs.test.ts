@@ -399,3 +399,65 @@ describe('the second round', () => {
       expect(await cart(u)).toEqual(left);
     });
 });
+
+describe('what forty blind conversations got wrong, without a model', () => {
+  const dishes = async (u: string) => (await viewCart(db, u)).items.map((i) => `${i.quantity} ${i.name.replace(/ \(.*/, '')}`);
+  it('does not turn butter naan into Paneer Butter Masala', async () => {
+    const u = await user(db, 'veg'), a = open(u);
+    await a.send('1 paneer butter masala');
+    expect((await a.send('and 5 butter naan')).text).toContain('butter naan');
+    expect(await dishes(u)).toEqual(['1 Paneer Butter Masala']);
+  });
+  it('says which of two dishes it could not find', async () => {
+    const u = await user(db, 'veg'), a = open(u);
+    expect((await a.send('2 masala dosa and 1 filter coffee')).text).toContain('It has no filter coffee');
+    expect(await dishes(u)).toEqual(['2 Masala Dosa']);
+  });
+  it('finds both when one kitchen has both', async () => {
+    const u = await user(db, 'veg'), a = open(u);
+    await a.send('1 dal makhani and 1 jeera rice');
+    expect((await dishes(u)).sort()).toEqual(['1 Dal Makhani', '1 Jeera Rice']);
+  });
+  it('"order it, same 1 fried rice" is the one in the cart', async () => {
+    const u = await user(db, 'veg'), a = open(u);
+    await a.send('1 veg fried rice'); await a.send('no dont order it');
+    await a.send('ok fine lets order it, same 1 fried rice');
+    expect((await viewCart(db, u)).items.map((i) => i.quantity)).toEqual([1]);
+    expect(await listOrders(db, u)).toEqual([]); // the card again, and not an order
+  });
+  it('"sirf 2 karo" makes four two', async () => {
+    const u = await user(db, 'veg'), a = open(u);
+    await a.send('4 gulab jamun'); await a.send('sirf 2 karo');
+    expect(await dishes(u)).toEqual(['2 Gulab Jamun']);
+  });
+  it('"not allergic to prawns, its crab" is a shellfish question, and holds the order', async () => {
+    const u = await user(db, 'nonveg'), a = open(u);
+    expect((await a.send('im not allergic to prawns, its crab i cant eat')).text).toContain('Should I keep shellfish out');
+    expect((await viewCart(db, u)).rules.allergy_unclear).toBe(true);
+  });
+  it('does not take "chalta" for a food, and does not ask about it for ever', async () => {
+    const u = await user(db, 'veg'), a = open(u);
+    await a.send('beti ko anda bilkul nahi chalta, allergy hai');
+    expect((await viewCart(db, u)).rules).toMatchObject({ avoid_allergens: ['egg'], allergy_unclear: false });
+  });
+  it('never says "noted" to something it did not do', async () => {
+    const u = await user(db, 'veg'), a = open(u);
+    await a.send('no nuts please my nephew is allergic');
+    expect((await a.send('he isnt coming anymore so nuts are fine now')).text).toContain('I keep peanut and tree nut out');
+    await a.send('something under 200');
+    expect((await a.send('actually make that 400, my friend is joining')).text).toContain('Should I raise your limit from ₹199 to ₹400?');
+  });
+  it('holds the order when the body speaks up, whatever the food is called', async () => {
+    const u = await user(db, 'veg'), a = open(u);
+    await a.send('masala dosa');
+    await a.send('ponkh khane se mere gale me sujan aa jati hai'); // a food no list here knows
+    expect((await viewCart(db, u)).rules.allergy_unclear).toBe(true);
+    await a.send('yes, place order');
+    expect(await listOrders(db, u)).toEqual([]);
+  });
+  it('knows that aloo is in Aloo Paratha for someone who avoids potatoes', async () => {
+    const u = await user(db, 'veg', ['potato']);
+    const { dishes: all } = await import('../src/core/catalogue');
+    expect(await codeOf(addToCart(db, u, { dishId: all.find((d) => d.name.startsWith('Aloo Paratha'))!.id }))).not.toBe('OK');
+  });
+});

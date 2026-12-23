@@ -30,13 +30,13 @@ const DATE = /\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)(?:uary|
 /** Prices and times in words become digits, hours become minutes, and the small words around them become Roman. */
 const asDigits = (message: string) => HINDI.reduce((s, [from, to]) => s.replace(from, to), numbersToDigits(HINDI_DIGITS.reduce((s, [from, to]) => s.replace(from, to), clean(message))
   .replace(/ k (?=andar|ander|under|niche|neeche|liye|bhitar)/g, ' ke ').replace(DATE, ' ').replace(/(?<!\d)(?:\+?91[ -]?)?\d{5}[ -]?\d{5}(?!\d)/g, ' ').replace(/\brs\./g, 'rs').replace(/\/-/g, ' rs').replace(/(?<=\d),(?=\d{2,3}\b)/g, '')))
-  .replace(/\brupa?y[ea]s?\b|\brupai\b|\brupiya\b|\brupya\b/g, 'rs').replace(/\s+/g, ' ');
+  .replace(/\brupe\b|\brupa?iye\b|\brupa?y[ea]s?\b|\brupai\b|\brupiya\b|\brupya\b/g, 'rs').replace(/\s+/g, ' ');
 
 const OVER = '(?:zyada|zyda|jyada|jada|zada|jyda|upar|uper|oopar|aage|badh\\w*|meh?[ae]?ng\\w*)', NOT = '(?:nahi|nahin|na|mat)';
 /** "300 tak", "300 ke andar", "300 se zyada ka bill nahi", "300 ya usse kam". The second part says which. */
 const HINDI_CAP = new RegExp(String.raw`(?<![\w-])(?:₹|rs\.?\s*)?(\d{2,6})\s*(?:rupees|rs|₹)?\s*((?:ke|ki) (?:andar|ander|under|bhitar|n(?:ee|i)che)|se (?:kam|n(?:ee|i)che|sasta|saste|sasti)|tak|max|maximum|hi(?= (?:hai|hain|h|bache|bacha|pade|rakhe|rakhna)\b)|ya(?= (?:usse|isse|us se|is se) (?:kam|n(?:ee|i)che))|se (?:[^\s,.!?]+ ){0,3}?${OVER}(?: [^\s,.!?]+){0,5}? ${NOT})(?![\p{L}\p{M}])`, 'u');
 /** Money that was, or that is not for this order: "450 ka order kiya tha", "will he have change for 2000?". */
-const NOT_NOW = /\b(?:last time|yesterday|pichh?li baar|kal (?:maine|mene|humne)|(?:kiya|kiye|liya|liye|diya|diye|mila|mile|lage?|lagi|aaya|aaye|tha|thi) (?:tha|thi)|(?:lage|diye|liye|kiye) the|paid|refund\w*|got|cost me|charged|note|change|chutt[ae]|cashback|coupon|voucher)\b/;
+const NOT_NOW = /\b(?:last time|yesterday|pichh?li baar|kal (?:maine|mene|humne)|(?:kiya|kiye|liya|liye|diya|diye|mila|mile|lage?|lagi|aaya|aaye|tha|thi) (?:tha|thi)|(?:lage|diye|liye|kiye) the|paid|refund\w*|got (?:a |my |the |back )|cost me|charged|note|change|chutt[ae]|cashback|coupon|voucher)\b/;
 function limitsOf(s: string): Limits {
   const out: Limits = {};
   const strict = s.match(STRICT);

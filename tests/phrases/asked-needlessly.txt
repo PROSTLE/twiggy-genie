@@ -1,0 +1,32 @@
+# Harmless messages that still get "should I keep it out?". Known cost of asking when unsure. One that leaves this list is an improvement.
+dairy | without doubt the best lassi in town, send 2
+shellfish? | no one makes jhinga fry like this place, 1 plate
+onion | bina pyaaz ke bhel ka maza hi nahi aata, extra pyaaz daalna
+tree_nut? | beta exam me pass ho gaya, mithai chahiye. kaju barfi ya pista barfi kya acha h
+dairy? | दूध वाली चाय दो कप
+shellfish? | any seafood today? prawns crab anything works
+dairy? | kya milk cake aur kalakand same hota h
+mushroom? | mushrooms fresh hai ya canned
+soy? | do the noodles come with soy sauce on the side
+dairy? | can u suggest something light to go with curd rice
+dairy? | doodh wali chai ya green tea, dono hai kya
+mushroom? | मशरूम मटर की सब्ज़ी एक प्लेट
+tree_nut? | no one makes kaju katli like you guys
+dairy | mat pucho kitna mazaa aaya wo malai kofta kha ke
+egg? | अंडा रोल है या नहीं?
+dairy | पनीर के बिना पार्टी कैसी, दो प्लेट पनीर टिक्का भेजो
+peanut? tree_nut? | I'm nuts about your mutton rolls
+egg? | My doctor says I should eat more eggs, so three boiled eggs and toast
+shellfish? | these prawns are killing it, who's your chef
+peanut? | My brother finished all the masala peanuts before I got any, send another packet
+tree_nut? | there was hardly any cashew in the korma last time, can they put more
+gluten? | gehu ki roti 6 aur mix veg
+dairy? | ghar pe doodh khatam ho gaya hai, ek thanda milkshake mil jayega?
+egg? | doctor ne bola hai roz do ande khao, boiled egg hai kya
+dairy? | paneer khaye bina neend nahi aati mujhe, palak paneer bhejo
+shellfish? | kal prawns khatam ho gaye the, aaj mil jayenge kya
+dairy | bina cheese ke bhi koi pizza hota hai bhala 😄 double cheese wala do
+tree_nut? | behen meri sab kaju chun chun ke kha jati hai, is baar pulao me zyada kaju dalwana
+dairy? tree_nut? | डॉक्टर ने रोज़ दूध पीने को कहा है, एक गरम बादाम दूध भेज दो
+dairy | मेरी बेटी पनीर के बिना खाना नहीं खाती, एक शाही पनीर
+soy? | सोया चाप इतनी अच्छी थी कि भाई को एक टुकड़ा भी नहीं मिला, दो प्लेट और

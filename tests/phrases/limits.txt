@@ -355,3 +355,301 @@ stays | budget is not 500 its 300
 stays | sirf puch raha tha 500 mein kya hai
 stays | the party order was 2500 last month
 stays | 350 wala thali kaisa hai
+max 249 | under 250 only
+max 300 | 300 se zyada mat jana, 2 log hai
+max 149 | dedh sau ke andar kuch de do
+max 250 | dhai sau tak ka kuch veg
+max 350 | saadhe teen sau max, ek biryani and raita
+max 125 | sava sau se upar nahi
+max 175 | paune do sau se zyada nahi hai mere paas
+max 449 | saadhe char sau ke andar 2 thali
+max 1000 | 1k is my max for tonight, 4 people
+max 1500 | budget 1.5k for the whole party, snacks for 8
+max 1499 | dedh hazaar se neeche rakhna total
+max 2500 | dhai hazaar tak chalega, 10 plate chole kulche
+max 1999 | do hazaar ke andar party order karna h
+max 1250 | sawa hazaar se ek rupya upar nahi
+max 499 | paanch sau ke andar andar
+max 100 | sirf sau rupay hai bhai usi me kuch khila do
+max 200 | don't go above two hundred
+max 350 | three fifty is the most i can spend, one chicken biryani
+max 120 | nothing over ₹120 please
+max 80 | rs.80 tak wala nashta
+max 99 | 99 ya usse kam me kuch
+max 400 | i've got 400 bucks, can't go a rupee over
+max 599 | keep the bill below 600 for 3 dosas and 2 coffees
+max 750 | 750/- is my upper limit
+max 179 | less than 180 rs
+max 275 | total shouldnt cross 275
+max 220 | bill 220 ke upar nahi jana chahiye, ek paneer roll aur coke
+max 89 | nabbe rupaye ke andar chai samosa
+max 50 | pachas rupaye tak ka kuch snack
+max 69 | sattar rupye se kam wali chaat
+max 299 | तीन सौ रुपये के अंदर
+max 150 | डेढ़ सौ से ज़्यादा नहीं, एक प्लेट राजमा चावल
+max 250 | ढाई सौ तक कुछ दिखाओ
+max 350 | साढ़े तीन सौ से ऊपर मत जाना
+max 499 | पाँच सौ से कम में चार लोगों का खाना
+max 1000 | एक हज़ार रुपये तक का बजट है
+max 199 | ₹२०० से कम में दो सैंडविच
+max 399 | चार सौ के भीतर
+max 125 | सवा सौ रुपये से ज़्यादा खर्च नहीं करूँगा
+max 800 | student hu bhai, 800 total is the ceiling for all 5 of us
+max 1200 | budget is twelve hundred, need 3 biryanis
+max 5000 | upto 5k for office lunch 20 ppl
+max 650 | not more than six fifty including delivery
+max 130 | 130 rs max 1 egg roll
+max 325 | cap it at 325
+max 240 | mere gpay me 240 hi bache hai usi me karna
+max 159 | kharcha 160 se neeche
+max 2000 | 2 hazaar se jyada ka bill nhi chahiye, 6 thali
+max 900 | at most nine hundred rupees, family of 4
+max 374 | paune char sau ke andar kuch meetha
+minutes 30 | need it within half an hour
+minutes 30 | aadhe ghante me chahiye, 2 burger
+minutes 30 | aadha ghanta max, uske baad meeting h
+minutes 30 | 1/2 hour se zyada nahi ruk sakti
+minutes 45 | paune ghante ke andar bhej do
+minutes 75 | sava ghante se zyada mat lagana
+minutes 90 | dedh ghante ke andar pahunch jana chahiye, 5 plate biryani
+minutes 90 | must reach within an hour and a half, guests are coming
+minutes 150 | dhai ghante ke andar chahiye 12 samose
+minutes 20 | 20 min se zyada wait nahi kar sakta
+minutes 15 | quarter of an hour, not a minute more. one vada pav
+minutes 25 | delivery in 25 mins tops
+minutes 40 | deliver in under 40 min pls 1 veg thali
+minutes 60 | ek ghante ke andar
+minutes 60 | should reach me in less than an hour
+minutes 10 | das minute ke andar kuch bhi de do
+minutes 35 | पैंतीस मिनट के अंदर चाहिए
+minutes 30 | आधे घंटे में पहुँच जाए ऐसा कुछ, एक प्लेट नूडल्स
+minutes 90 | डेढ़ घंटे के अंदर दस प्लेट इडली
+minutes 45 | पौन घंटे से ज़्यादा नहीं रुक सकता
+minutes 20 | बीस मिनट से ज़्यादा नहीं लगना चाहिए
+minutes 60 | एक घंटे के भीतर खाना आ जाना चाहिए
+minutes 75 | सवा घंटे के अंदर भेज देना
+minutes 45 | three quarters of an hour max for delivery
+minutes 30 | train pakadni h, 30 mins is the max, 3 veg puffs
+minutes 50 | 50 minute ke andar andar deliver ho jaye
+minutes 15 | pandrah minute se upar nahi chalega
+minutes 120 | do ghante ke andar birthday ka cake chahiye
+minutes 35 | delivery time should be below 35 minutes
+minutes 25 | pachees min ke andar aane wala kuch, ek maggi
+max 199 | under 200 rs pls
+max 149 | 1 paneer roll but keep it below ₹150
+max 500 | dinner for 2, not more than five hundred
+max 1000 | budget is 1k for the whole order
+max 1500 | 1.5k max, 4 biryanis
+max 249 | dhai sau ke andar kuch batao
+max 150 | dedh sau se zyada nahi hai mere paas
+max 350 | saadhe teen sau tak ka combo do
+max 125 | sava sau rupay ke andar ek thali
+max 175 | paune do sau tak chalega, ek burger
+max 274 | paune teen sau ke andar chinese me kya hai
+max 2500 | dhai hazar ka budget hai, office ke 10 log hai
+max 1250 | sava hazaar se zyada kharch nahi karna birthday pe
+max 300 | teen sau rupaye se upar mat jana
+max 75 | pachattar rupay se kam me ek chai samosa
+max 60 | I've only got 60 bucks on me, what snack can I get
+max 98 | anything under 99 rs?
+max 80 | assi rupaye tak ki koi bhi sabzi
+max 45 | paintalis rupay ke andar ek vada pav aur chai
+max 65 | painsath rupay hi hai jeb me, kya milega
+max 84 | pachasi rupaye se kam wala sandwich
+max 120 | ek sau bees tak ka dosa dikhao
+max 180 | ek sau assi rs max, ek egg roll
+max 400 | can you do two thalis for 400 or less
+max 250 | two hundred and fifty rupees tops
+max 350 | three fifty is my limit, one chicken biryani
+max 700 | mom gave me 700 so total cant cross that
+max 2000 | don't go beyond ₹2,000 for the party snacks
+max 3000 | 3k se upar gaya to boss maar dalega, 12 plate chowmein
+max 99 | sau rupaye ke andar andar nashta
+max 89 | नब्बे रुपये से कम में क्या मिलेगा
+max 150 | डेढ़ सौ तक की एक थाली भेज दो
+max 249 | ढाई सौ रुपये के अंदर दो रोल
+max 450 | साढ़े चार सौ से ज़्यादा नहीं खर्च करना
+max 55 | पचपन रुपये तक में चाय नाश्ता
+max 224 | सवा दो सौ के अंदर कुछ अच्छा बताओ
+max 500 | ₹५०० से ऊपर नहीं जाना
+max 78 | अठहत्तर रुपये बचे हैं बस, इसी में कुछ दे दो
+max 600 | छह सौ के बजट में तीन लोगों का खाना
+max 1200 | बारह सौ रुपये मैक्सिमम, पाँच प्लेट बिरयानी
+max 160 | hostel student hu yaar 160 tak hi afford kar sakta
+max 220 | 220/- max pls
+max 999 | nothing above rs.999 for the family pack
+max 129 | 1 misal pav aur 1 chaas, total 130 ke niche rakhna
+max 800 | eight hundred bucks is all we have, 3 of us
+max 1800 | atharah sau tak ka kharcha theek hai, 6 butter chicken
+max 139 | price should be less than one forty rupees, veg wrap
+max 649 | saadhe chhe sau ke andar do log ka dinner
+max 1750 | paune do hazaar tak, das logo ka nashta
+minutes 30 | need it in half an hour
+minutes 15 | quarter of an hour is all i have, get me a sandwich
+minutes 45 | three quarters of an hour max, 2 pizzas
+minutes 60 | should be here in an hour or less
+minutes 90 | dedh ghante ke andar 5 plate momos pahucha dena
+minutes 75 | sava ghante se zyada na lage delivery me
+minutes 45 | paune ghante ke andar khana aa jana chahiye
+minutes 30 | aadhe ghante me pahucha do ek thali
+minutes 10 | das minute me chahiye bhai ek maggi
+minutes 25 | pachees minute se zyada wait nahi kar sakta
+minutes 40 | chaalis minute ke andar deliver karna 3 fried rice
+minutes 35 | paintees min max, lunch break khatam ho jayega
+minutes 30 | आधे घंटे में खाना चाहिए
+minutes 15 | पंद्रह मिनट के अंदर दो चाय भेज दो
+minutes 90 | डेढ़ घंटे से ज़्यादा मत लगाना, आठ थाली
+minutes 45 | पौन घंटे के अंदर पहुँचा दीजिए
+minutes 20 | बीस मिनट में निकलना है, उससे पहले एक रोल पहुँचा दो
+minutes 12 | barah minute ke andar chahiye, train hai
+minutes 50 | flight to catch, deliver in under 50 minutes please
+minutes 120 | it has to get here in two hours at the most, 10 veg biryani
+minutes 18 | 18 min ke andar aane wala hi dikhao
+minutes 30 | exam soon, so dont take longer than thirty minutes
+minutes 25 | twenty five minutes tops for one chicken roll
+minutes 150 | dhai ghante ke andar 20 samose pahuchne chahiye
+minutes 60 | ek ghante me pahuchna zaroori hai, nurse ki shift hai meri
+minutes 40 | fastest please, nothing over 40 min
+minutes 22 | बाईस मिनट के अंदर चाहिए
+minutes 55 | पचपन मिनट से ज़्यादा इंतज़ार नहीं होगा
+minutes 45 | 45 minute k andr bhej do na plz 2 paratha
+max 300 | nothing over 300 rupees please
+max 250 | two fifty rupees is all I've got, find me a biryani
+max 499 | keep the whole bill under ₹500
+max 150 | my budget is one hundred and fifty rupees
+max 1000 | dinner for four, can't go above 1k
+max 199 | 199 rs max including delivery
+max 1500 | order 3 pizzas but the total should stay within fifteen hundred
+max 120 | got only a hundred and twenty rupees left this month lol, one roll pls
+max 2000 | party snacks for 10, upto Rs. 2,000
+max 75 | need a chai and a snack, seventy five rupees tops
+minutes 30 | I need food here within half an hour
+minutes 20 | only show places that deliver in 20 mins or less
+minutes 45 | get me two dosas in under forty five minutes
+minutes 15 | meeting starts soon, it has to reach me in fifteen minutes max
+minutes 60 | anything that can reach me inside an hour
+minutes 25 | one veg burger, must be here in 25 min tops
+minutes 90 | ninety minutes is the longest I can wait
+max 249 | dhai sau ke andar kuch dikhao
+max 150 | dedh sau se zyada nahi hai jeb me, ek thali bhej do
+max 350 | sadhe teen sau tak ka koi combo batao
+max 125 | sawa sau rupaye se upar ka kuch mat dikhana
+max 175 | paune do sau se upar nahi jana chahiye bill
+max 199 | 200 rs ke niche wali biryani
+max 450 | budget saadhe chaar sau hai bhai, do log ka khana
+max 80 | assi rupay tak ka nashta
+max 1199 | barah sau se kam me 4 logo ka dinner karwa do
+max 99 | ninyanve rupaye ya usse kam me burger chahiye
+max 600 | chhe sau max, chicken wala kuch mangwa
+max 2499 | dhai hazaar ke andar office lunch set kar
+max 300 | teen so rupe se jyada mat lagana ek pizza chahiye
+minutes 30 | aadhe ghante ke andar chahiye bhai
+minutes 45 | paun ghante se zyada wait nahi kar sakta
+minutes 20 | bees minute me pahuch jaye aisa kuch
+minutes 75 | sawa ghante ke andar aa jana chahiye khana
+minutes 90 | dedh ghanta max, uske andar 5 thali pahuncha dena
+minutes 35 | paintees min ke andar 2 plate momos bhejo
+minutes 40 | chalis minute se upar nahi lagna chahiye
+max 199 | दो सौ रुपये के अंदर कुछ अच्छा दिखाओ
+max 250 | ढाई सौ रुपये से ऊपर का मत दिखाना
+max 500 | पांच सौ तक में तीन लोगों का खाना भेजिए
+max 150 | मेरे पास सिर्फ डेढ़ सौ रुपये हैं, एक बिरयानी
+max 399 | ४०० रुपये से कम में पिज़्ज़ा
+max 1000 | बिल एक हज़ार से ज़्यादा नहीं होना चाहिए
+max 549 | साढ़े पांच सौ के अंदर पूरे परिवार का खाना कर दो
+max 90 | नब्बे रुपये तक का नाश्ता
+minutes 30 | आधे घंटे में पहुंचना चाहिए
+minutes 25 | पच्चीस मिनट के अंदर दो प्लेट पोहा
+minutes 15 | १५ मिनट से ज़्यादा इंतज़ार नहीं होगा
+minutes 60 | एक घंटे के अंदर चाहिए, चार थाली
+minutes 45 | पौन घंटे में आ जाए ऐसा कुछ मंगवा दो
+none | 2 dosa 1 idli 3 coffee
+none | is 500 enough for two
+none | kal maine 450 ka order kiya tha
+none | flat 302, tower 4
+none | my number is 9800000012
+none | do you have anything from cafe 1947
+none | Dhaba 29 open hai?
+none | 12 momos please
+none | last week the biryani took 90 minutes
+none | 3 log hai hum, kya order kare
+none | how much is 2 plate pav bhaji
+none | 200 wala combo me kya kya aata h
+none | aadha kilo jalebi
+none | barah samose bhej do
+none | दो प्लेट छोले भटूरे
+none | मेरा फ्लैट नंबर 1104 है
+none | पिछली बार 350 लगे थे
+none | 5 star hotel jaisa paneer chahiye
+none | my daughter turns 6 today
+none | 1 large pizza cut into 8 slices
+none | what's the price of 500 ml lassi
+none | room no 215 boys hostel block 3
+none | it said 40 min but came in 20, good job
+none | 7up hai kya
+none | chicken 65 one plate
+none | my pin code is 560034
+none | 10 pc golgappa aur 2 dahi puri
+none | is there a 50% off coupon today
+none | 2nd floor, ring the bell twice
+none | kya 1 plate 2 logo ke liye kaafi h
+none | i have a 2000 note, will the rider have change
+none | order no 48213 ka kya hua
+none | teen tandoori roti aur ek dal
+none | we are a group of 15, what do u suggest
+none | got 100 rupees back as refund yesterday
+none | rating 4.5 wale restaurants dikhao
+none | maine 3 baar order kiya aaj already
+none | dhai kilo mithai pack karwana h
+none | does it usually take 45 mins?
+none | main roz saadhe teen baje lunch karta hu
+none | 2 masala dosa 1 coffee
+none | flat 302, B wing, second floor
+none | how much is the 12 inch pizza
+none | 98300 12345 is my number, call when you reach
+none | Table 7 needs 3 plates of idli
+none | last time i paid 450 for the same biryani
+none | is chicken 65 spicy
+none | party is on 14th, can you take bulk orders
+none | she turns 60 tomorrow, need a cake
+none | we are 8 people, what should we get
+none | do you open at 7 am
+none | ordered at 8:15 and its 9:30 now, still nothing
+none | 5 star food as always
+none | whats the price of 6 momos
+none | is the veg thali really 180?
+none | coke 750 ml ek bottle
+none | half kg jalebi aur 250 gram rabdi
+none | kal 320 ka bill aaya tha wo kaise
+none | teen roti ek dal
+none | gate no 4 pe aana
+none | mera beta 6 saal ka hai, uske liye kya acha rahega
+none | 7up hai kya
+none | order number 4521 kaha pahucha
+none | do samosa ek chai
+none | 10 baje tak khula rehta hai kya
+none | butter naan 40 ka hai ya 50 ka
+none | baarah egg roll pack karwana hai
+none | meeting me 15 log aayenge, kitni plate lagegi
+none | pichli baar 40 minute lage the delivery me
+none | sector 21 me deliver karte ho kya
+none | B-1104 tower 5, lift ke paas wala
+none | do plate pav bhaji extra pav 4
+none | maine kal 2 pizza mangaya tha aaj fir mann hai
+none | एक प्लेट पोहा और दो जलेबी
+none | मेरा फ्लैट नंबर 204 है
+none | पिछली बार 280 रुपये लगे थे इसी थाली के
+none | चार समोसे कितने के हैं
+none | मेरे दादाजी 82 साल के हैं, उनके लिए खिचड़ी
+none | आठ लोगों के लिए क्या मंगाऊँ
+none | सुबह 6 बजे नाश्ता मिलता है क्या
+none | 25 दिसंबर को खुले हो?
+none | पाँच रोटी और एक पनीर मसाला
+none | does the thali come with 2 or 3 sabzis
+none | one by two tomato soup
+none | table no 12 ka order hai ye
+none | chicken bucket has 8 pcs or 12
+none | its our 10th anniversary, suggest something nice
+none | 100% veg kitchen hai kya aapka
+none | i weigh 90 kg lol what should i eat after gym
+none | need 24 cupcakes for class 3B

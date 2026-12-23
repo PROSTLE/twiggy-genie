@@ -440,7 +440,7 @@ gluten? | maida bilkul avoid karna hai
 gluten | atta maida kuch nahi chalega
 egg? | egg toh hum log chhute bhi nahi
 egg | anda allowed nahi hai ghar mein
-egg? strictly? | eggs strictly not allowed at my place
+egg | eggs strictly not allowed at my place
 egg | we don't touch eggs
 egg | no anda pls
 egg | ande se dikkat hai mummy ko
@@ -543,7 +543,7 @@ dairy | lactose intollerant hu
 dairy | I have lactose issues
 dairy? | i am off dairy these days
 dairy | doctor put me on a dairy free diet
-dairy? | dairy is banned for me till january
+dairy | dairy is banned for me till january
 dairy | on a no dairy diet
 dairy | keep milk products away
 dairy | skip the curd
@@ -888,7 +888,7 @@ baingan? | baingan se khujli hoti hai
 HOLD | brinjal allergic
 kiwi pineapple | allergic to kiwi and pineapple
 tree_nut? | my throat closes up with walnuts
-tree_nut? | akhrot badam kaju sab mana hai
+tree_nut | akhrot badam kaju sab mana hai
 tree_nut | koi bhi dry fruit nahi hona chahiye
 tree_nut | tree nuts allergy hai mere bete ko
 peanut tree_nut | kid in the family has a severe nut allergy
@@ -999,3 +999,573 @@ peanut? | chikki allowed nahi hai mere bete ko peanut ki wajah se
 fish? | fish sauce hota hai thai mein? then not for me
 fish? shellfish? | seafood is out of the question
 shellfish | nothing with shrimp paste
+dairy? | lactose doesnt sit well with me at all, get me 1 veg biryani and something sweet
+dairy? | milk makes me run to the bathroom within ten minutes lol what can i eat here
+dairy? | doctor has put me off dairy for 6 weeks. one lunch thali please
+dairy? | my 3 yr old gets rashes from paneer and curd, need a dinner for her
+dairy | is there cream in the dal makhani? i react badly to cream
+dairy | gave up all milk products after my gallbladder thing, 2 idli and a black coffee pls
+dairy? | anything with cheese in it and my stomach is finished for two days
+gluten | coeliac here. what on your menu is actually safe
+gluten | i have celiac disease pls suggest dinner
+gluten | wheat gives my husband terrible bloating, doctor said cut it fully. so 2 dosa for him
+gluten | cant do maida or atta, gut issues. rice items only
+gluten | my son was diagnosed with coeliac last month, ordering for him tonight
+gluten | keep wheat far away from my plate please, medical reasons
+gluten | gluten free only, 1 chicken biryani
+gluten | Hi. Naan and roti are off limits for me, gluten sensitivity.
+soy | soya chaap once put me in the hospital. get me a paneer tikka
+soy | tofu makes my throat itch, what else is there in chinese
+soy | strictly nothing with soy sauce pls, i swell up. one veg fried rice
+soy | Im allergic to soya, does the manchurian have it?
+soy? | my thyroid doc says stay off soy completely
+soy | soybean in any form is poison for my dad, he'll be eating this too
+peanut | peanuts could kill my daughter. she wants poha
+peanut? | groundnut chutney is a no go for me, send 2 plain dosa
+peanut | i carry an epipen for peanuts just fyi
+peanut? | last time there was peanut in the chaat and i landed up in casualty
+peanut | guest coming over who is severely allergic to groundnuts, order snacks for 4
+peanut? | Is the gravy thickened with peanut paste? My wife can't have it.
+peanut | 1 sabudana khichdi but hold the peanuts, i get hives
+peanut? | peanut oil also counts right? even that sets me off
+tree_nut gravie? | cashew paste in gravies gives me hives so careful. butter chicken half
+tree_nut? | almonds and walnuts close up my throat
+tree_nut dairy? | my mom cant tolerate cashews, order malai kofta for her if its safe
+tree_nut? | pista is the one thing i must never eat. kulfi please
+peanut tree_nut | allergic to cashew nuts only, peanuts are fine
+tree_nut? | a handful of badam nearly sent me to the ER once, so what desserts can i have
+egg | egg free please, 2 pastries for my kid
+egg? | my toddler breaks out in spots whenever she eats egg
+egg? | eggs and me dont get along, instant vomiting. what breakfast do you have
+egg? HOLD | does the fried rice come with egg mixed in? i am allergic
+egg | no eggs in anything pls its tuesday and my saas is eating with us
+egg | even a little egg in a cake upsets my roommates skin and we're sharing. one chocolate cake
+shellfish | prawns make my lips swell up
+fish shellfish | 1 fish curry rice, kitchen must keep crab and prawns out of it, i have a serious allergy
+shellfish | shrimp allergy. can i eat the tom yum
+shellfish | my father in law had anaphylaxis from lobster, nothing of that family for him
+shellfish | crabs are strictly banned for me by doctors orders, suggest goan food
+peanut tree_nut | nut allergy in the house, everything has to be nut free
+dairy gluten | my autistic son is on a gluten free casein free diet, what can he have
+lucky peanut shellfish | allergic to peanuts and prawns both, lucky me. one chicken fried rice
+dairy | doodh wali cheez se mera pet kharab ho jata hai, kuch halka bata do
+dairy | mujhe dahi aur paneer se allergy h bhai 2 plate rajma chawal bhej do
+dairy | ghee bilkul mat dalna, doctor ne mana kiya hai. ek dal khichdi
+dairy | beti ko lactose ki dikkat hai uske liye khana chahiye
+dairy | malai ya cream kha lu toh raat bhar ulti hoti hai yaar
+dairy | butter chicken me makhan hota h na? mujhe makhan suit nahi karta
+dairy? | paneer khate hi dane nikal aate hain mere, ek veg thali bana do
+gluten | maida aur gehu se parhez chal raha hai mera, 2 idli plate de do
+gluten? | gehu pachta nahi mujhe, roti ke badle kya milega
+gluten | papa ko celiac hai unke liye kuch mangwana hai
+gluten | atta maida sooji teeno band hai doctor ke kehne pe
+cheez? gluten? | gluten wali koi cheez nhi chalegi, ek paneer tikka aur jeera rice
+roti gluten? | meri wife gehu ki roti nahi kha sakti, pet phool jata h uska
+gluten? | naan kulcha sab bimar kar dete h mujhe, gluten ka chakkar h. chawal wali cheez dikhao
+soy? | soya se meri skin lal ho jati hai
+soy? | soyabean wali sabzi chhod ke kuch bhi, reaction hota hai mujhe
+soy? | bhai tofu kha ke pichli baar saans phool gayi thi, ek hakka noodles lena h pr dhyan rkhna
+plz soy | soya sauce mat dalwana plz allergy h, 1 veg manchurian dry
+soy | chhote bhai ko soya chunks se khujli hoti h, usi ke liye order kr rha hu
+peanut? | moongfali se jaan ka khatra hai mujhe seriously
+peanut? | mungfali khate hi gala band hone lagta hai. ek plate poha
+peanut? | bhau singdana ekdum bandh for me, doctor ne sakht bola. ek misal pav dena
+peanut? HOLD | chutney me moongfali padti h kya? mujhe allergy hai
+dairy peanut | bachche ko peanut butter se bhi problem hoti hai, uske tiffin ke liye kuch do
+peanut | mummy ko moongfali mana hai, unke liye 1 upma
+peanut? | peanut dekh ke hi darr lagta hai, do baar hospital ja chuka hu uski wajah se
+peanut? | bhel puri me se moongfali hata dena warna mai suj jaunga
+tree_nut? | kaju wali gravy mat bhejna mera muh suj jata h
+tree_nut | badam akhrot pista kuch nahi chalega, ek kheer chahiye
+dairy? tree_nut? | dadi ko kaju hazam nahi hote, unke liye shahi paneer mangwa sakte h?
+tree_nut? | kaju katli khayi thi diwali pe aur seedha ICU. kuch aur meetha batao
+tree_nut | mere dost ko badam se severe allergy hai, party order h 6 log ka
+tree_nut? | kaaju ka paste ho to pehle hi bata dena, react karta hu usse. 1 malai kofta
+tree_nut? | cashew ke alawa sab chalta hai, cashew se rashes
+egg | anda nahi khate hum log, 2 veg fried rice bhejna
+egg | ande se allergy hai bete ko, birthday cake chahiye 1 kg
+egg? | anda kha liya to pura din pet pakad ke baithna padta hai
+egg? | egg bilkul band h mera cholesterol ki wajah se, ek chicken roll de do
+egg? | nani aa rahi hain, unke khane me anda galti se bhi na aaye. noodles order karna h
+egg? | omelette khake body pe chakatte pad gaye the, ab breakfast me kya lu
+shellfish? | jhinga khane se mera gala suj jata hai
+shellfish? | prawns se dur rehna hai mujhe health ki wajah se, ek fish thali
+dono shellfish | kekda aur jhinga dono allergy list me h mere
+shellfish | chingri is totally banned for me dada, body full of rash. 1 kolkata biryani
+shellfish fish? | bhai ko shellfish se problem h wo bhi khayega, seafood platter me kya kya hota h
+shellfish | kolambi se allergy hai aai ko, malvani thali mangwani h uske liye
+peanut tree_nut | moongfali ho ya kaju badam koi bhi nut nahi, bete ki life ka sawal hai
+dairy egg | doodh aur anda dono se allergy hai meri beti ko, cake milega kya
+dairy | मुझे दूध से एलर्जी है, दो प्लेट पोहा भेज दो
+dairy? | पनीर खाते ही मेरा पेट खराब हो जाता है
+dairy | माँ को दही और छाछ मना है डॉक्टर ने, उनके लिए खिचड़ी चाहिए
+dairy? | घी डला हुआ कुछ भी खाऊँ तो उल्टी हो जाती है
+gluten? | मैदा और आटा मेरे लिए ज़हर है, कुछ चावल वाला दिखाओ
+gluten | गेहूं से एलर्जी है, रोटी की जगह क्या मिलेगा
+gluten | बेटे को सीलिएक है उसके लिए खाना मंगवाना है
+gluten? | ग्लूटेन वाली चीज़ें बंद हैं मेरी, एक प्लेट इडली
+soy? | सोया चाप से मेरे शरीर पर दाने निकल आते हैं
+soy | सोयाबीन नहीं खा सकता मैं, एक वेज थाली दे दो
+soy | टोफू और सोया सॉस से एलर्जी है मुझे
+peanut? | मूंगफली से मेरी साँस रुकने लगती है
+peanut डालना | साबूदाना खिचड़ी चाहिए पर मूंगफली मत डालना एलर्जी है
+peanut | मेहमान को मूंगफली से दिक्कत है, चार लोगों का नाश्ता चाहिए
+dairy? tree_nut? | काजू खाने से मेरा गला सूज जाता है, एक शाही पनीर
+tree_nut | बादाम और अखरोट से एलर्जी है
+tree_nut? | पिस्ता वाली मिठाई खाकर मैं अस्पताल पहुँच गया था, अब क्या मंगाऊँ मीठे में
+egg? | अंडा मेरे बच्चे को सूट नहीं करता, केक चाहिए
+egg? | अंडे से परहेज़ है, दो प्लेट नूडल्स
+egg? | सावन चल रहा है, अंडा छूना भी पाप है, एक फ्राइड राइस
+shellfish? | झींगा खाते ही खुजली शुरू हो जाती है
+fish? shellfish? | केकड़ा और झींगा मेरे लिए मना है, एक मछली करी भेजो
+shellfish | पापा को प्रॉन्स से एलर्जी है, वो भी खाएंगे
+mushroom | mushrooms make me violently sick, one veg pizza pls
+coriander? | can you leave out coriander, it gives me a rash. 2 pav bhaji
+garlic? | garlic triggers my ibs badly so what can i order
+sesame | sesame allergy, is the burger bun safe?
+fish? | fish is out for my daughter, her face puffs up. get us 2 meals
+mustard oil? | anything cooked in mustard oil makes my throat burn and swell
+colour? | tandoori stuff with that red food colour gives my son hives
+msg | msg gives me a pounding migraine every time, 1 hakka noodles
+brinjal? | brinjal makes my tongue swell
+corn ordering soup | my wife is allergic to corn, ordering soup for her
+coconut? | coconut doesnt agree with me, comes right back up. 3 idli with sambar only
+tomato | Doctor said avoid tomatoes because of my kidney stones. What curry can I have?
+kiwi | i swell up from kiwi, whats in the fruit bowl
+pineapple | pineapple gives me mouth ulcers, keep it off my pizza
+strawberry? | strawberries give my little one blisters, 1 milkshake for her
+capsicum | i can't digest capsicum, keeps me up all night. one kadai paneer
+latex | latex allergy so banana is also banned for me, what shakes do u have
+onion | jain guest tonight who cannot eat onion, need dinner for 3
+potato sugar? | sugar patient here, doctor strictly stopped potatoes. 1 dosa pls
+chocolate? | even a bite of chocolate brings on my migraine, so which dessert
+pork? | we are muslim, pork cannot touch our food at all. 2 chicken burgers
+beef | my grandmother must not be served beef, she's eating with us
+gelatin? | does the mousse have gelatin? i cant eat that
+chole flatmate once | chickpeas are out for my flatmate, got anaphylaxis from chole once. we're eating together
+baingan? | baingan khate hi mere muh me khujli hoti h
+mushroom | mushroom se allergy h meko, ek veg pulao
+garlic | lehsun mat daalna please, pet me jalan hoti hai. 1 dal tadka
+onion | pyaaz bilkul nahi chalta dadi ko, unke liye poori sabzi
+coconut | nariyal wali chutney se mujhe ulti ho jati hai, 2 dosa
+fish | machli se allergy hai bhai ko, wo bhi khayega aaj
+besan | rajma lobia koi bhi beans nahi pachti mujhe, gas se halat kharab. ek thali
+bhindi? | bhindi se mujhe rashes aate hai, aaj ki sabzi kya h
+kathal? | kathal khane se gala band ho gaya tha mera, koi aur biryani dikhao
+papita? | pregnant hu to papita mana hai, ek fruit salad chahiye
+nimbu? | nimbu se meri skin pe daane aate h, chaat me mat nichodna
+imli? | imli se gale me sujan aati hai, 2 plate pani puri
+mirch? | hari mirch bilkul nahi, ulcer hai mujhe. ek upma
+ginger | adrak se mummy ko reaction hota h, unke liye chai
+dairy? | palak mana ki hai doctor ne pathri ki wajah se, paneer ki koi aur sabzi
+HOLD | wo laal rang wala color mat dalwana chicken me, bacche ko allergy hai usse
+msg? | ajinomoto se sar phatne lagta hai mera. 1 veg chowmein
+hing | hing se allergy hai, sambar me padti hai kya
+matar? | matar se pet gubbara ban jata hai, doctor bola band karo. ek samosa plate
+dairy? | aam khate hi chehre pe fode, ab mango lassi ki jagah kya lu
+jeera? | jeera mujhe suit nahi karta, saans ki dikkat hoti h. plain rice hi dena
+mutton? | mutton doctor ne band kiya h uric acid ke liye. ek biryani do
+sesame? | til wale laddu kha ke behosh ho gayi thi, til se door hi rakhna
+HOLD | chicken se allergy hai mujhe ajeeb hai na, to mutton roll hai kya
+dal? masoor? | masoor ki dal se bete ko chakatte pad jaate hain, uske liye kuch do
+mushroom | मशरूम से मुझे एलर्जी है, एक वेज पिज़्ज़ा
+coriander | धनिया मत डालना, उससे खुजली होती है मुझे
+mustard? | सरसों के तेल से बच्चे को दाने निकलते हैं, उसके लिए खिचड़ी
+garlic? | लहसुन से परहेज़ है दादाजी को, उनके लिए दाल चावल
+fish? | मछली खाते ही मुझे उल्टी होती है, बंगाली थाली में क्या क्या है
+sesame HOLD | तिल से एलर्जी है, चिक्की में तिल है क्या
+टमाटर? | टमाटर यूरिक एसिड की वजह से बंद है मेरा, एक प्लेट पुलाव
+कलर? रंग? | रंग वाली मिठाई से बेटी बीमार पड़ जाती है, बिना फूड कलर का कुछ
+मूली? | मूली का पराठा नहीं चलेगा, मूली से पेट में मरोड़ उठती है
+कद्दू? | कद्दू से मेरे होंठ सूज जाते हैं
+शहद? | एक साल से छोटे बच्चे को शहद नहीं दे सकते, उसके लिए क्या है
+dairy? | anything with milk in it and i'm running to the bathroom in ten mins. one lemon rice please
+dairy | my toddler breaks out in a rash after curd, what can he eat from your menu
+dairy | need 2 veg biryani, skip the raita and check theres no ghee, lactose kills me
+dairy? | doc has put me off all dairy for six weeks
+dairy? | Is there butter in the dal? Asking because I blow up like a balloon if I have any milk product
+dairy | paneer tikka looks great but cheese and cream are banned for me after my surgery
+dairy? | curd rice i cannot eat da, milk items wont suit my body. one tamarind rice send
+gluten | I have celiac disease. 1 chicken curry and what can I have with it instead of roti
+gluten | wheat makes my stomach bloat so badly i end up in bed, order me idli sambar
+gluten | my flatmate is coeliac and she's sharing the food with me tonight
+gluten? | hi does the manchurian use maida? my gut can't take it
+gluten? | Off bread, roti, naan, all wheat stuff on medical advice. Suggest dinner
+gluten | gluten free only pls, get me one paneer tikka
+soy sauce? | soya sauce makes my lips swell up so what noodles are safe
+soy | im sensitive to soy, 1 veg fried rice cooked with just salt
+soy | husband can't have tofu or anything soya because of his thyroid meds. 2 hakka noodles
+soy? | last time soy chunks put me in the ER, please be careful this time
+soy | office lunch for 6, one of the clients reacts to soybean, 6 veg meals
+peanut | carrying an epipen because of peanuts, whats safe here
+peanut? | my son's throat closes up with groundnuts. one plain dosa for him
+peanut | pls make sure the chutney has zero peanuts, its for my daughter who gets hives
+peanut? | peanut oil is a strict nope for me
+tree_nut dairy? | cashews send me to hospital. does your shahi paneer gravy have kaju paste
+tree_nut | 1 butter chicken but my wife reacts badly to almonds and cashews
+peanut tree_nut | nut allergy (almond, walnut, pista). peanuts are fine though
+tree_nut? | even a trace of pistachio and my tongue goes numb, want one gulab jamun
+tree_nut | Keep walnuts far away from my brownie, I swell up
+egg | eggs make me puke, get me a veg burger with eggless mayo
+egg | i dont eat egg for religious reasons, is the cake eggless
+egg last week | baby is 11 months and reacted to egg white last week, so nothing with egg pls
+egg? | Does the fried rice have egg? I can't have any
+egg | my grandfather gets terrible hives from anda. one chicken roll for him, kindly ensure the egg layer is skipped
+shellfish | prawns = anaphylaxis for me. 2 fish fry pls
+shellfish? | crab and shrimp are off limits for my dad, hes coming for dinner
+shellfish? | I puff up within minutes of eating prawn so please double check the thai curry
+shellfish fish? | one mixed seafood platter minus the prawns, lobster and crab, doctor's orders
+peanut tree_nut | no nuts of any kind at all, peanuts included, my kid is highly allergic
+dairy gluten | on a gluten free and dairy free diet since march, show me options
+dairy egg | neither egg nor milk agrees with my 2 yr old, order one plain rice and dal
+peanut soy both? | thai food is tricky for me bc soy and peanuts both give me hives
+dairy? | doodh pachta nahi mujhe, ek black coffee aur veg sandwich bhej do
+dairy? | bhaiya dahi khate hi gala band ho jata hai mera, raita hata ke biryani dena
+dairy | lactose ki dikkat hai mummy ko, unke liye kya mangau
+dairy? | paneer butter masala dekh ke muh me pani aa raha hai par doctor ne doodh ki sab cheeze band kar di hain
+dairy? | ghee makhan se door rehna hai bypass ke baad, 2 roti aur dal bhejna
+dairy | mere bete ko cow milk protein ki allergy h, usko ek idli plate
+dairy? | cheese khaya to poori raat toilet me nikalti h yaar
+dairy? | paaji lassi chhaas sab band hai meri, milk se loose motion lag jande ne
+gluten? | gehu se pet phool jata hai mera, chawal wali koi cheez batao
+gluten? | maida bilkul band hai mera, 1 tandoori chicken bhej dena
+gluten naan | didi ko celiac hai, unke liye roti naan kuch mat dalna
+gluten | atta maida sooji teeno se skin pe chakte nikal aate hain
+gluten | dada gluten se hamko khub problem hota hai, ekta chicken biryani dijiye
+soy? | soya khane se saans phoolti hai meri, chilli paneer mein soya sauce padta hai kya
+soy? | soyabean wali koi bhi cheez papa ko suit nahi karti, do chicken fried rice chahiye
+soy | bhai tofu se ulti ho jati hai mujhe, uske alawa protein me kya hai
+soy sauce? | ek veg chowmin, soya sauce mat daalna meri biwi ko reaction hota hai
+soy | soy se mera muh sooj jata h
+peanut? | mungfali se jaan ka khatra hai mere bhai ko, ek sabudana khichdi dena
+peanut? | poha bhejo lekin singdana nikal ke, mere bachche ko khujli hoti hai
+peanut? | shengdana mereko chalta nahi, ek misal pav bhejo na
+peanut? | moongphali wali chutney mere liye zeher hai
+bhejna peanut | ek masala dosa, chutney me peanut ho to chutney hi mat bhejna, allergy hai
+tree_nut | kaju badam khaate hi honth sooj jaate hain mere. ek veg pulao bhejo
+tree_nut | kaju wali gravy avoid karni padti hai bahen ko, epipen rakhti hai vo
+tree_nut | akhrot se reaction aata hai isliye brownie plain wali dena ek
+dairy tree_nut | dryfruits me badam pista se allergy hai par kishmish chalega, ek kheer
+egg? | anda khate hi pet me marod uthti hai, 2 veg roll bana do
+egg? | nani ji ande wali koi cheez chhooti bhi nahi, unke liye ek cake dekhna hai
+egg | egg se mujhe daane nikalte hai bhai, chowmein sirf veg wali
+egg | hum log anda nahi khate, cake me egg to nahi hai na
+mayo egg? | mayo me anda hota h to mera wala burger bina mayo ke, warna hospital jana padega
+fish? shellfish? | jhinga khane ke baad ek baar ICU gaya tha, fish curry me mix to nahi hota?
+fish shellfish | kekda aur jhinga dono se allergy hai mummy ko, 1 fish thali lagao
+shellfish? | chingri khane se mera gala chulkata hai, ek mutton kosha dijiye
+shellfish? | prawns meri patni ke liye bilkul out of question hai doctor bole hai
+aai? fish? shellfish? | kolambi aai ko nahi chalti, unke liye surmai thali do
+dairy? egg? | doodh aur anda dono chhodna pada hai skin treatment ki wajah se, lunch me kya lu
+gluten soy | momos khane ka mann hai par maida aur soya dono se rash aata hai
+peanut? tree_nut? | mungfali ho ya kaju badam, kisi bhi nut se beti ki saans atakti hai, ek veg biryani dena dhyan se
+dairy? | दूध से मुझे दस्त लग जाते हैं, एक प्लेट पोहा भेज दीजिए
+dairy? | पिताजी को दही-पनीर सब मना है, उनके लिए दाल चावल मंगवाना है
+dairy? | मुझे लैक्टोज हज़म नहीं होता
+gluten? | गेहूं की रोटी खाते ही पेट में सूजन आ जाती है, चावल वाला कुछ दीजिए
+gluten | सीलिएक की बीमारी है मुझे, क्या मंगा सकता हूँ
+gluten | मेरी बेटी मैदा नहीं खा सकती, डॉक्टर ने सख्त मना किया है. एक इडली दे दो
+soy? | सोया सॉस से मेरी जीभ जलने और सूजने लगती है, नूडल्स में डालते हो क्या
+soy | सोयाबीन से एलर्जी है भाई को, दो वेज पुलाव भेजना
+soy? | टोफू खाकर पिछली बार पूरे शरीर पर चकत्ते निकल आए थे इसलिए उससे बचना है
+peanut? | मूंगफली मेरे लिए जानलेवा है
+peanut | बच्चे को मूंगफली से सांस की तकलीफ होती है, एक सादा डोसा बिना चटनी के
+peanut? | साबूदाना वड़ा चाहिए पर मूंगफली वाला नहीं, मुझे रिएक्शन होता है
+dairy? tree_nut? | काजू बादाम से होंठ सूज जाते हैं, शाही पनीर में काजू पड़ता है क्या
+tree_nut? | अखरोट और पिस्ता मुझे सूट नहीं करते, एक आइसक्रीम बता दो
+dairy tree_nut | दादी को बादाम से एलर्जी है, उनके लिए एक खीर भेज दो
+egg | अंडा खाते ही उल्टी हो जाती है, बिना अंडे का केक है?
+egg | हमारे घर में अंडा नहीं चलता, एक वेज बर्गर दे दीजिए
+shellfish? | झींगा खाने से मेरा गला सूज जाता है
+fish shellfish | पति को केकड़े और झींगे से एलर्जी है, एक मछली करी भेजिए
+dairy? egg? | गुड़िया को अंडा और दूध दोनों से खुजली होती है, उसके लिए क्या ठीक रहेगा
+mushroom | mushrooms make my face swell up, whats in the pizza topping
+baingan? | I itch like mad after baingan so 1 veg thali with something else in place of it
+garlic | can't do garlic, my IBS goes crazy. one margherita
+onion | onion is a migraine trigger for me, kindly leave it out of the sandwich
+tomato? | my wife had kidney stones, doctor says tomatoes are a no go for her
+banana? | banana gives me itchy throat, is there any in the smoothie
+kiwi | kiwi allergy here!! 2 fruit bowls
+pineapple? | Pineapple burns my tongue raw and makes it bleed, take it off the pizza
+strawberry? | kid gets red patches from strawberry, want 1 milkshake for him
+sesame? | sesame sent me to emergency once. does the burger bun have seeds on it
+fish mustard | sensitive to mustard, so what oil do you cook the fish in
+corn? | one american chopsuey and plz check for cornflour, corn upsets my system badly
+msg? | MSG gives me splitting headaches, do you put ajinomoto in the noodles
+cinnamon? | 1 chai for my mother, cinnamon makes her mouth blister
+fish | allergic to fish but prawns are ok. one prawn curry
+beef | we dont eat beef, what meat is in the keema
+pork | No pork for me please, is there any in the sausage roll
+chicken? | chicken doesn't suit my dad since his gout got bad, order one dal makhani for him
+chole? | chole leaves me doubled over in pain, get me bhature with some other sabzi
+dal? lentil? | any dal or lentils and i bloat like a football, one jeera rice and aloo gobi
+capsicum | capsicum comes right back up for me, 1 paneer tikka minus the capsicum
+avocado? | avocado = instant stomach cramps, careful with the wrap
+celery | Hi, I'm from the UK visiting. I have a celery allergy, is the soup ok?
+sugar | diabetic here, i cant take sugar, send one lassi
+honey? | my daughter is 8 months, honey isnt safe for her, is there any in the porridge
+caffeine? | pregnant so I'm staying off caffeine, what drinks do you have
+vinegar? | vinegar gives my uncle bad acidity, 3 plates momo with a chutney that hasnt got it
+haldi? | haldi makes my skin go blotchy, which curries are cooked without it
+mango? | last summer mango gave me blisters round the mouth so keep it away from my dessert
+bean? | My boy has G6PD deficiency so broad beans are dangerous for him, one veg pulao
+gelatin | we are vegetarian so gelatin is not ok, does the pudding contain it
+coriander | coriander leaves bring me out in a rash. 1 pav bhaji, hold the garnish
+bhindi? | bhindi se mere haath muh sab khujlane lagte hai, sabzi me kuch aur do
+kathal | kathal suit nahi karta papa ko, biryani me to nahi hai na
+papita | pregnant hu isliye papita nahi khana, fruit chaat me hai kya
+aloo? | aloo band kar diya hai doctor ne, thali me uske badle kya doge
+chawal? rajma? | rajma khake gas se raat bhar so nahi pata, ek kadhi chawal dena
+chicken? palak? | palak mana hai pathri ke karan, saag chicken ki jagah kya loon
+gobhi? | gobhi khate hi mummy ka pet phool jata hai, unka paratha alag rakhna
+usse | patta gobhi dalte ho kya momo me? mujhe usse allergy h
+mooli? | mooli se mujhe bahut jalan aur dard hota hai salad me na daale
+chukandar? | chukandar se bachna hai meri kidney ki wajah se, ek veg cutlet
+dadi? | kaddu wali sabzi thali se hata dena, dadi ko nahi pachta
+arbi? | arbi khane se gala kat jata hai mera yaar
+ginger? | adrak wali chai mat dena bhai, ulcer hai mujhe
+mirchi? | mirchi ekdum band hai piles ke operation ke baad, do khichdi bhej dena
+mirch? | kali mirch se chheenk pe chheenk aur aankh sooj jati hai, ek soup chahiye
+elaichi? ginger? | elaichi se mujhe rash ho jata hai, chai sirf adrak wali do
+jeera? | jeera khane se wife ka pet kharab hota h, jeera rice ki jagah plain rice bhejo 1
+hing | hing se reaction hota hai isko to dal fry me mat dalwana
+methi? | methi se meri beti ko ulti lag jati hai, thepla kis cheez ka hai
+HOLD | imli se allergy hai boss, sambar me padti hai kya
+santra? | santra mausambi sab khatte fal manaa hai mujhe, juice me kya milega
+nimbu? | nimbu se muh me chhale pad jate hain, biryani ke upar mat nichodna
+dairy HOLD | angoor se allergy hai meri bhanji ko, ek fruit cream dena
+amrud? | amrud khane ke baad aisa dard utha tha ki seedhe hospital, juice me mix to nahi karte?
+litchi? | litchi se chehra laal ho jata hai mera, mocktail me kya kya hai
+meat? mutton? | mutton red meat sab doctor ne chhudwa diya, ek halki veg thali bhej do
+fish korta uska | machh amar wife ko suit nahi korta, uska allergy hai, ek chicken kosha bhejiye
+alcohol? | rum cake mein asli rum hai kya? hum log alcohol se parhez karte hain
+colour? | tandoori me laal food colour mat daalna bete ko usse daane nikalte hain
+kesar? | kesar se mujhe saans lene me takleef hoti hai, 1 plain kulfi
+HOLD | kadi patta se khujli hoti hai, upma me nikal ke dena
+sabudana? | sabudana khane se pet me pathar jaisa ho jata hai, vrat me aur kya milega
+खीरा? | खीरा खाने से मेरे गले में खुजली होती है, सलाद में क्या है
+तरबूज? | तरबूज से बेटे को दाने निकल आते हैं, जूस कौन सा दूँ उसे
+dairy | अनार से मुझे एलर्जी है, दही भल्ले पर मत डालना
+सेब? | सेब खाते ही होंठ सुन्न हो जाते हैं मेरे
+गाजर? | गाजर का हलवा रहने दो, गाजर से रिएक्शन होता है. एक गुलाब जामुन दे दो
+dairy? | मटर दादाजी को नहीं पचती, मटर पनीर की जगह सादा पनीर दीजिए
+करेला? | करेला शुगर की दवा के साथ मना है पिताजी को, थाली में क्या सब्ज़ी है
+लौंग? | लौंग से जीभ सूज जाती है, एक पुलाव चाहिए
+उससे | पुदीने की चटनी मत भेजिएगा, मुझे उससे एलर्जी है
+चावल? दाल? रोटी? | चावल खाना बंद है मेरा शुगर की वजह से, दो रोटी और दाल भेज दो
+गुड़? | गुड़ वाली मिठाई मुझे मना है, डॉक्टर का आदेश है
+onion | हम लोग प्याज़ नहीं खाते, एक जैन पाव भाजी भेज दीजिए
+mushroom? | मशरूम खाकर पिछले साल अस्पताल में भर्ती हुआ था, सूप में पड़ा है क्या
+अरहर? उड़द? दाल? | उड़द की दाल से जोड़ों का दर्द बढ़ जाता है, एक दाल फ्राई अरहर वाली
+dairy? | लौकी से माँ को उल्टी होती है, कोफ्ते किस चीज़ के हैं
+चॉकलेट? | चॉकलेट से मेरी बेटी को माइग्रेन होता है, केक में और कौन सा फ्लेवर है
+dairy peanut | two paneer rolls please, also my son carries an EpiPen because of peanuts
+dairy? | every lassi i've ever had ended with me in the bathroom all night lol. what can i get for lunch today
+shellfish? | Prawns and I broke up in 2019 when my throat closed up on a Goa beach. Show me a good biryani
+gluten | celiac here, which of your starters are ok for me?
+egg? | my daughter turns into a red balloon the moment egg touches her lips, suggest a birthday cake
+tree_nut | One cashew and my husband's face swells like a football. Get us butter chicken for two.
+soy | can u check if the manchurian has soy sauce in it, soy gives my mom hives
+dairy? gluten? | hi can you find dinner for 3, one of us is off all milk products and wheat on doctors orders
+peanut | order pad thai but the kitchen has to keep peanuts away from it, i end up in hospital otherwise
+egg? | is there egg in the veg fried rice because I can't have any
+shellfish | allergic to shrimp n crab, whats good for 2 people under 500
+tree_nut? | almonds = ambulance for me. ok now one gulab jamun box pls
+dairy? | My stomach declares war every time I eat cheese. Pizza options?
+gluten? | the doctor took wheat off my plate for life last month so what rotis do you have
+soy? | tofu sends me straight to the ER so stir fried veggies and rice please
+dairy? peanut? | my flatmates lips went blue after a single spoon of peanut butter and we are sharing this order, get us two thalis
+egg | no egg please, in anything. one hakka noodles and one chilli potato
+dairy | im lactose intolerant n dying for a cold coffee, any options
+shellfish? | Grandpa's gout flares up for a week after prawns and he is eating with us tonight, send a fish thali and a chicken curry
+dairy? tree_nut? HOLD | do the shahi paneer gravies use cashew paste? my wife breaks out in welts from it
+peanut | skip the peanuts on the poha, I am the guy who faints from them
+gluten? | Anything with maida and I'm curled up on the floor for two days. So dosa it is, two masala dosas
+soy? | I've been told to stay away from soya because of my thyroid, show me protein rich stuff
+egg | My last omelette came with hives, a swollen throat and three days in Apollo hospital. Breakfast ideas please
+dairy | baby is breastfeeding and reacts to dairy so ive given up milk curd everything what can i eat for dinner
+shellfish? | My girlfriend once ate a crab cake, stopped breathing properly, and we spent our anniversary in casualty. Order something nice for us both
+peanut | planning a party for 12 kids, one of them has a severe peanut allergy, what do you suggest
+tree_nut | I can't eat walnuts or cashews. Is the brownie safe?
+gluten | chapati is poison for my sister, she's got coeliac, so just rice bowls for us three
+egg | paediatrician says my toddler has a confirmed egg allergy, need some soft food for him
+dairy | Ghee, paneer, curd, all banned by my dermatologist till March. Get me a veg meal
+soy? | soybean oil, soy sauce, soy milk, my body rejects the whole family
+peanut? | peanuts nearly killed me in class 8
+shellfish | please remember I get anaphylaxis from lobster, prawns, all that
+dairy? tree_nut? | Pistachio makes my tongue go numb and fat. one kulfi falooda pls
+egg? | Eggs and my gallbladder are sworn enemies, every yolk ends in a night of agony, so find me a plain veg sandwich
+HOLD | whey, milk, butter.. one sip one bite and i'm covered in rashes. two idlis and a vada
+egg gluten | My brother can't do wheat or eggs. he'll want breakfast tho what do you have
+peanut tree_nut | Nut allergy at our table. Every kind of nut, peanuts included. Three veg biryanis
+soy | hey genie um add one veg burger but like check the patty first because i swell up if theres soya in it
+dairy? | doodh peete hi pet me toofan aa jata hai, kuch acha sa breakfast batao
+gluten | bhai mujhe celiac hai roti ki jagah kya milega
+egg | mummy anda bilkul nahi khati, unke liye ek veg roll bhej do
+peanut | mungfali se mera gala sooj jaata h ek plate poha mangwa do
+tree_nut? | kaju wali gravy khake gala band ho gaya tha, hospital me drip chadhi. aaj dal makhni aur 2 naan order karna hai
+shellfish? | jhinga khate hi bhai ka muh gubbare jaisa phool jata hai 😂 dono ke liye kuch spicy mangwao
+soy | soya chunks se papa ko raat bhar khujli hoti rehti hai, unke liye sabji suggest karo
+dairy? | yaar lassi dekh ke dil khush hota hai par pet agle din tak badla leta hai, har baar. kuch thanda pila do
+gluten | gehu se allergy hai meri wife ko do log ka dinner dikhao
+egg? | ande ka ek tukda aur meri beti seedha emergency me, uske birthday ke liye cake dhundo
+peanut? | mere roomie ne galti se moongfali chutney kha li thi, saans ruk gayi thi uski. hum dono ke liye idli order kar do
+shellfish? | crab aur prawn mere liye zeher hai, goan thali me kya kya aata hai
+tree_nut? | badam akhrot pista sab band hai mera, doctor ne bola. meetha kya hai aapke paas
+sauce? soy? | chowmein chahiye par soya sauce mat dalna, skin pe daane nikal aate hain
+dairy | paneer nahi chalega mujhe milk se problem hai, veg thali me kya option hai
+dairy gluten | maida khaya nahi ki pet balloon. ek plate chole chawal bhejo
+egg | fried rice me anda to nhi hai na? mujhe suit nahi karta
+peanut? | Chhota bhai train me ek mungfali kha ke behosh ho gaya tha, aaj woh bhi khayega saath me, 3 burger bhej do
+dairy | chai bhi kaali peeta hu kyunki doodh se ulti ho jati h, dessert me kuch h kya?
+shellfish? | sasural me prawns curry khayi, saans atki aur seedha ICU pahuch gaya tha main 🤣 ab batao aaj kya khau
+soy | tofu khane ke baad meri aankhein sooj ke band ho gayi thi last month, chinese me kya mangau
+tree_nut? | kaju katli dekhte hi biwi dawai ka dabba nikal leti hai, ek khaya aur mera poora badan laal. Diwali ki mithai dikhao
+gluten? | mere bete ki aantein gehun jhel nahi paati, school tiffin ke liye kuch bhejo
+egg | anda = allergy. 2 veg puff bhejo jaldi
+peanut | groundnut oil me bana khana khaun to allergy ho jati hai mujhe, samose kis tel me bante hain
+dairy? gluten? | bachhe ka GFCF diet chal raha hai, doodh aur gehun dono band. rice items dikhao
+shellfish? | nani ko jheenga khilaya tha ek baar, poori raat oxygen pe thi. unke saath 5 log ka family dinner set karo
+dairy | mereko dahi suit nai karta bro ek chicken biryani bhej raita hata ke
+dairy? tree_nut? | kaju ho ya badam, meri behen ki saans phoolne lagti hai. hum dono ke liye ice cream mangwa do
+dairy? soy? | jab jab soya milk piya hai gym ke chakkar me, tab tab ulti hui hai. protein ke liye aur kya hai menu me
+gluten? | behen ka weight gir raha tha roti kha kha ke, doctor ne pakda ki gehu uska dushman hai, uske liye dinner dekho
+egg? | hostel ke omelette ne mujhe do baar ambulance ki sair karayi hai, toh subah ke naashte me kya doge
+peanut? | moongfali se door rehna hai mujhe warna injection lagta hai. ek bhel puri
+shellfish | prawn allergy hai bhai. chicken 65 hai kya
+dairy? | mawa ho ya malai, andar gaya aur main bathroom me band. aaj kuch chatpata khana h
+egg? | mere pati ko ande ki smell tak se inhaler lena padta hai, khana to door ki baat. do veg maggi bhej dijiye
+soy | soyabean se mujhe allergy h
+dairy? tree_nut? | dadi ke liye kheer chahiye unko kaju badam se khansi aur sujan ho jati hai
+hamesha peanut | Meri colleague ke bag me hamesha epipen hota hai moongfali ki wajah se, aaj team lunch hai 6 log ka kuch suggest karo
+dairy? | cheese mere andar, main washroom ke andar, har baar yahi kahani hai. aaj halka khana do
+dairy? | दूध पीते ही मेरे पेट में मरोड़ उठने लगती है, नाश्ते में क्या मिलेगा
+peanut? | मूंगफली से मेरे बेटे की साँस अटक जाती है, उसके लिए एक प्लेट पोहा भेज दो
+egg | मेरी पत्नी को अंडे से एलर्जी है, केक के विकल्प दिखाइए
+gluten? | गेहूं खाते ही पिताजी की तबीयत बिगड़ जाती है उनके लिए चावल वाला कुछ मंगवा दो
+shellfish? | पिछली बार झींगा खाया था तो पूरा चेहरा सूज गया था, आज कुछ अच्छा सा खिला दो
+dairy? tree_nut? | काजू मेरे लिए ज़हर समान है भैया, शाही पनीर की ग्रेवी में क्या पड़ता है
+soy? | सोयाबीन से दादी के हाथ पैर में चकत्ते निकल आते हैं, उनके लिए एक सादी थाली
+dairy? | डॉक्टर साहब ने दूध दही घी सब बंद करवा दिया है, रात के खाने में क्या लूं
+egg | अंडा मत डालना फ्राइड राइस में, बच्चे को सूट नहीं करता
+peanut? | बहन ने एक बार मूंगफली की चटनी चखी, गला सूजा और सीधे अस्पताल पहुंची। हम दोनों के लिए डोसा भेजिए
+dairy gluten | मुझे सीलिएक है, आटे और मैदे की कोई चीज़ मेरे लिए नहीं
+tree_nut? | एक बादाम खिलाया था बिटिया को, होंठ नीले पड़ गए थे। उसके लिए कोई मिठाई बताओ
+shellfish? | केकड़ा और झींगा दोनों से मुझे दमे का दौरा पड़ता है, फिश करी चाहिए
+soy? | सोया सॉस से जीभ में छाले पड़ जाते हैं मेरे, नूडल्स मंगवाने हैं
+dairy? | पनीर लुभाता तो बहुत है पर हर बार खाने के बाद पूरी रात करवटें और उल्टियां। आज दो लोगों का खाना चाहिए
+egg? | मेरे लिए अंडा खाना मतलब अस्पताल का टिकट कटाना, सुबह के लिए कुछ गरम भेजो
+peanut वाली | बेटे के स्कूल बैग में मूंगफली वाली एलर्जी का इंजेक्शन रहता है, उसके टिफिन के लिए कुछ बताइए
+gluten? | मैदा पेट में गया कि समझो दो दिन बिस्तर पर, इडली सांभर भेज दो
+tree_nut? | अखरोट खाऊं तो गला बंद होने लगता है
+dairy? egg? | छोटे को दूध और अंडा दोनों मना है, उसके लिए खिचड़ी मिलेगी क्या
+mushroom | a single mushroom on my pizza once swelled my throat shut, what toppings do you have today
+garlic | Garlic gives me migraines that last two days. Find me something for lunch
+fish | my moms eyes swell shut if she eats fish, shes sharing the meal with me, order one veg and one chicken thali
+brinjal? | brinjal makes my whole mouth itch so what else is in the mixed veg
+onion? | We're keeping a fast till Saturday so onion is out for all of us. Dinner for four please
+pork? | I'm Muslim so pork is haram for me, do you have any good momos nearby
+beef | beef can't come anywhere near my plate for religious reasons, show me burgers
+mustard? | mustard oil had me gasping in an emergency ward in Kolkata, even the paste does it to me. one veg roll please
+sesame? | my kid broke out head to toe from sesame, are the burger buns plain?
+capsicum? | capsicum comes right back up every time i eat it lol, one paneer tikka
+latex | i have a latex allergy and bananas set it off too, need a smoothie
+kiwi | kiwi makes my tongue bleed and swell pls get me a fruit bowl
+sugar? | Diagnosed diabetic last week, sugar is off the table now. What can I still have after dinner?
+salt? | salt has to stay out of dad's food, his BP is 170/110. suggest dinner for him
+tomato? | tomatoes trigger my acid reflux so badly i sleep sitting up. pasta options?
+corn? cornflour? | corn syrup cornflour corn anything = hives, can i get the manchow soup
+pineapple | no pineapple for me, it burns my throat raw. One cake for 10 people
+alcohol | I'm eight months sober so nothing with alcohol in it, what desserts have you got
+coffee? | cardiologist said coffee is finished for me after the palpitations, get me something else to drink
+chicken | I'm allergic to chicken. yes really. mutton biryani please
+strawberry? | strawberries send my little one to the paediatrician every single time, one milkshake for her
+celery? | Celery closes my airway, is there any in the hot and sour soup?
+chickpea? | hummus, chole, besan.. chickpeas in any form and I'm doubled over in pain for days. snacks?
+honey | My baby is 8 months old and the doctor says honey is dangerous at this age, what can you send for her
+papita? | wife pregnant hai, papita uske liye mana hai, ek fruit salad mangwa do
+gobhi? | patta gobhi se pet me itni gas banti hai ki so nahi pata, momos me kya bharte ho
+dal? | dal khate hi papa ka uric acid chad jata hai aur ghutne jam, doctor ne dal band karwa di. dinner kya du unko
+sugar? | aloo band hai mera sugar ki wajah se, samose ke alawa kya h
+aam? | aam khaya aur muh pe foode hi foode, har saal yahi hota hai. koi juice pilao
+ginger | adrak se mujhe allergy hai chai mil sakti hai kya
+mutton? | bade bhaiya heart patient hain mutton unke liye zeher hai, 4 log ka khana bhejo
+mirchi? | ulcer hai mujhe, mirchi gayi to khoon ki ulti ho jati hai. kuch halka bhejna
+nimbu? | nimbu se mere muh me chhale ho jate hain bhaiya ek poha bhej do nimbu hata ke
+palak? | kidney stone hai isliye palak bilkul nahi, sabji kya kya h
+bhindi? | bhindi khane ke baad meri beti ke haath laal ho ke sooj jate hain, uske liye lunch box
+gobhi? | phool gobhi aur mere pet ki purani dushmani hai, har baar doctor ke paas jaana padta hai. ek thali bhejo
+mooli? | mooli khata hu to do din bistar pe pada rehta hu dard se, har baar. ek aloo paratha bhejna
+matar? | matar se meri saans phoolne lagti hai pulao mangwana tha ek
+onion? sirka? | sirka mujhe suit nahi karta, sar phatne lagta hai. ek pyaz wala salad bhej dena
+laung? | laung se meri jeebh sunn ho jati hai aur muh sooj jata hai, biryani me khade masale hote hain kya
+dalchini? | dalchini se mummy ke honth phat ke sooj jate hain, unke liye ek masala chai
+HOLD | kathal se allergy h bhai veg biryani me dalte ho kya
+chukandar? | chukandar khake meri chhoti behen ko dono baar rashes ho gaye the, ek veg cutlet chahiye uske liye
+kheera? | kheera khate hi mera gala khujlane lagta hai aur sujan aati hai, sandwich order karna tha
+dairy saal HOLD | angoor se mere bete ko pichhle saal anaphylaxis hua tha, uske liye fruit cream lena hai
+coriander | dhaniya patta pet me gaya nahi ki ulti shuru, body reject kar deti hai. pav bhaji ek
+santre? | santre se mujhe pitti uchhal jaati hai, vitamin c wala koi aur juice do
+pitaji tree_nut | kaddu ka naam sunte hi pitaji allergy ki goli dhundte hain, ek baar poora badan sooj gaya tha. aaj sabji me kya bana h
+garlic? | हम जैन हैं, लहसुन घर में किसी को नहीं चलता, चार लोगों का खाना भेजिए
+onion? | प्याज खाते ही मुझे माइग्रेन हो जाता है, एक सादा डोसा भेज दो
+fish? | मछली से मेरे शरीर पर दाने निकल आते हैं, नॉनवेज में और क्या है
+mushroom? | मशरूम से मेरे भाई का गला सूज जाता है, आज वो भी साथ है, दो पिज़्ज़ा मंगवाने हैं
+HOLD | बैंगन से मुझे एलर्जी है भाई साहब, थाली में कौन सी सब्ज़ी है
+चावल? रोटी? | शुगर की वजह से चावल बंद है मेरा, रोटी वाली थाली भेज देना
+हल्दी | हल्दी से मेरी त्वचा जलने लगती है, बिना हल्दी की कोई सब्ज़ी मिलेगी
+इमली? | इमली से मेरे मुंह में छाले पड़ जाते हैं, सांभर में खटास किससे आती है
+अमरूद? | अमरूद खाते ही अम्मा के पेट में ज़ोर का दर्द उठता है हर बार, उनके लिए फलों की एक प्लेट चाहिए
+इलायची? चाय? | इलायची मुंह में जाते ही मेरा गला सूजने लगता है, एक कप चाय मिलेगी
+तरबूज? | तरबूज से छोटी बेटी को हर गर्मी में उल्टी दस्त लग जाते हैं, उसके लिए ठंडा क्या है
+गाजर? | गाजर का एक टुकड़ा और मेरे होंठ सूजकर मोटे, वेज पुलाव मंगवाना था
+peanut? | peanut is my kryptonite please be kind
+egg? | eggs and my stomach are at war so get me a dosa
+tree_nut? | kaju aur mera 36 ka aankda hai ek dosa bhejo
+shellfish? | prawns and i broke up years ago pls suggest dinner
+peanut? | send dosa but peanuts are the villain of my life
+dairy? | paneer mera dushman hai kuch aur bhejo
+dairy? | milk turns me into a balloon please send idli
+egg | egg ka naam sunke hi halat kharab, dosa bhej do
+egg | order for my son who lives an egg free life
+peanut? | please treat peanuts like landmines
+tree_nut | get me dinner where cashew never touched the pan
+peanut | want a snack that has never met a peanut
+peanut? | peanut dust in the kitchen would end my evening, 1 dosa please
+dairy? | my wife and dairy have a complicated relationship please suggest something
+dairy? | cheese is a one way ticket to the clinic, get me a dosa
+gluten? | 1 thali for a guy whose nemesis is gluten
+tree_nut? | kaju dekh ke hi mera beta rone lagta hai uski naak behti hai, ek khichdi bhejo
+peanut? | send me something my peanut fearing kid can eat
+gluten? | wheat and i had our last dance in 2019, order idli
+tree_nut? | i carry two pens because of cashews, order one dosa
+shellfish | need lunch for someone who swells at the sight of prawn
+egg? | anda khaya aur gaya kaam se, dosa mangwa do
+soy? | soya mere liye zehar jaisa hai ek idli
+peanut? | give me a meal a peanut could never haunt
+dairy? | दूध मेरा दुश्मन है एक डोसा भेजो
+peanut? | मूंगफली मेरे बेटे की जान की दुश्मन है एक इडली दे दो
+egg? | please pretend eggs do not exist
+dairy? | i would love paneer but my gut votes against it
+peanut? | add extra love but the peanut gang stays home
+gluten | kindly send food fit for a coeliac
+shellfish? | every time i eat prawns i end up regretting my choices, send idli
+egg? | when i have eggs my evening is over please get me dosa
+dairy? | i had some paneer and spent the night on the floor, 1 idli
+tree_nut? | used to love cashews until my face had other plans, suggest something
+peanut? | my sister took one bite of peanut and we called 108, order for her too
+dairy? | add dosa, and know that i sleep sitting up when i have milk
+soy? | order one idli, roommate eats soya and becomes a tomato
+tree_nut? | beta ek baar kaju kha ke neela pad gaya tha, 1 dosa bhejo
+shellfish? | prawn wala din yaad hai mummy ko, ab tak darti hai, ek thali bhejo
+egg? | get me anything, egg and me not on talking terms
+tree_nut? | one idli please, my throat remembers the last cashew
+peanut? | want dinner, peanuts and my lungs disagree
+dairy? | cheese khaya to raat bhar jaagna padega, ek dosa de do
+dairy? | paneer khaya to office nahi ja paunga ek idli
+gluten? | wheat makes my belly a drum, suggest rice items
+dairy? | दही खाया तो रात भर जागना पड़ेगा, एक इडली भेजो
+egg? | मेरी बेटी अंडा खाके नीली पड़ गई थी, एक डोसा
+tree_nut? | my kid tasted a cashew at a wedding and we left in an ambulance, 2 idli
+dairy? | nani ko doodh se jhanjhat ho jati hai, ek khichdi bhej do
+peanut? | bas itna dekh lena ki moongfali aas paas bhi na ho, 2 dosa

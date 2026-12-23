@@ -31,7 +31,7 @@ export function normalizeDiet(input: unknown): Diet | null {
 }
 
 const SYNONYMS: Record<string, string[]> = {
-  dairy: ['milk', 'lactose', 'lactose intolerant', 'casein', 'whey', 'paneer', 'cheese', 'ghee', 'butter', 'curd', 'dahi', 'yogurt', 'yoghurt', 'cream', 'ice cream', 'buttermilk', 'chaas', 'malai', 'makhan', 'khoya', 'mawa', 'chhena', 'chenna', 'doodh', 'dudh', 'dhoodh', 'dudhh', 'doodh wala', 'makhkhan', 'makkhan', 'chhachh', 'chhaas', 'dary', 'डेयरी', 'चीज़', 'चीज', 'मावा', 'छाछ', 'doi', 'mishti doi', 'tup', 'taak', 'mattha', 'thayir', 'vennai', 'shrikhand', 'rabri', 'khoa', 'milk powder', 'paneeer', 'मट्ठा', 'लैक्टोज', 'लैक्टोज़', 'मिल्क', 'योगर्ट', 'खोया', 'क्रीम', 'मक्खन', 'मलाई', 'दूध', 'पनीर', 'घी', 'दही'],
+  dairy: ['milk', 'lactose', 'lactose intolerant', 'casein', 'whey', 'paneer', 'cheese', 'ghee', 'butter', 'curd', 'dahi', 'yogurt', 'yoghurt', 'cream', 'ice cream', 'buttermilk', 'chaas', 'malai', 'makhan', 'khoya', 'mawa', 'chhena', 'chenna', 'doodh', 'dudh', 'dhoodh', 'dudhh', 'doodh wala', 'makhkhan', 'makkhan', 'chhachh', 'chhaas', 'dary', 'डेयरी', 'चीज़', 'चीज', 'मावा', 'छाछ', 'doi', 'mishti doi', 'tup', 'taak', 'mattha', 'thayir', 'vennai', 'shrikhand', 'lassi', 'raita', 'kheer', 'kulfi', 'लस्सी', 'रायता', 'खीर', 'rabri', 'khoa', 'milk powder', 'paneeer', 'मट्ठा', 'लैक्टोज', 'लैक्टोज़', 'मिल्क', 'योगर्ट', 'खोया', 'क्रीम', 'मक्खन', 'मलाई', 'दूध', 'पनीर', 'घी', 'दही'],
   gluten: ['wheat', 'maida', 'atta', 'celiac', 'coeliac', 'barley', 'rye', 'semolina', 'rava', 'sooji', 'suji', 'gehu', 'gehun', 'gehoon', 'genhu', 'weat', 'ceoliac', 'celiacs', 'rawa', 'kanak', 'godhumai', 'all purpose flour', 'wheat flour', 'refined flour', 'seitan', 'रवा', 'दलिया', 'गेहु', 'गेंहू', 'सीलिएक', 'सीलियक', 'सिलिएक', 'ग्लूटेन', 'सूजी', 'आटा', 'गेहूं', 'गेहूँ', 'मैदा'],
   soy: ['soya', 'soybean', 'soyabean', 'tofu', 'soy sauce', 'soyabin', 'soyabeen', 'soyaa', 'soya chunks', 'nutrela', 'meal maker', 'edamame', 'tempeh', 'miso', 'टोफू', 'सोया', 'सोयाबीन'],
   peanut: ['groundnut', 'ground nut', 'monkey nut', 'pea nut', 'p nut', 'moongphali', 'moongfali', 'mungfali', 'mungphali', 'mumfali', 'mung fali', 'singdana', 'shengdana', 'sing dana', 'sengdana', 'mumphali', 'mung phali', 'moong fali', 'verkadalai', 'kadalai', 'kadlekai', 'palli', 'chinia badam', 'cheena badam', 'china badam', 'verusenaga', 'shengdane', 'singdane', 'सिंगदाना', 'शेंगदाणे', 'pnut', 'pinut', 'pinnut', 'peenut', 'पीनट', 'मूंगफली', 'मूँगफली'],
@@ -52,7 +52,7 @@ for (const w of ['nut', 'nuts']) ALIAS.set(w, ['peanut', 'tree_nut']);
 for (const w of ['seafood', 'sea food']) ALIAS.set(w, ['fish', 'shellfish']);
 
 /** Everyday words that are one letter away from a food. */
-const NOT_A_TYPO = new Set('better bitter batter butler dream daily drawn brown cheer cheers cheesy almost dalna daalna dalni super clams claim misc mist'.split(' '));
+const NOT_A_TYPO = new Set('better bitter batter butler dream daily drawn brown cheer cheers cheesy almost dalna daalna dalni march match mach super clams claim misc mist'.split(' '));
 /** "Penuts", "glutin", "prwans": the food this was probably meant to be. Only for sentences that rule something out. */
 export function closestAllergen(word: string): string | null {
   const w = word.toLowerCase().replace(/s$/, '');
