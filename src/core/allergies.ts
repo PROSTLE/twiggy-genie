@@ -13,6 +13,7 @@
  * Being wrong costs one question. It never costs an allergic reaction.
  */
 import { clean, isAnswer, isInfoQuestion } from './consent';
+import { untaggedFood } from './foods';
 import { closestAllergen, dietFor, normalizeAllergens } from './guardrails';
 import { editDistance, inOneDish, isMenuWord, singular } from './menu-words';
 
@@ -51,14 +52,16 @@ const ingredient = (w: string) => INGREDIENT[w] ?? INGREDIENT[w.replace(/s$/, ''
 const closestIngredient = (w: string) => (w.length < 5 || isMenuWord(w) ? undefined : INGREDIENT[Object.keys(INGREDIENT).find((k) => k.length > 4 && k[0] === w[0] && Math.abs(k.length - w.length) < 2 && (editDistance(k, w) <= 1 || [...k].sort().join('') === [...w].sort().join(''))) ?? '']);
 /** Words from dish names that are also something a person can be allergic to. Read as a food only where a food was asked for. */
 const ALSO_FOOD = wordSet('methi gobi cabbage cauliflower palak spinach peas matar bhindi okra beetroot carrot gajar tamatar chicken mutton rice lemon aloo potato potatoes tomato tomatoes chocolate dal lentil lentils chole chickpea chickpeas masala spices spice corn banana mango chilli chillies chili mirchi bread roti naan bean beans rajma sprouts brinjal baingan');
+/** The same, with every other food that no kitchen tags (foods.ts). */
+const alsoFood = (w: string) => ALSO_FOOD.has(w) || (untaggedFood(w) !== undefined && ingredient(w) === undefined);
 /** Dish words that are too broad to ban: "no masala" is about the taste, and "no chicken" is a diet. */
-const NOT_BANNED = wordSet('masala spice spices chicken mutton');
+const NOT_BANNED = wordSet('masala spice spices chicken mutton meat oil tel salt namak mirch mirchi chilli chillies chili chilies pepper tea chai coffee color colour ketchup');
 /** "Can't eat", "nahi khate": about the body or a rule of life, and not about this order ("I don't want the dosa"). */
 const EAT = /^(?:eat|eats|eating|drink|drinks|digest|tolerate|consume|have|touch|take)$/, EAT_HINDI = /^(?:kha|khaa|khana|khaana|khata|khaata|khate|khaate|khati|khaati|khatey|peeta|peete|peeti|peena|pina|pachta|pachti|pach|suit|chalta|chalti|chalega|chalegi|allowed|खाता|खाते|खाती|खाना|पीता|पीते|पीती|चलेगा|पचता|khaunga|khaungi|khayenge|dalna|daalna|dalo|daalo|dale|daale|milana)$/;
 /** "I can't eat now", "bahar nahi khata": not a food. */
 const NOT_EATEN = wordSet('much late early outside alone before after until till here today tonight raw again already abhi aaj kal bahar zyada jyada jada itna itni kuch kuchh hum main mai wo woh raat din subah shaam ghar koi bilkul kabhi log sab yahan wahan bas ab itne haath meat veg nonveg egg fish spicy meals meal fast fasting solid solids those these them they that this well properly');
 /** "Allergic", "alergy", "anaphylaxis", "intolerant", "ऐलर्जी": an illness, as opposed to a preference, however it is spelled. */
-const ILLNESS = /^(?:a+l+[aeiou]?r+[gj]\w*|allegr\w*|anaph\w+|epi-?pens?|intoll?[ea]r\w*|c(?:eo|oe|e)liacs?|[एऐअ]लर्?[जग][\p{L}\p{M}]*)$/u;
+const ILLNESS = /^(?:a+l+[aeiou]?r+[gj]\w*|allegr\w*|anaph\w+|epi-?pens?|intoll?[ea]r\w*|c(?:eo|oe|e)liacs?|[एऐअ]लर्?[जग][\p{L}\p{M}]*|स[ीि]ल[ीि][एय]?क)$/u;
 const isIllness = (w: string) => ILLNESS.test(w);
 /** Says no to what comes after it. */
 const NO = /^(?:0|zero|non|un|sans|exclude\w*|omit\w*|ban|banned|lose|ditch|stop|stopped|quit|no|not|never|without|w\/o|bina|avoid\w*|minus|excluding|except|besides|nothing|none|hate\w*|dislike\w*|skip|hold|cannot|cant|dont|doesnt|isnt|mustnt|बिना|\p{L}+n't)$/u;
@@ -66,6 +69,30 @@ const NO = /^(?:0|zero|non|un|sans|exclude\w*|omit\w*|ban|banned|lose|ditch|stop
 const NO_AFTER = /^(?:nako|nakko|venda|vendam|beda|vaddu|vendaam|not|never|nahi|nahin|mat|na|mana|manaa|\p{L}+n't|नहीं|मत|मना)$/u;
 /** What a food does to someone who should not have it. Clear enough to act on without asking. */
 export const HARM = /^(?:migraines?|cramps?|breath\w*|itch\w*|khujli|acidity|acid|hospitali[sz]\w*|hospital|asthma\w*|gag|bloat\w*|chok\w*|ulti|daane|dast|ulcers?|faints?|fainted|problems?|issues?|trouble|react(?:s|ions?)?|sensitiv\w*|sick|ill|rash|hives|swell\w*|vomit\w*|die|dying|kills?|upsets?|hurts?|deadly|dangerous|poison\w*|sooj\w*|swollen|kharab|parhez|dikkat|takleef|समस्या|परेशानी|तकलीफ|दिक्कत)$/u;
+const E = String.raw`(?<![\p{L}\p{M}\p{N}'])`, F = String.raw`(?![\p{L}\p{M}\p{N}])`, any = (...words: string[]) => new RegExp(`${E}(?:${words.join('|')})${F}`, 'u');
+/** What only a body does that should not have had the food. Enough on its own: we ask, even if we do not know the food. */
+const REACTION = any('rash(?:es)?', 'hives', 'welts?', 'blister\\w*', 'itch\\w*', 'swell\\w*', 'swollen', 'wheez\\w*', 'throat (?:\\w+ ){0,3}?(?:clos\\w*|shut\\w*|tight\\w*|itch\\w*|swell\\w*|burn\\w*)', "(?:can'?t|cannot|couldn'?t|trouble|difficulty|stop|stops|stopped) breath\\w*",
+  'break(?:s|ing)? (?:\\w+ )?out', 'broke (?:\\w+ )?out', 'khujl\\w*', 'khaj', 'khaaj', 's(?:oo|u|o)jh?an', 's(?:oo|u)jh?(?: |t|n)\\w*', 'chh?a[ck]att?[ea]\\w*', 'chatt?e', '(?:daa?n[ea]|dhabbe|nishan) (?:\\S+ )?(?:aa?|aat[ei]|nikal\\w*|pad\\w*|ho|hot[ei])', '(?:lal|laal) (?:lal|laal|daa?n[ea]|dhabbe|nishan|ho|pad)\\w*',
+  '[pf]h?ode', '[pf]h?unsi\\w*', 'chh?aale', 'gal[ae] (?:\\S+ ){0,2}?(?:bandh?|baith\\w*|soo?j\\w*|ghut\\w*|chok\\w*|jal\\w*|pakad\\w*)', 'dam ghut\\w*', '(?:honth|hoth|hont|jeebh|muh|munh|chehr[ae]) (?:\\S+ ){0,2}?(?:soo?j\\w*|lal|laal|jal\\w*|phool\\w*)',
+  'खुजली', 'सूज[\\p{L}\\p{M}]*', 'चकत्त[\\p{L}\\p{M}]*', '(?:दाने|धब्बे)', 'फोड़[\\p{L}\\p{M}]*', 'फुंसी', 'छाले', 'गला (?:[^ ]+ ){0,2}?(?:बंद|बन्द|बैठ[\\p{L}\\p{M}]*|सूज[\\p{L}\\p{M}]*|घुट[\\p{L}\\p{M}]*|जल[\\p{L}\\p{M}]*)', 'दम घुट[\\p{L}\\p{M}]*');
+/** What can have other causes ("I'm sick today, send khichdi"). Needs a food that caused it. */
+const UNWELL = any('sick', 'ill', 'vomit\\w*', 'thr(?:ow|ows|ew|owing) up', 'puk(?:e|es|ed|ing)', 'nause\\w*', 'diarr?h?oea', 'diarr?hea', 'loose ?motions?', '(?:stomach|tummy|belly)', 'cramps?', 'bloat\\w*', 'gas', 'gassy', 'faint\\w*', 'pass(?:es|ed)? out', 'headaches?', 'migraines?', 'dizzy', 'hospital\\w*', 'emergency', 'icu', 'ambulance', 'react\\w*', 'reactions?', 'breath\\w*', 'saans', 'sans', 'acidity', 'heartburn', 'gout', 'flares?',
+  'ulti\\w*', 'matli', 'pet', 'marod\\w*', 'dast', 'gas', 'jee', 'chakkar', 'behosh\\w*', 'b[ie]e?maa?r', 'tabi?yat', 'sar ?dard', 'dard', 'takli?ee?f', 'dikkat', 'pareshani', 'problems?', 'issues?', 'trouble', 'jalan', 'gudgud\\w*', 'aspatal', 'haspatal', 'chok\\w*', 'kills?', 'maar', 'उल्टी', 'उलटी', 'पेट', 'मरोड़', 'दस्त', 'चक्कर', 'बेहोश', 'बीमार', 'तबीयत', 'तबियत', 'दर्द', 'तकलीफ', 'तकलीफ़', 'दिक्कत', 'परेशानी', 'समस्या', 'साँस', 'सांस', 'अस्पताल', 'जलन', 'एसिडिटी', 'गैस');
+/** "Bhindi se", "mango khate hi", "makes me", "after eating": points at the food. */
+const CAUSE = any('se', 'kh?a+t[aei]', 'khaa?n[ea]', 'khaa?y[aei]', 'khaa?(?:ke|kar)', 'kha (?:ke|kar|li\\w*|le\\w*)', 'pee?t[aei]', 'pee?n[ea]', 'pi(?:ya|ke|kar)', 'after', 'eats?', 'ate', 'eating', 'having', 'had', 'has', 'drinks?', 'drinking', 'makes?', 'made', 'gives?', 'gave', 'causes?', 'caused', 'triggers?', 'from', 'with', 'to', 'means?', 'sends?', 'sent', 'whenever', 'every time', 'से', 'खात[ेाी]', 'खान[ेा]', 'खाय[ाी]', 'खा(?:के|कर)', 'पीत[ेाी]', 'पीन[ेा]');
+/** Somebody decided that this food is out. */
+const FORBIDDEN = any('mana+', 'ma?na (?:kiya|kar\\w*|hai)', 'bandh? (?:\\S+ ){0,2}?(?:kiya|kar\\w*|kr\\w*|hai|h|hain|bol\\w*|mera|meri)', 'banned', 'forbidden', 'prohibited', 'parh?ej', 'parhez', 'avoid\\w*', 'off(?:-| )limits', 'not allowed', '(?:gave|given|giving) up', 'stopped', 'quit', 'suit nahi', 'nahi suit', "(?:doesn'?t|don'?t|does not|do not|never) (?:suit|agree|sit well|go well)\\w*", '(?:nahi|mat) (?:chalt\\w*|chaleg\\w*|chal sakt\\w*|kha\\w*|khil\\w*|pee?\\w*|de sakt\\w*|dena|pach\\w*|le sakt\\w*)', '(?:bilkul|ekdum|kabhi|strictly) (?:nahi|mat|bandh?|no)', 'chh?od(?: |ne|na|i|a|rakh)\\w*',
+  "(?:can'?t|cannot|can not|mustn'?t|must not|shouldn'?t|should not|not supposed to|won'?t|don'?t|do not|doesn'?t|never) (?:\\w+ )?(?:eat|eats|have|touch|take|tolerate|digest|handle|stomach|consume|drink|do)", 'मना', 'मनाही', 'बंद', 'बन्द', 'परहेज', 'परहेज़', '(?:नहीं|मत) (?:चल[\\p{L}\\p{M}]*|खा[\\p{L}\\p{M}]*|खिला[\\p{L}\\p{M}]*|दे|देना|पच[\\p{L}\\p{M}]*|पी[\\p{L}\\p{M}]*)', '(?:बिल्कुल|बिलकुल) (?:नहीं|मत)', 'नहीं');
+const MEDICAL = any('doctors?', 'dr', 'daktar', 'daaktar', 'dietician', 'dietitian', 'nutritionist', 'physician', 'ulcers?', 'uric', 'gout', 'gathiya', 'kidneys?', 'pathri', 'stones?', 'pregnan\\w*', 'garbh\\w*', 'bp', 'cholesterol', 'thyroid', 'ibs', 'gerd', 'g6pd', 'infants?', 'newborn', 'surgery', 'operation', 'chemo', 'medicines?', 'dawai', 'dawa', 'thinners?', 'warfarin', 'medical\\w*', 'डॉक्टर', 'डाक्टर', 'यूरिक', 'अल्सर', 'किडनी', 'पथरी', 'गर्भ[\\p{L}\\p{M}]*', 'प्रेगनेंट', 'प्रेग्नेंट', 'बीपी', 'थायराइड', 'थायरॉइड', 'दवा', 'दवाई', 'ऑपरेशन');
+const SAYS = any('no', 'not', 'without', 'nahi', 'mat', 'na', 'bina', 'told', 'tells?', 'said', 'says', 'advised', 'bol[aei]\\w*', 'kaha', 'ne', 'less', 'kam', 'zero', 'stop\\w*', "\\p{L}+n't", 'नहीं', 'मत', 'बिना', 'ने', 'कहा', 'बोला', 'कम');
+/** Anything that could turn a wish into a warning. With one of these in the message, a food in it is never taken as simply wanted. */
+const WARY = any('careful\\w*', 'make sure', 'ensure', 'sure', 'check\\w*', 'alert', 'beware', 'watch', 'warn\\w*', 'mind', 'note', 'remember', 'remov\\w*', 'hat[ao]\\w*', 'nik[aa]l\\w*', 'alag', 'separate\\w*', 'door', 'dur', 'bach(?:ke|na|kar|ao|o)', 'dhyan', 'dhyaan', 'khay?aa?l', 'safe\\w*', 'free(?! with)', 'if', 'agar', 'even', 'bit', 'er', 'icu', 'hospital\\w*', 'emergency', 'out', 'warna', 'varna', 'otherwise', 'फ्री', 'अगर', 'वरना', 'alternative\\w*', 'alternate', 'risk\\w*', 'enem\\w*', 'dushman\\w*', 'dushmani', 'instead', 'except', 'besides', 'other than', 'replac\\w*', 'swap\\w*', 'substitut\\w*', 'traces?', 'contaminat\\w*', 'jagah', 'badle', 'bajaye', 'alaa?wa', 'siwa', 'siwaye', 'skip', 'test(?:ed|s)?', 'positive', 'reports?', 'conditions?', 'scared?', 'afraid', 'terrified', 'dar', 'darr?', 'khatra', 'khatarnak', 'zeh?ar', 'zeher', 'poison\\w*', 'deadly', 'dangerous', 'hat(?:e|es|ed)', 'yuck', 'eww*', 'smell\\w*', 'disgust\\w*', 'last time', 'pichli baar', 'pichhli baar', 'ended', 'landed', 'happened', 'jail', 'dead', 'die', 'dies', 'died', 'dying', 'death', 'mar jaa?\\w*', 'mar jau\\w*', 'jaan', 'body', 'skin', 'immune', 'system', 'tolerance', 'tolerat\\w*', 'digest\\w*', 'hazam', 'hajam', 'haz[am]m', 'pach\\w*', 'baby', 'inhaler', 'pump', 'injections?', 'pills?', 'tablets?', 'antihistamine', 'cetirizine', 'benadryl', 'avil', 'सावधान', 'ध्यान', 'ख्याल', 'ख़्याल', 'हटा[\\p{L}\\p{M}]*', 'निकाल[\\p{L}\\p{M}]*', 'अलग', 'दूर', 'जगह', 'बदले', 'बजाय', 'अलावा', 'सिवा', 'सिवाय', 'खतरा', 'ज़हर', 'जहर', 'डर', 'मर', 'जान', 'शरीर', 'हज़म', 'हजम', 'पच[\\p{L}\\p{M}]*');
+/** A wish, praise, or a question about the dish. */
+const WANTS = any('please', 'pls+', 'plz+', 'chahiye', 'chahie', 'chaiye', 'want\\w*', 'need', 'get', 'send', 'bring', 'order', 'give', 'add', 'extra', 'more', 'craving\\w*', 'crave', 'love\\w*', 'lovers?', 'fav\\w*', 'crazy about', 'obsessed', 'addicted', 'best', 'yum+\\w*', 'delicious', 'tasty', 'amazing', 'awesome', 'mast', 'badh?iya', 'maz[ae]\\w*', 'maja', 'lajawab', 'pasand', 'mann?', 'dil', 'suggest\\w*', 'recommend\\w*', 'show', 'dikha\\w*', 'bhej\\w*', 'mangwa\\w*', 'manga\\w*', 'mangao', 'laa?na', 'lao', 'le aao', 'dena', 'dedo', 'de do', 'daal\\w*', 'khilao', 'milega', 'milegi', 'milta', 'available', 'everyday', 'i could eat', 'chalega', 'chalegi', 'have you got', 'do you have', 'u have', 'you have', 'got any', 'kya', 'kais[aei]', 'kitn[aei]', 'kaun\\w*', 'konsa', 'kaunsa', 'kab', 'kidhar', 'kahan', 'चाहिए', 'भेज[\\p{L}\\p{M}]*', 'मंगा[\\p{L}\\p{M}]*', 'मंगवा[\\p{L}\\p{M}]*', 'लाओ', 'ला', 'दे', 'दो', 'देना', 'दीजिए', 'दिखा[\\p{L}\\p{M}]*', 'खिला[\\p{L}\\p{M}]*', 'मन', 'पसंद', 'मज़ा', 'मजा', 'अच्छ[\\p{L}\\p{M}]*', 'बढ़िया', 'मिलेगा', 'मिलेगी', 'मिलता', 'क्या', 'कैस[ेाी]', 'कितन[ेाी]', 'कौन[\\p{L}\\p{M}]*', 'एक', 'तीन', 'चार', 'पांच', 'पाँच', 'प्लेट', 'और', 'साथ', '\\d{1,2}', 'one', 'two', 'three', 'four', 'five', 'six', 'ek', 'ekta', 'do', 'teen', 'char', 'chaar', 'paanch', 'plates?', 'bowls?', 'cups?', 'glass(?:es)?', 'bottles?');
+/** The same for a question: "is egg included", "how is the tofu". */
+const ASKED = any('how', 'what', 'which', 'why', 'where', 'when', 'is', 'are', 'does', 'do', 'any', 'included', 'free with', 'come with', 'comes with', 'fresh', 'canned');
+/** What a food does to somebody, or that it is off the list. Whatever else the sentence asks for, that food was not a wish. */
+const ABOUT_ME = any('makes? (?:me|him|her|us|them|my|his|their)', 'made (?:me|him|her|us|them|my)', 'gives (?:me|him|her|us|them|my|his)', 'gave (?:me|him|her|us|them|my)', 'give (?:him|her|them|my|us) (?:the|a|an|such|bad|really|so) \\w+', '(?:shits?|runs|trots)', 'sends? (?:me|him|her|us|them|my) (?:to|into|straight)', 'do(?:es)? (?:\\w+ ){0,3}?to (?:me|him|her|us|them|my \\w+)', '(?:is|are|was) (?:\\w+ )?(?:out|off|bad|not|never|trouble|hell|torture)', 'what (?:can|could|should|else can) (?:i|we|he|she|they) (?:eat|have|order|get)', 'kya kha\\w* sakt\\w*', 'kya khau\\w*', 'bathroom', 'toilet', 'washroom', 'loo', 'potty', 'never again', 'नहीं', 'क्या खा[\\p{L}\\p{M}]*');
 /** The only words a plain order may have besides dishes, foods and numbers. */
 const ORDERING = wordSet("let's i i'd i'll i'm im we we'd we'll us me my you your he she they our want wants wanted need needs would like likes love loves craving crave feel feeling fancy get give bring send add order have has having take make show find search suggest recommend see try eat eating can could do does is are there it this that these those " +
   'what which where how much many some any a an the all both one two three four five six seven eight nine ten dozen plate plates bowl bowls piece pieces with plus extra more and or & + , : also too for to in on of from at please pls plz thanks thank you kindly just only really very so something anything dish dishes food foods item items meal lunch dinner breakfast brunch snack snacks ' +
@@ -100,7 +127,12 @@ const plainly = (s: string) => s.replace(/\bw\/?o\b/g, 'without').replace(/\blac
   .replace(/(?<![\p{L}\p{M}])([\p{L}\p{M}]{3,})(?:-less|(?<=nut|dairy|gluten|egg|onion|garlic|sugar|milk|soy)less)(?![\p{L}\p{M}])/gu, 'no $1') // "peanut-less", "peanutless"
   .replace(/\b(?:keep|leave|keeping|leaving) ((?:[\p{L}\p{M}]+ ){1,4}?)(?:out|away|off)\b/gu, 'without $1')
   .replace(/\b(?:gave|given|giving) up\b/g, 'stopped').replace(/\b(?:react|reacts|reacted|sensitive)(?: (?:badly|badly|really|very|horribly))? to\b/g, 'allergic to')
-  .replace(/\b(?:dying|die|kill|killing) for\b/g, 'craving').replace(/ (?:suits?|agree|agrees) nahi karta?\b/g, ' nahi khata')
+  .replace(/\b(?:dying|die|kill|killing|jaan de (?:du|dun|dunga|dungi)) for\b/g, 'craving')
+  .replace(/\b(?:(?:can|could)(?:'?t|not| not)|never) (?:\w+ ){0,1}?(?:stop (?:thinking|dreaming|talking|craving|eating)(?: about| of)?|get enough(?: of)?|wait (?:for|to (?:eat|have|try|get))|live without|do without|survive without|resist|go wrong with|say no to|get over|get tired of|get bored of|have enough(?: of)?)\b/g, 'craving').replace(/\bnever (?:tired|bored|sick) of\b/g, 'craving')
+  .replace(/(?<![\p{L}\p{M}])(maza|maja|mazaa|mood|मज़ा|मजा) (?:hi |bhi |ही )?(?:nahi|नहीं)(?: (?:aa?ta|aayega|aati|hai|h|आता|है))?(?![\p{L}\p{M}])/gu, '$1').replace(/\b(?:no one|nobody|no ?where|none)(?= (?:is )?(?:\w+ )?(?:picking|answering|responding|replying|makes?|cooks?|does|do|beats?|serves?|sells?)\b)/g, 'they').replace(/\bnothing (?:beats|like|better than|comes close to)\b/g, 'love')
+  .replace(/\b(?:do not|don'?t|dont|never) (?:be (?:stingy|shy|kanjoos)|skimp|hold back|go easy|cheap out|compromise)(?: (?:with|on))?\b/g, 'add extra').replace(/\b(?:do not|don'?t|dont|never) forget(?: to (?:add|send|put|bring|include|give))?\b/g, 'add')
+  .replace(/\b(?:no|koi) (?:problem|problems|worries|issue|issues|rush|hurry|doubt|baat|tension|jaldi|wonder)(?: nahi)?\b/g, ' ').replace(/कोई बात नहीं|चिंता मत करो|कोई जल्दी नहीं/g, ' ').replace(/\b(?:tension|chinta|fikar) (?:mat|na|not) (?:lo|le|karo|kar)\b/g, ' ').replace(/\bwhy not\b/g, 'add')
+  .replace(/(?<![\p{L}\p{M}])(?:bina|bagair|बिना) ([\p{L}\p{M}]+)(?: (?:ke|के))? (?=(?:[\p{L}\p{M}]+ ){0,5}(?:maza|maja|mazaa|adhur\w*|mood|kya|मज़ा|मजा|अधूर[\p{L}\p{M}]*)(?: |$))/gu, 'love $1 ').replace(/([\p{L}\p{M}]+) (?:ke bina|ke bagair|के बिना) (?=(?:[\p{L}\p{M}]+ ){0,5}(?:maza|maja|mazaa|adhur\w*|jee|reh|raha|मज़ा|मजा|अधूर[\p{L}\p{M}]*|जी|रह)(?: |$))/gu, 'love $1 ').replace(/ (?:suits?|agree|agrees) nahi karta?\b/g, ' nahi khata')
   .replace(/([\p{L}\p{M}]+) *\?+ *(?:no|nope|never|not|nah|nahi|nahin)(?![\p{L}\p{M}])/gu, '$1 nahi '); // "peanuts? no way"
 interface Token { w: string; at: number; end: number }
 
@@ -141,7 +173,7 @@ function scan(message: string) {
   /** "egg" in "egg fried rice", "butter" in "butter chicken": part of a dish, not something to avoid. */
   const inDish = (i: number, len = 1) => [[i, i - 1], [i + len - 1, i + len]].some(([food, next]) => isMenuWord(word(next!)) && !PLAIN.has(word(next!)) && !foodAt(next!) && inOneDish(word(food!), word(next!)));
   /** A word that may be the name of a food we do not know: "kiwi". */
-  const maybeFood = (i: number) => /^[\p{L}\p{M}]{3,}$/u.test(word(i)) && !STOP.has(word(i)) && !ABOUT.has(word(i)) && !IN_LIST.has(word(i)) && !SUBJECT.has(word(i)) && !isMenuWord(word(i)) && !isAllergy(i) && !saysNo(i) && !denied.has(i);
+  const maybeFood = (i: number) => /^[\p{L}\p{M}]{3,}$/u.test(word(i)) && !STOP.has(word(i)) && !ABOUT.has(word(i)) && !IN_LIST.has(word(i)) && !SUBJECT.has(word(i)) && !isMenuWord(word(i)) && !isAllergy(i) && !saysNo(i) && !denied.has(i) && !EAT_HINDI.test(word(i)) && !HARM.test(word(i));
   const strange = new Set<string>();
 
   /** "…to peanuts, milk and kiwi": reads forward until the list ends. */
@@ -154,7 +186,7 @@ function scan(message: string) {
       if (food) { keepOut(food.foods, i, i + food.len - 1); any = true; i += food.len; continue; }
       if (JOIN.has(word(i)) || IN_LIST.has(word(i)) || word(i) === ':') { i++; continue; }
       if (any && word(i) === 'anything') { do i++; while (/^(?:with|containing|contains|made|of|from|that|has|have)$/.test(word(i))); continue; } // "peanuts or anything with milk"
-      if (allergy && ALSO_FOOD.has(word(i)) && !inDish(i)) { keepOut([word(i)], i); any = true; i++; continue; } // "allergic to chicken"
+      if (allergy && alsoFood(word(i)) && !inDish(i)) { keepOut([word(i)], i); any = true; i++; continue; } // "allergic to chicken"
       if (FULL_STOP.test(word(i)) && /^(also|and|plus|aur)$/.test(word(i + 1))) { i++; continue; }
       if (!allergy || !maybeFood(i)) break;
       strange.add(word(i)); keepOut([word(i)], i); any = true; i++;
@@ -182,7 +214,7 @@ function scan(message: string) {
     const before = tokens.slice(Math.max(0, i - 4), i).map((t) => t.w).join(' ');
     if (/(^| )(not|never|no|no longer|\S+n't|without)( (a|any|really|actually|known|other))?$/.test(before)) {
       denied.add(i); // "I'm not allergic to milk": up to the next person, "but", "only", or another no
-      for (let k = i + 1; k < n && !FULL_STOP.test(word(k)) && !CONTRAST.has(word(k)) && !REQUEST.has(word(k)) && !SUBJECT.has(word(k)) && !EXCEPT.has(word(k)) && !saysNo(k); k++) denied.add(k);
+      for (let k = i + 1; k < n && !FULL_STOP.test(word(k)) && !CONTRAST.has(word(k)) && !REQUEST.has(word(k)) && !SUBJECT.has(word(k)) && !EXCEPT.has(word(k)) && !saysNo(k) && !(word(k) === ',' && !foodAt(k + 1) && !JOIN.has(word(k + 1))); k++) denied.add(k);
       return;
     }
     const foundBefore = [...found], usedBefore = [...used], strangeBefore = [...strange];
@@ -200,7 +232,7 @@ function scan(message: string) {
     const list = /^(to|:|are|is|include|includes|including|like|with|from)$/.test(word(i + 1)) ? forward(i + 2, true) : false;
     if (list) used.add(i + 1);
     if (back.any || hindi || list) understood = true;
-    if (/^c(?:eo|oe|e)liac/.test(s.slice(tokens[i]!.at))) { found.add('gluten'); understood = true; }
+    if (/^(?:c(?:eo|oe|e)liac|स[ीि]ल)/u.test(s.slice(tokens[i]!.at))) { found.add('gluten'); understood = true; }
   });
   const vague = /\b(?:food|dietary|diet) (?:issues?|restrictions?|problems?|requirements?|sensitiv\w*|intoleran\w*)\b|\b(?:break|breaks|broke) out in (?:hives|a rash|rashes)\b/.test(s); // somebody has something, and no food is named
   if (/\b(?:can't|cant|cannot|can not|not allowed to|reacts? to|sensitive to) (?:eat |have )?(?:certain|some|a few|many|several|lots of|a lot of|these|those) (?:foods|things|ingredients|stuff|dishes)\b|\bfood sensitivit/.test(s)) mentioned = unexplained = true;
@@ -262,8 +294,8 @@ function scan(message: string) {
       else if (!first && !(aboutAllergy && EXCEPT.has(word(i)))) {
         const eats = (EAT.test(word(i + 1)) && (word(i + 1) !== 'have' || /^ca/.test(word(i)))) || (/^(?:allowed|supposed|able)$/.test(word(i + 1)) && EAT.test(word(i + 3)));
         let j = i + 1;
-        while (j < n && j - i <= 5 && (EAT.test(word(j)) || ABOUT.has(word(j)) || /^(?:any|the|much|too|to|more|supposed|allowed|able|add|put|use|with|containing|contain|be|give|me|please)$/.test(word(j))) && !ALSO_FOOD.has(word(j))) j++;
-        if (ALSO_FOOD.has(word(j)) && !NOT_BANNED.has(word(j)) && !inDish(j) && !taste.has(j)) { keepOut([singular(word(j))], j); used.add(i); }
+        while (j < n && j - i <= 5 && (EAT.test(word(j)) || ABOUT.has(word(j)) || /^(?:any|the|much|too|to|more|supposed|allowed|able|add|put|use|with|containing|contain|be|give|me|please)$/.test(word(j))) && !alsoFood(word(j))) j++;
+        if (alsoFood(word(j)) && !NOT_BANNED.has(word(j)) && !inDish(j) && !taste.has(j)) { keepOut([singular(word(j))], j); used.add(i); }
         else if (eats && !taste.has(j) && maybeFood(j) && !NOT_EATEN.has(word(j))) { wonder(j); used.add(i); }
       }
     }
@@ -273,12 +305,14 @@ function scan(message: string) {
       const last = foodAt(k - 1)?.len === 2 ? foodAt(k - 1) : foodAt(k); // "soy sauce mat dalna"
       // "Aloo nahi khana", "kiwi nahi khata"
       if (!last && NO_AFTER.test(word(i)) && !taste.has(i) && EAT_HINDI.test(word(i + 1)) && !inDish(k) && !NOT_BANNED.has(word(k))) {
-        if (ALSO_FOOD.has(word(k))) keepOut([singular(word(k))], k, i);
+        if (alsoFood(word(k))) keepOut([singular(word(k))], k, i);
         else if (maybeFood(k) && !NOT_EATEN.has(word(k))) wonder(k);
       }
       if (last && !denied.has(k) && !inDish(k) && !(NO_AFTER.test(word(i)) && foodAt(i + 1)) && backward(k, false).any) use(i, i + (/^(?:ke|के)$/.test(word(i)) ? 1 : 0));
     }
   });
+  // One bad sign anywhere, and no food in the message is simply wanted.
+  const wary = aboutAllergy || vague || [REACTION, FORBIDDEN, MEDICAL, WARY].some((r) => r.test(s)) || (UNWELL.test(s) && CAUSE.test(s)) || tokens.some((t, i) => saysNo(i) || NO_AFTER.test(t.w) || HARM.test(t.w) || CONTRAST.has(t.w));
   // "No peanuts. Milk too.": a sentence of nothing but foods goes on with the one before it.
   for (let lo = 0, hi = 0; lo < n; lo = hi + 1) {
     for (hi = lo; hi < n && !FULL_STOP.test(word(hi));) hi++;
@@ -295,7 +329,9 @@ function scan(message: string) {
       const asks = word(hi) === '?' || /(?<![\p{L}\p{M}])(?:kya|kitn[aei]|kaun\w*|milega|milegi|milta|क्या|कितने|कितना|मिलेगा)(?![\p{L}\p{M}])/u.test(s.slice(tokens[a]!.at, tokens[b]!.end)) || isInfoQuestion(s.slice(tokens[a]!.at, tokens[b]!.end));
       const craves = tokens.slice(a, b + 1).some((t) => /^(?:craving|crave|want|need|love)$/.test(t.w)); // "craving egg rolls so bad"
       const odd = tokens.slice(a, b + 1).filter((t, k) => !(known(a + k) || (asks && ASKING.has(t.w)) || (craves && /^(?:bad|badly)$/.test(t.w))));
-      const plain = !odd.length;
+      const clause = s.slice(tokens[a]!.at, tokens[b]!.end);
+      const near = s.slice(tokens[Math.max(a, i - 6)]!.at, tokens[Math.min(b, i + 5)]!.end);
+      const plain = !odd.length || (!wary && !ABOUT_ME.test(clause) && (WANTS.test(near) || (asks && ASKED.test(near))));
       if (!plain && tokens.slice(a, b + 1).some((t) => HARM.test(t.w))) keepOut(foodAt(i)!.foods, i);
       else if (!plain) { doubtOf(i); for (let k = a; k <= b; k++) doubtfulWords.add(k); }
     }
@@ -304,12 +340,25 @@ function scan(message: string) {
   for (let lo = 0, hi = 0; lo < n; lo = hi + 1) {
     for (hi = lo; hi < n && !FULL_STOP.test(word(hi)) && word(hi) !== ',';) hi++;
     const here = tokens.slice(lo, hi).map((_, k) => lo + k);
-    const untagged = here.filter((i) => ALSO_FOOD.has(word(i)) && !NOT_BANNED.has(word(i)) && !used.has(i) && !inDish(i));
+    const untagged = here.filter((i) => alsoFood(word(i)) && !NOT_BANNED.has(word(i)) && !used.has(i) && !inDish(i));
     if (untagged.length && here.some((i) => HARM.test(word(i))) && !here.some((i) => foodAt(i))) { untagged.forEach(wonder); here.forEach((i) => doubtfulWords.add(i)); }
+  }
+  // "Kathal khane se gala band ho gaya", "papita mana hai": something happened, or somebody said no. We may not
+  // know the food, and we do not have to: asking which one it was is enough.
+  for (let lo = 0, hi = 0; lo < n; lo = hi + 1) {
+    for (hi = lo; hi < n && !FULL_STOP.test(word(hi));) hi++;
+    if (hi === lo) continue;
+    const here = tokens.slice(lo, hi).map((_, k) => lo + k), said = s.slice(tokens[lo]!.at, tokens[hi - 1]!.end);
+    const reaction = REACTION.test(said), blamed = UNWELL.test(said) && CAUSE.test(said), ruled = FORBIDDEN.test(said) || (MEDICAL.test(said) && SAYS.test(said));
+    if (!reaction && !blamed && !ruled) continue;
+    if (here.some((i) => used.has(i) || doubtfulWords.has(i) || denied.has(i))) continue; // that sentence is dealt with
+    const foods = here.filter((i) => alsoFood(word(i)) && !inDish(i));
+    if (foods.length) { foods.forEach(wonder); here.forEach((i) => doubtfulWords.add(i)); }
+    else if (reaction || (blamed && here.some((i) => /^(?:se|से)$/.test(word(i + 1)) && maybeFood(i) && !NOT_EATEN.has(word(i))))) { mentioned = unexplained = true; here.forEach((i) => told.add(i)); }
   }
   // "Kiwi makes my mouth swell", "tomatoes give me acidity"
   tokens.forEach((_, i) => {
-    if (!/^(?:makes?|gives?|causes?|triggers?)$/.test(word(i)) || used.has(i - 1) || foodAt(i - 1) || !(ALSO_FOOD.has(word(i - 1)) || maybeFood(i - 1))) return;
+    if (!/^(?:makes?|gives?|causes?|triggers?)$/.test(word(i)) || used.has(i - 1) || foodAt(i - 1) || !(alsoFood(word(i - 1)) || maybeFood(i - 1))) return;
     const rest = tokens.slice(i, i + 7);
     if (rest.some((t) => HARM.test(t.w))) { wonder(i - 1); for (let k = i; k < Math.min(n, i + 7) && !FULL_STOP.test(word(k)) && word(k) !== ','; k++) doubtfulWords.add(k); }
   });
@@ -352,7 +401,7 @@ export const withoutRestrictions = (message: string) => scan(message).rest;
 // ---------------------------------------------------------------- the answer to "which foods?"
 
 /** Words we know as a food people avoid. "Zorbo" may be one too, but we cannot be sure we heard it right. */
-export const isKnownAllergen = (word: string) => normalizeAllergens([word]).allergens.length > 0 || ingredient(word) !== undefined || ALSO_FOOD.has(word);
+export const isKnownAllergen = (word: string) => normalizeAllergens([word]).allergens.length > 0 || ingredient(word) !== undefined || alsoFood(word);
 /** "Peanuts and something else": the answer names a food, but not all of them. */
 export const namesMore = (message: string) => /\b(?:something|others?|other \w+|etc\w*|and more|few things|certain|stuff|not sure|don'?t know|no idea|maybe|i think|probably|not)\b/.test(clean(message));
 const NOT_A_FOOD = /^(ruko|ruk|arre|idk|pata|malum|maloom|doctor|ask|later|skip|leave|order|please|side|extra|review|preview|track|status|help|hello|hey|hmm+|wait|sorry|checkout|menu|cart|first|second|third|last|next|option|other|another|usual|same|here|there|okay|fine|good|later|soon|maybe|never|nothing|everything|none|kuch|koi|keep|below|under|less|than|within|upto|max|stay|set|raise|lower|about|around)$/;

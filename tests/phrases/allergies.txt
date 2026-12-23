@@ -185,7 +185,7 @@ peanut tree_nut | No known allergies except nuts
 peanut | I don't have any allergies except peanuts
 peanut | nobody is allergic except my son, peanuts
 peanut | nothing except peanuts
-HOLD | sorry I'm actually not allergic to milk, it's peanuts I'm allergic to
+peanut | sorry I'm actually not allergic to milk, it's peanuts I'm allergic to
 dairy peanut | I said allergic to milk but I meant peanuts
 dairy peanut? | I meant peanuts not milk
 peanut | correction: allergic to peanuts, not milk
@@ -842,10 +842,10 @@ sugar | no sugar please
 beef pork | no beef no pork
 pork | I don't eat pork
 brinjal | I can't eat brinjal
-banana? | I can't eat bananas
+banana | I can't eat bananas
 chocolate? | chocolate gives me migraine
 corn | no corn please
-chilli | I can't have chilli, ulcers
+chilli? | I can't have chilli, ulcers
 # The third round: 156 phrases by somebody who had not seen the code. One crashed it, one about shellfish passed unnoticed, and so did 13 about foods that no menu tags.
 peanut | bhai peanuts se mujhe problem hoti hai dhyan rakhna
 peanut | my son swells up if he eats groundnut

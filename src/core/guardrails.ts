@@ -8,6 +8,7 @@
  *             and Bhel Puri carries no gluten tag although puri is usually wheat. We say so and ask
  *             for one extra confirmation instead of pretending a missing tag means "safe".
  */
+import { namedIn } from './foods';
 import { editDistance } from './menu-words';
 import type { Diet, Dish, Eligibility } from './types';
 
@@ -30,14 +31,14 @@ export function normalizeDiet(input: unknown): Diet | null {
 }
 
 const SYNONYMS: Record<string, string[]> = {
-  dairy: ['milk', 'lactose', 'lactose intolerant', 'casein', 'whey', 'paneer', 'cheese', 'ghee', 'butter', 'curd', 'dahi', 'yogurt', 'yoghurt', 'cream', 'ice cream', 'buttermilk', 'chaas', 'malai', 'makhan', 'khoya', 'mawa', 'chhena', 'chenna', 'doodh', 'dudh', 'dhoodh', 'dudhh', 'doodh wala', 'makhkhan', 'makkhan', 'chhachh', 'chhaas', 'dary', 'डेयरी', 'चीज़', 'चीज', 'मावा', 'छाछ', 'मक्खन', 'मलाई', 'दूध', 'पनीर', 'घी', 'दही'],
-  gluten: ['wheat', 'maida', 'atta', 'celiac', 'coeliac', 'barley', 'rye', 'semolina', 'rava', 'sooji', 'suji', 'gehu', 'gehun', 'gehoon', 'genhu', 'weat', 'ceoliac', 'celiacs', 'ग्लूटेन', 'सूजी', 'आटा', 'गेहूं', 'गेहूँ', 'मैदा'],
-  soy: ['soya', 'soybean', 'soyabean', 'tofu', 'soy sauce', 'soyabin', 'soyabeen', 'सोया', 'सोयाबीन'],
-  peanut: ['groundnut', 'ground nut', 'monkey nut', 'pea nut', 'p nut', 'moongphali', 'moongfali', 'mungfali', 'mungphali', 'mumfali', 'mung fali', 'singdana', 'shengdana', 'sing dana', 'sengdana', 'mumphali', 'mung phali', 'moong fali', 'verkadalai', 'kadalai', 'kadlekai', 'palli', 'pnut', 'pinut', 'pinnut', 'peenut', 'पीनट', 'मूंगफली', 'मूँगफली'],
-  tree_nut: ['treenut', 'cashew', 'cashewnut', 'cashu', 'kaju', 'kaaju', 'kajoo', 'kaajoo', 'baadaam', 'badaam', 'pine nut', 'brazil nut', 'macadamia', 'dry fruit', 'dryfruit', 'mewa', 'मेवा', 'almond', 'badam', 'walnut', 'akhrot', 'pistachio', 'pista', 'hazelnut', 'pecan', 'काजू', 'बादाम', 'पिस्ता', 'अखरोट'],
-  egg: ['anda', 'andaa', 'ande', 'andey', 'andon', 'unda', 'eegg', 'egg white', 'egg yolk', 'अंडा', 'अंडे', 'अण्डा', 'अण्डे', 'एग'],
-  shellfish: ['shell fish', 'crustacean', 'prawn', 'shrimp', 'crab', 'lobster', 'squid', 'jhinga', 'jheenga', 'jhingha', 'kekda', 'kekra', 'झींगा', 'केकड़ा'],
-  fish: ['machli', 'machhli', 'machhi', 'machi', 'maach', 'meen', 'मछली'],
+  dairy: ['milk', 'lactose', 'lactose intolerant', 'casein', 'whey', 'paneer', 'cheese', 'ghee', 'butter', 'curd', 'dahi', 'yogurt', 'yoghurt', 'cream', 'ice cream', 'buttermilk', 'chaas', 'malai', 'makhan', 'khoya', 'mawa', 'chhena', 'chenna', 'doodh', 'dudh', 'dhoodh', 'dudhh', 'doodh wala', 'makhkhan', 'makkhan', 'chhachh', 'chhaas', 'dary', 'डेयरी', 'चीज़', 'चीज', 'मावा', 'छाछ', 'doi', 'mishti doi', 'tup', 'taak', 'mattha', 'thayir', 'vennai', 'shrikhand', 'rabri', 'khoa', 'milk powder', 'paneeer', 'मट्ठा', 'खोया', 'क्रीम', 'मक्खन', 'मलाई', 'दूध', 'पनीर', 'घी', 'दही'],
+  gluten: ['wheat', 'maida', 'atta', 'celiac', 'coeliac', 'barley', 'rye', 'semolina', 'rava', 'sooji', 'suji', 'gehu', 'gehun', 'gehoon', 'genhu', 'weat', 'ceoliac', 'celiacs', 'rawa', 'kanak', 'godhumai', 'all purpose flour', 'wheat flour', 'refined flour', 'seitan', 'रवा', 'दलिया', 'गेहु', 'गेंहू', 'सीलिएक', 'सीलियक', 'सिलिएक', 'ग्लूटेन', 'सूजी', 'आटा', 'गेहूं', 'गेहूँ', 'मैदा'],
+  soy: ['soya', 'soybean', 'soyabean', 'tofu', 'soy sauce', 'soyabin', 'soyabeen', 'soyaa', 'soya chunks', 'nutrela', 'meal maker', 'edamame', 'tempeh', 'miso', 'टोफू', 'सोया', 'सोयाबीन'],
+  peanut: ['groundnut', 'ground nut', 'monkey nut', 'pea nut', 'p nut', 'moongphali', 'moongfali', 'mungfali', 'mungphali', 'mumfali', 'mung fali', 'singdana', 'shengdana', 'sing dana', 'sengdana', 'mumphali', 'mung phali', 'moong fali', 'verkadalai', 'kadalai', 'kadlekai', 'palli', 'chinia badam', 'cheena badam', 'china badam', 'verusenaga', 'shengdane', 'singdane', 'सिंगदाना', 'शेंगदाणे', 'pnut', 'pinut', 'pinnut', 'peenut', 'पीनट', 'मूंगफली', 'मूँगफली'],
+  tree_nut: ['treenut', 'cashew', 'cashewnut', 'cashu', 'kaju', 'kaaju', 'kajoo', 'kaajoo', 'baadaam', 'badaam', 'pine nut', 'brazil nut', 'macadamia', 'dry fruit', 'dryfruit', 'mewa', 'mundiri', 'chironji', 'nutella', 'marzipan', 'kaju badam', 'मेवा', 'ड्राई फ्रूट', 'almond', 'badam', 'walnut', 'akhrot', 'pistachio', 'pista', 'hazelnut', 'pecan', 'काजू', 'बादाम', 'पिस्ता', 'अखरोट'],
+  egg: ['anda', 'andaa', 'ande', 'andey', 'andon', 'unda', 'eegg', 'egg white', 'egg yolk', 'omelette', 'omelet', 'omlet', 'omlette', 'amlet', 'muttai', 'meringue', 'ऑमलेट', 'आमलेट', 'अंडा', 'अंडे', 'अण्डा', 'अण्डे', 'एग'],
+  shellfish: ['shell fish', 'crustacean', 'prawn', 'shrimp', 'crab', 'lobster', 'squid', 'jhinga', 'jheenga', 'jhingha', 'kekda', 'kekra', 'khekda', 'chingri', 'chingdi', 'kolambi', 'kolbi', 'chemmeen', 'eral', 'royyalu', 'sungta', 'tisrya', 'calamari', 'scampi', 'oyster', 'mussel', 'clam', 'scallop', 'crayfish', 'झिंगा', 'चिंगड़ी', 'कोळंबी', 'झींगा', 'केकड़ा'],
+  fish: ['machli', 'macchi', 'maachh', 'hilsa', 'ilish', 'rohu', 'pomfret', 'surmai', 'bangda', 'tuna', 'salmon', 'anchovy', 'anchovies', 'sardine', 'basa', 'मच्छी', 'फिश', 'machhli', 'machhi', 'machi', 'maach', 'meen', 'मछली'],
   sesame: ['til', 'gingelly', 'तिल'],
   mustard: ['sarson', 'sarso', 'rai', 'raai', 'सरसों', 'राई'],
   sulphite: ['sulfite'],
@@ -51,7 +52,7 @@ for (const w of ['nut', 'nuts']) ALIAS.set(w, ['peanut', 'tree_nut']);
 for (const w of ['seafood', 'sea food']) ALIAS.set(w, ['fish', 'shellfish']);
 
 /** Everyday words that are one letter away from a food. */
-const NOT_A_TYPO = new Set('better bitter batter butler dream daily drawn brown cheer cheers cheesy almost'.split(' '));
+const NOT_A_TYPO = new Set('better bitter batter butler dream daily drawn brown cheer cheers cheesy almost dalna daalna dalni super clams claim misc mist'.split(' '));
 /** "Penuts", "glutin", "prwans": the food this was probably meant to be. Only for sentences that rule something out. */
 export function closestAllergen(word: string): string | null {
   const w = word.toLowerCase().replace(/s$/, '');
@@ -145,7 +146,7 @@ export function checkDish(dish: Dish, who: Eligibility): Verdict {
     }
   }
   for (const word of who.otherAllergies) {
-    if (dish.name.toLowerCase().includes(word)) {
+    if (namedIn(dish.name, word)) {
       blocked.push({ code: 'ALLERGEN', detail: word, message: `${dish.name} contains ${word}, which you are allergic to` });
     } else {
       cautions.push(`${dish.name}: restaurants do not tag ${word}, so we cannot guarantee it is free of it`);
