@@ -386,6 +386,11 @@ describe('the second round', () => {
       expect(await cart(u)).toEqual(['2 Masala Dosa']);
     } finally { setTestModels([]); }
   });
+  it('"biryani" where nobody sells it is not an order from Biryani Express, which sells desserts', async () => {
+    const u = await user(db, 'veg'), a = open(u);
+    expect((await a.send('biryani')).text).toContain('no open restaurant in Bengaluru has biryani');
+    expect(await cart(u)).toEqual([]);
+  });
   it.each([['3 dosas instead of 1', ['3 Masala Dosa']], ['dosa nahi chahiye ab', []], ["remove the dosa, I'm full", []], ['the dosa stays', ['1 Masala Dosa']], ['only the dosa please', ['1 Masala Dosa']], ['dosa ki jagah vada', ['1 Medu Vada']], ['show me chinese options', ['1 Masala Dosa']], ['biryani', ['1 Masala Dosa']]])(
     '"%s"', async (says, left) => {
       const u = await user(db, 'veg'), a = open(u);

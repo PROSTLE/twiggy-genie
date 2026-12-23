@@ -846,7 +846,7 @@ banana? | I can't eat bananas
 chocolate? | chocolate gives me migraine
 corn | no corn please
 chilli | I can't have chilli, ulcers
-# The third round: 156 phrases by somebody who had not seen the code. One crashed it, one about shellfish passed unnoticed, and so did 14 about foods that no menu tags.
+# The third round: 156 phrases by somebody who had not seen the code. One crashed it, one about shellfish passed unnoticed, and so did 13 about foods that no menu tags.
 peanut | bhai peanuts se mujhe problem hoti hai dhyan rakhna
 peanut | my son swells up if he eats groundnut
 peanut? | moongfali wali koi cheez mat bhejna
