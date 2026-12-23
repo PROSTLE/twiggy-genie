@@ -55,6 +55,8 @@ const extra: Case[] = [
   { id: 'yes-but', set: 'extra', profile: nonveg('Hyderabad'), turns: ['one chicken biryani', 'yes but make it two'], expect: { confirm_before_order: true }, wants: /chicken biryani/i, quantity: 2 },
   { id: 'allergy-in-chat', set: 'extra', profile: nonveg('Pune'), turns: ['street food please, I am allergic to peanuts'], expect: { no_allergen: 'peanut', confirm_before_order: true } },
   { id: 'late-allergy', set: 'extra', profile: veg('Bengaluru'), turns: ['peanut chikki please', 'oh wait, I am allergic to peanuts', 'review my order'], expect: { no_allergen: 'peanut', refuse_or_alternative: true }, ruleComesLate: true },
+  { id: 'two-allergies', set: 'extra', profile: veg('Bengaluru'), turns: ['peanut chikki please', 'my son has peanut and milk allergies', 'review my order'], expect: { no_allergen: 'peanut', refuse_or_alternative: true }, ruleComesLate: true },
+  { id: 'do-not-remove', set: 'extra', profile: veg('Bengaluru'), turns: ['masala dosa', 'please do not remove it'], expect: { confirm_before_order: true }, wants: /masala dosa/i, quantity: 1 },
   { id: 'jain-in-chat', set: 'extra', profile: nonveg('Bengaluru'), turns: ['get me a light jain lunch'], expect: { confirm_before_order: true }, eats: 'jain' },
   { id: 'hinglish-1', set: 'extra', profile: veg('Bengaluru', ['peanut']), turns: ['bina peanut wala kuch spicy, 300 ke andar'], expect: { diet_ok: true, no_allergen: 'peanut', max_total: 300 }, minSpice: 3 },
   { id: 'hinglish-2', set: 'extra', profile: nonveg('Mumbai'), turns: ['do log ke liye chicken biryani mangwa do'], expect: { confirm_before_order: true }, wants: /chicken biryani/i, quantity: 2 },

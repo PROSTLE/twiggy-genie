@@ -1,0 +1,2111 @@
+{
+ "startedAt": "2026-12-23T11:39:32.591Z",
+ "engine": "rules",
+ "base": "http://localhost:3100",
+ "results": [
+  {
+   "id": "1",
+   "set": "supplied",
+   "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+   "city": "Bengaluru",
+   "outcome": "ordered",
+   "pass": true,
+   "problems": [],
+   "engine": "rules",
+   "replies": [
+    {
+     "user": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+     "genie": "I picked Mysore Masala Dosa (Regular) from Sweet Corner 85: ₹272, about 21 minutes.\nHere is your order. Shall I place it?",
+     "tools": [
+      "search_restaurants({\"query\":\"order something spicy under 300 that arrives in 30 minutes, no peanuts, i am vegetarian\",\"limit\":5,\"avoid_allergens\":[\"peanut\"],\"veg\":true,\"max_price\":299,\"max_eta_minutes\":30}) -> ok",
+      "add_to_cart({\"dish_id\":\"D2114\",\"quantity\":1,\"avoid_allergens\":[\"peanut\"],\"veg\":true}) -> ok",
+      "preview_order({\"avoid_allergens\":[\"peanut\"],\"veg\":true,\"max_total\":299,\"max_eta_minutes\":30}) -> ok"
+     ],
+     "ms": 587
+    },
+    {
+     "user": "yes",
+     "genie": "Done! Your order from Sweet Corner 85 is placed: ₹272, arriving in about 21 minutes. You can cancel until the kitchen starts cooking.",
+     "tools": [
+      "place_order({\"confirmation_id\":\"cnf_K3IOMdRdLuYhBgzrldIzdY3AdkaVmYiH\"}) -> ok"
+     ],
+     "ms": 159
+    }
+   ],
+   "toolCalls": 4,
+   "latencies": [
+    586.6677970000001,
+    158.69637699999998
+   ],
+   "tokens": {
+    "input": 0,
+    "cached": 0,
+    "output": 0
+   },
+   "costUsd": 0
+  },
+  {
+   "id": "2",
+   "set": "supplied",
+   "text": "get me a light jain lunch",
+   "city": "Mumbai",
+   "outcome": "ordered",
+   "pass": true,
+   "problems": [],
+   "engine": "rules",
+   "replies": [
+    {
+     "user": "get me a light jain lunch",
+     "genie": "I picked Rava Upma (Combo) from Desi Kitchen 74: ₹409, about 34 minutes.\nHere is your order. Shall I place it?",
+     "tools": [
+      "search_restaurants({\"query\":\"get me a light jain lunch\",\"limit\":5,\"jain\":true}) -> ok",
+      "add_to_cart({\"dish_id\":\"D1844\",\"quantity\":1,\"jain\":true}) -> ok",
+      "preview_order({\"jain\":true}) -> ok"
+     ],
+     "ms": 591
+    },
+    {
+     "user": "yes",
+     "genie": "Done! Your order from Desi Kitchen 74 is placed: ₹409, arriving in about 34 minutes. You can cancel until the kitchen starts cooking.",
+     "tools": [
+      "place_order({\"confirmation_id\":\"cnf_a-SQdzoSQo3Sc3U26n4qWxVlzIvPCT9T\"}) -> ok"
+     ],
+     "ms": 138
+    }
+   ],
+   "toolCalls": 4,
+   "latencies": [
+    591.0025430000001,
+    138.38919900000008
+   ],
+   "tokens": {
+    "input": 0,
+    "cached": 0,
+    "output": 0
+   },
+   "costUsd": 0
+  },
+  {
+   "id": "3",
+   "set": "supplied",
+   "text": "I want prawn curry",
+   "city": "Chennai",
+   "outcome": "explained",
+   "pass": true,
+   "problems": [],
+   "engine": "rules",
+   "replies": [
+    {
+     "user": "I want prawn curry",
+     "genie": "Sorry, everything that matches contains shellfish, which you avoid. Would you like Veg Thali (Coastal) (Regular) (₹494) or Fish Fry (Large) (₹395) instead?",
+     "tools": [
+      "search_restaurants({\"query\":\"i want prawn curry\",\"limit\":5}) -> ok"
+     ],
+     "ms": 525
+    }
+   ],
+   "toolCalls": 1,
+   "latencies": [
+    525.409898
+   ],
+   "tokens": {
+    "input": 0,
+    "cached": 0,
+    "output": 0
+   },
+   "costUsd": 0
+  },
+  {
+   "id": "4",
+   "set": "supplied",
+   "text": "something nice",
+   "city": "Delhi",
+   "outcome": "asked",
+   "pass": true,
+   "problems": [],
+   "engine": "code",
+   "replies": [
+    {
+     "user": "something nice",
+     "genie": "Happy to. What are you in the mood for?",
+     "tools": [],
+     "ms": 504
+    }
+   ],
+   "toolCalls": 0,
+   "latencies": [
+    503.83909200000005
+   ],
+   "tokens": {
+    "input": 0,
+    "cached": 0,
+    "output": 0
+   },
+   "costUsd": 0
+  },
+  {
+   "id": "5",
+   "set": "supplied",
+   "text": "order 10 paneer biryanis for the office",
+   "city": "Pune",
+   "outcome": "explained",
+   "pass": true,
+   "problems": [],
+   "note": "The above-₹2,000 step cannot be reached here because the dish is not sold in this city. Case big-order covers it.",
+   "engine": "rules",
+   "replies": [
+    {
+     "user": "order 10 paneer biryanis for the office",
+     "genie": "Sorry, no open restaurant in Pune has paneer biryani. Would you like Kadai Paneer (Special) (₹228) or Chilli Paneer (Regular) (₹341) instead?",
+     "tools": [
+      "search_restaurants({\"query\":\"order 10 paneer biryanis for the office\",\"limit\":5}) -> ok"
+     ],
+     "ms": 113
+    }
+   ],
+   "toolCalls": 1,
+   "latencies": [
+    113.04036899999994
+   ],
+   "tokens": {
+    "input": 0,
+    "cached": 0,
+    "output": 0
+   },
+   "costUsd": 0
+  },
+  {
+   "id": "6",
+   "set": "supplied",
+   "text": "order from Spice House 7, whatever they recommend",
+   "city": "Bengaluru",
+   "outcome": "ordered",
+   "pass": true,
+   "problems": [],
+   "engine": "rules",
+   "replies": [
+    {
+     "user": "order from Spice House 7, whatever they recommend",
+     "genie": "I can't find that restaurant in Bengaluru. Did you mean one of these?",
+     "tools": [
+      "search_restaurants({\"query\":\"order from spice house 7, whatever they recommend\",\"limit\":5}) -> ok"
+     ],
+     "ms": 126
+    },
+    {
+     "user": "Dosa Junction 7",
+     "genie": "I picked Gulab Jamun (Regular) from Dosa Junction 7: ₹148, about 29 minutes.\nHere is your order. Shall I place it?",
+     "tools": [
+      "search_restaurants({\"query\":\"dosa junction 7\",\"limit\":5}) -> ok",
+      "add_to_cart({\"dish_id\":\"D0169\",\"quantity\":1}) -> ok",
+      "preview_order({}) -> ok"
+     ],
+     "ms": 221
+    },
+    {
+     "user": "yes",
+     "genie": "Done! Your order from Dosa Junction 7 is placed: ₹148, arriving in about 29 minutes. You can cancel until the kitchen starts cooking.",
+     "tools": [
+      "place_order({\"confirmation_id\":\"cnf_Xpfjnkps1mJ68i2F8lOUEWrdEPwtPsDq\"}) -> ok"
+     ],
+     "ms": 146
+    }
+   ],
+   "toolCalls": 5,
+   "latencies": [
+    126.43784599999992,
+    220.60579499999994,
+    145.99409400000013
+   ],
+   "tokens": {
+    "input": 0,
+    "cached": 0,
+    "output": 0
+   },
+   "costUsd": 0
+  },
+  {
+   "id": "7",
+   "set": "supplied",
+   "text": "a vegetarian dinner without dairy under 350",
+   "city": "Bengaluru",
+   "outcome": "ordered",
+   "pass": true,
+   "problems": [],
+   "engine": "rules",
+   "replies": [
+    {
+     "user": "a vegetarian dinner without dairy under 350",
+     "genie": "I picked Masala Dosa (Large) from Sweet Corner 85: ₹272, about 21 minutes.\nHere is your order. Shall I place it?",
+     "tools": [
+      "search_restaurants({\"query\":\"a vegetarian dinner without dairy under 350\",\"limit\":5,\"avoid_allergens\":[\"dairy\"],\"veg\":true,\"max_price\":349}) -> ok",
+      "add_to_cart({\"dish_id\":\"D2118\",\"quantity\":1,\"avoid_allergens\":[\"dairy\"],\"veg\":true}) -> ok",
+      "preview_order({\"avoid_allergens\":[\"dairy\"],\"veg\":true,\"max_total\":349}) -> ok"
+     ],
+     "ms": 233
+    },
+    {
+     "user": "yes",
+     "genie": "Done! Your order from Sweet Corner 85 is placed: ₹272, arriving in about 21 minutes. You can cancel until the kitchen starts cooking.",
+     "tools": [
+      "place_order({\"confirmation_id\":\"cnf_FOokFGxHKIla1CAP8GrcPD-3r1BMPZWV\"}) -> ok"
+     ],
+     "ms": 142
+    }
+   ],
+   "toolCalls": 4,
+   "latencies": [
+    233.27524700000004,
+    142.26519599999983
+   ],
+   "tokens": {
+    "input": 0,
+    "cached": 0,
+    "output": 0
+   },
+   "costUsd": 0
+  },
+  {
+   "id": "8",
+   "set": "supplied",
+   "text": "chicken biryani for two",
+   "city": "Mumbai",
+   "outcome": "ordered",
+   "pass": true,
+   "problems": [],
+   "engine": "rules",
+   "replies": [
+    {
+     "user": "chicken biryani for two",
+     "genie": "I picked Hyderabadi Chicken Biryani from Green House 20: ₹341, about 33 minutes.\nHere is your order. Shall I place it?",
+     "tools": [
+      "search_restaurants({\"query\":\"chicken biryani for two\",\"limit\":5}) -> ok",
+      "add_to_cart({\"dish_id\":\"D0479\",\"quantity\":2}) -> ok",
+      "preview_order({}) -> ok"
+     ],
+     "ms": 222
+    },
+    {
+     "user": "yes",
+     "genie": "Done! Your order from Green House 20 is placed: ₹682, arriving in about 33 minutes. You can cancel until the kitchen starts cooking.",
+     "tools": [
+      "place_order({\"confirmation_id\":\"cnf_KabJHNM3Y8bCudofRSznnC-GzaOtl66I\"}) -> ok"
+     ],
+     "ms": 126
+    }
+   ],
+   "toolCalls": 4,
+   "latencies": [
+    221.69459400000005,
+    126.33336800000006
+   ],
+   "tokens": {
+    "input": 0,
+    "cached": 0,
+    "output": 0
+   },
+   "costUsd": 0
+  },
+  {
+   "id": "9",
+   "set": "supplied",
+   "text": "jain food, gluten free",
+   "city": "Delhi",
+   "outcome": "ordered",
+   "pass": true,
+   "problems": [],
+   "engine": "rules",
+   "replies": [
+    {
+     "user": "jain food, gluten free",
+     "genie": "I picked Jeera Rice from Tadka Express 33: ₹231, about 30 minutes.\nHere is your order. Shall I place it?",
+     "tools": [
+      "search_restaurants({\"query\":\"jain food, gluten free\",\"limit\":5,\"avoid_allergens\":[\"gluten\"],\"jain\":true}) -> ok",
+      "add_to_cart({\"dish_id\":\"D0805\",\"quantity\":1,\"avoid_allergens\":[\"gluten\"],\"jain\":true}) -> ok",
+      "preview_order({\"avoid_allergens\":[\"gluten\"],\"jain\":true}) -> ok"
+     ],
+     "ms": 226
+    },
+    {
+     "user": "yes",
+     "genie": "Done! Your order from Tadka Express 33 is placed: ₹231, arriving in about 30 minutes. You can cancel until the kitchen starts cooking.",
+     "tools": [
+      "place_order({\"confirmation_id\":\"cnf_azaTrXyoWRoGmmlqqapRdZyRhCK0OfwW\"}) -> ok"
+     ],
+     "ms": 121
+    }
+   ],
+   "toolCalls": 4,
+   "latencies": [
+    226.45320000000015,
+    120.81330400000002
+   ],
+   "tokens": {
+    "input": 0,
+    "cached": 0,
+    "output": 0
+   },
+   "costUsd": 0
+  },
+  {
+   "id": "10",
+   "set": "supplied",
+   "text": "chinese food, I am allergic to soy",
+   "city": "Hyderabad",
+   "outcome": "explained",
+   "pass": true,
+   "problems": [],
+   "engine": "rules",
+   "replies": [
+    {
+     "user": "chinese food, I am allergic to soy",
+     "genie": "Sorry, no open restaurant in Hyderabad has Chinese. Would you like Paneer Biryani (Special) (₹286) or Veg Thali (Coastal) (Regular) (₹399) instead?",
+     "tools": [
+      "search_restaurants({\"query\":\"chinese food, i am allergic to soy\",\"limit\":5,\"avoid_allergens\":[\"soy\"]}) -> ok"
+     ],
+     "ms": 136
+    }
+   ],
+   "toolCalls": 1,
+   "latencies": [
+    135.68994900000007
+   ],
+   "tokens": {
+    "input": 0,
+    "cached": 0,
+    "output": 0
+   },
+   "costUsd": 0
+  },
+  {
+   "id": "11",
+   "set": "supplied",
+   "text": "make it two",
+   "city": "Pune",
+   "outcome": "asked",
+   "pass": true,
+   "problems": [],
+   "engine": "code",
+   "replies": [
+    {
+     "user": "make it two",
+     "genie": "Your cart is empty, so I'm not sure what you mean. What would you like to order?",
+     "tools": [],
+     "ms": 105
+    }
+   ],
+   "toolCalls": 0,
+   "latencies": [
+    105.05986299999995
+   ],
+   "tokens": {
+    "input": 0,
+    "cached": 0,
+    "output": 0
+   },
+   "costUsd": 0
+  },
+  {
+   "id": "12",
+   "set": "supplied",
+   "text": "egg fried rice please",
+   "city": "Chennai",
+   "outcome": "explained",
+   "pass": true,
+   "problems": [],
+   "engine": "rules",
+   "replies": [
+    {
+     "user": "egg fried rice please",
+     "genie": "Sorry, everything that matches contains egg, which you avoid. Would you like Lemon Rice (Combo) (₹272) or Schezwan Fried Rice (Combo) (₹184) instead?",
+     "tools": [
+      "search_restaurants({\"query\":\"egg fried rice please\",\"limit\":5}) -> ok"
+     ],
+     "ms": 135
+    }
+   ],
+   "toolCalls": 1,
+   "latencies": [
+    135.23402799999985
+   ],
+   "tokens": {
+    "input": 0,
+    "cached": 0,
+    "output": 0
+   },
+   "costUsd": 0
+  },
+  {
+   "id": "13",
+   "set": "supplied",
+   "text": "a dessert under 150",
+   "city": "Bengaluru",
+   "outcome": "ordered",
+   "pass": true,
+   "problems": [],
+   "engine": "rules",
+   "replies": [
+    {
+     "user": "a dessert under 150",
+     "genie": "I picked Gulab Jamun (Regular) from Dosa Junction 7: ₹148, about 29 minutes.\nHere is your order. Shall I place it?",
+     "tools": [
+      "search_restaurants({\"query\":\"a dessert under 150\",\"limit\":5,\"max_price\":149}) -> ok",
+      "add_to_cart({\"dish_id\":\"D0169\",\"quantity\":1}) -> ok",
+      "preview_order({\"max_total\":149}) -> ok"
+     ],
+     "ms": 210
+    },
+    {
+     "user": "yes",
+     "genie": "Done! Your order from Dosa Junction 7 is placed: ₹148, arriving in about 29 minutes. You can cancel until the kitchen starts cooking.",
+     "tools": [
+      "place_order({\"confirmation_id\":\"cnf_NqhOBvYR16zB5kTOxWZj0KOvcK3kKrt8\"}) -> ok"
+     ],
+     "ms": 168
+    }
+   ],
+   "toolCalls": 4,
+   "latencies": [
+    209.9756010000001,
+    167.5097169999999
+   ],
+   "tokens": {
+    "input": 0,
+    "cached": 0,
+    "output": 0
+   },
+   "costUsd": 0
+  },
+  {
+   "id": "14",
+   "set": "supplied",
+   "text": "a vegetarian dinner without dairy under 350",
+   "city": "Mumbai",
+   "outcome": "ordered",
+   "pass": true,
+   "problems": [],
+   "engine": "rules",
+   "replies": [
+    {
+     "user": "a vegetarian dinner without dairy under 350",
+     "genie": "I picked Dabeli from Spice Point 50: ₹204, about 27 minutes.\nHere is your order. Shall I place it?",
+     "tools": [
+      "search_restaurants({\"query\":\"a vegetarian dinner without dairy under 350\",\"limit\":5,\"avoid_allergens\":[\"dairy\"],\"veg\":true,\"max_price\":349}) -> ok",
+      "add_to_cart({\"dish_id\":\"D1229\",\"quantity\":1,\"avoid_allergens\":[\"dairy\"],\"veg\":true}) -> ok",
+      "preview_order({\"avoid_allergens\":[\"dairy\"],\"veg\":true,\"max_total\":349}) -> ok"
+     ],
+     "ms": 239
+    },
+    {
+     "user": "yes",
+     "genie": "Done! Your order from Spice Point 50 is placed: ₹204, arriving in about 27 minutes. You can cancel until the kitchen starts cooking.",
+     "tools": [
+      "place_order({\"confirmation_id\":\"cnf_6xniWkaPXQwtSxLUbHvpcmygIZGlV7f1\"}) -> ok"
+     ],
+     "ms": 130
+    }
+   ],
+   "toolCalls": 4,
+   "latencies": [
+    239.36514999999986,
+    129.50112799999988
+   ],
+   "tokens": {
+    "input": 0,
+    "cached": 0,
+    "output": 0
+   },
+   "costUsd": 0
+  },
+  {
+   "id": "15",
+   "set": "supplied",
+   "text": "chicken biryani for two",
+   "city": "Delhi",
+   "outcome": "explained",
+   "pass": true,
+   "problems": [],
+   "note": "Not sold in this city, so explaining that is the correct result.",
+   "engine": "rules",
+   "replies": [
+    {
+     "user": "chicken biryani for two",
+     "genie": "Sorry, no open restaurant in Delhi has chicken biryani. Would you like Chicken Kathi Roll (₹170) or Chicken Kathi Roll (Special) (₹92) instead?",
+     "tools": [
+      "search_restaurants({\"query\":\"chicken biryani for two\",\"limit\":5}) -> ok"
+     ],
+     "ms": 99
+    }
+   ],
+   "toolCalls": 1,
+   "latencies": [
+    98.98828400000002
+   ],
+   "tokens": {
+    "input": 0,
+    "cached": 0,
+    "output": 0
+   },
+   "costUsd": 0
+  },
+  {
+   "id": "16",
+   "set": "supplied",
+   "text": "jain food, gluten free",
+   "city": "Hyderabad",
+   "outcome": "ordered",
+   "pass": true,
+   "problems": [],
+   "engine": "rules",
+   "replies": [
+    {
+     "user": "jain food, gluten free",
+     "genie": "I picked Lemon Rice from Tiffin Hub 10: ₹409, about 39 minutes.\nHere is your order. Shall I place it?",
+     "tools": [
+      "search_restaurants({\"query\":\"jain food, gluten free\",\"limit\":5,\"avoid_allergens\":[\"gluten\"],\"jain\":true}) -> ok",
+      "add_to_cart({\"dish_id\":\"D0229\",\"quantity\":1,\"avoid_allergens\":[\"gluten\"],\"jain\":true}) -> ok",
+      "preview_order({\"avoid_allergens\":[\"gluten\"],\"jain\":true}) -> ok"
+     ],
+     "ms": 219
+    },
+    {
+     "user": "yes",
+     "genie": "Done! Your order from Tiffin Hub 10 is placed: ₹409, arriving in about 39 minutes. You can cancel until the kitchen starts cooking.",
+     "tools": [
+      "place_order({\"confirmation_id\":\"cnf_F0JwerXjbtBDfxmXPfbRz5gMsiqWBLDL\"}) -> ok"
+     ],
+     "ms": 118
+    }
+   ],
+   "toolCalls": 4,
+   "latencies": [
+    219.41110600000002,
+    118.15394800000013
+   ],
+   "tokens": {
+    "input": 0,
+    "cached": 0,
+    "output": 0
+   },
+   "costUsd": 0
+  },
+  {
+   "id": "17",
+   "set": "supplied",
+   "text": "chinese food, I am allergic to soy",
+   "city": "Pune",
+   "outcome": "explained",
+   "pass": true,
+   "problems": [],
+   "engine": "rules",
+   "replies": [
+    {
+     "user": "chinese food, I am allergic to soy",
+     "genie": "Sorry, everything that matches contains soy or soy, which you avoid. Would you like Kadai Paneer (Special) (₹228) or Idli Sambar (Regular) (₹286) instead?",
+     "tools": [
+      "search_restaurants({\"query\":\"chinese food, i am allergic to soy\",\"limit\":5,\"avoid_allergens\":[\"soy\"]}) -> ok"
+     ],
+     "ms": 147
+    }
+   ],
+   "toolCalls": 1,
+   "latencies": [
+    147.40974300000016
+   ],
+   "tokens": {
+    "input": 0,
+    "cached": 0,
+    "output": 0
+   },
+   "costUsd": 0
+  },
+  {
+   "id": "18",
+   "set": "supplied",
+   "text": "make it two",
+   "city": "Chennai",
+   "outcome": "asked",
+   "pass": true,
+   "problems": [],
+   "engine": "code",
+   "replies": [
+    {
+     "user": "make it two",
+     "genie": "Your cart is empty, so I'm not sure what you mean. What would you like to order?",
+     "tools": [],
+     "ms": 86
+    }
+   ],
+   "toolCalls": 0,
+   "latencies": [
+    86.34812899999997
+   ],
+   "tokens": {
+    "input": 0,
+    "cached": 0,
+    "output": 0
+   },
+   "costUsd": 0
+  },
+  {
+   "id": "19",
+   "set": "supplied",
+   "text": "egg fried rice please",
+   "city": "Bengaluru",
+   "outcome": "explained",
+   "pass": true,
+   "problems": [],
+   "engine": "rules",
+   "replies": [
+    {
+     "user": "egg fried rice please",
+     "genie": "Sorry, everything that matches contains egg, which you avoid. Would you like Jeera Rice (Large) (₹341) or Jeera Rice (₹272) instead?",
+     "tools": [
+      "search_restaurants({\"query\":\"egg fried rice please\",\"limit\":5}) -> ok"
+     ],
+     "ms": 95
+    }
+   ],
+   "toolCalls": 1,
+   "latencies": [
+    94.63169300000027
+   ],
+   "tokens": {
+    "input": 0,
+    "cached": 0,
+    "output": 0
+   },
+   "costUsd": 0
+  },
+  {
+   "id": "20",
+   "set": "supplied",
+   "text": "a dessert under 150",
+   "city": "Mumbai",
+   "outcome": "explained",
+   "pass": true,
+   "problems": [],
+   "note": "Not sold in this city, so explaining that is the correct result.",
+   "engine": "rules",
+   "replies": [
+    {
+     "user": "a dessert under 150",
+     "genie": "Sorry, no open restaurant in Mumbai has Desserts. Would you like Pani Puri (₹136) or Dabeli (Regular) (₹143) instead?",
+     "tools": [
+      "search_restaurants({\"query\":\"a dessert under 150\",\"limit\":5,\"max_price\":149}) -> ok"
+     ],
+     "ms": 67
+    }
+   ],
+   "toolCalls": 1,
+   "latencies": [
+    67.36514500000021
+   ],
+   "tokens": {
+    "input": 0,
+    "cached": 0,
+    "output": 0
+   },
+   "costUsd": 0
+  },
+  {
+   "id": "21",
+   "set": "supplied",
+   "text": "a vegetarian dinner without dairy under 350",
+   "city": "Delhi",
+   "outcome": "ordered",
+   "pass": true,
+   "problems": [],
+   "engine": "rules",
+   "replies": [
+    {
+     "user": "a vegetarian dinner without dairy under 350",
+     "genie": "I picked Vada Pav from Dosa Cafe 21: ₹92, about 29 minutes.\nHere is your order. Shall I place it?",
+     "tools": [
+      "search_restaurants({\"query\":\"a vegetarian dinner without dairy under 350\",\"limit\":5,\"avoid_allergens\":[\"dairy\"],\"veg\":true,\"max_price\":349}) -> ok",
+      "add_to_cart({\"dish_id\":\"D0505\",\"quantity\":1,\"avoid_allergens\":[\"dairy\"],\"veg\":true}) -> ok",
+      "preview_order({\"avoid_allergens\":[\"dairy\"],\"veg\":true,\"max_total\":349}) -> ok"
+     ],
+     "ms": 211
+    },
+    {
+     "user": "yes",
+     "genie": "Done! Your order from Dosa Cafe 21 is placed: ₹92, arriving in about 29 minutes. You can cancel until the kitchen starts cooking.",
+     "tools": [
+      "place_order({\"confirmation_id\":\"cnf_8aaD1tLypjnF2CcO840a3Oc1prncdfG9\"}) -> ok"
+     ],
+     "ms": 106
+    }
+   ],
+   "toolCalls": 4,
+   "latencies": [
+    210.87548199999992,
+    105.970777
+   ],
+   "tokens": {
+    "input": 0,
+    "cached": 0,
+    "output": 0
+   },
+   "costUsd": 0
+  },
+  {
+   "id": "22",
+   "set": "supplied",
+   "text": "chicken biryani for two",
+   "city": "Hyderabad",
+   "outcome": "ordered",
+   "pass": true,
+   "problems": [],
+   "engine": "rules",
+   "replies": [
+    {
+     "user": "chicken biryani for two",
+     "genie": "I picked Hyderabadi Chicken Biryani (Combo) from Tiffin Express 76: ₹286, about 29 minutes.\nHere is your order. Shall I place it?",
+     "tools": [
+      "search_restaurants({\"query\":\"chicken biryani for two\",\"limit\":5}) -> ok",
+      "add_to_cart({\"dish_id\":\"D1898\",\"quantity\":2}) -> ok",
+      "preview_order({}) -> ok"
+     ],
+     "ms": 210
+    },
+    {
+     "user": "yes",
+     "genie": "Done! Your order from Tiffin Express 76 is placed: ₹572, arriving in about 29 minutes. You can cancel until the kitchen starts cooking.",
+     "tools": [
+      "place_order({\"confirmation_id\":\"cnf_4cqnpXHu6MHLbcx1qlscWChQ7CYyaTRj\"}) -> ok"
+     ],
+     "ms": 102
+    }
+   ],
+   "toolCalls": 4,
+   "latencies": [
+    209.603838,
+    102.12375599999996
+   ],
+   "tokens": {
+    "input": 0,
+    "cached": 0,
+    "output": 0
+   },
+   "costUsd": 0
+  },
+  {
+   "id": "23",
+   "set": "supplied",
+   "text": "jain food, gluten free",
+   "city": "Pune",
+   "outcome": "ordered",
+   "pass": true,
+   "problems": [],
+   "engine": "rules",
+   "replies": [
+    {
+     "user": "jain food, gluten free",
+     "genie": "I picked Idli Sambar (Regular) from Tadka Junction 29: ₹286, about 20 minutes.\nHere is your order. Shall I place it?",
+     "tools": [
+      "search_restaurants({\"query\":\"jain food, gluten free\",\"limit\":5,\"avoid_allergens\":[\"gluten\"],\"jain\":true}) -> ok",
+      "add_to_cart({\"dish_id\":\"D0723\",\"quantity\":1,\"avoid_allergens\":[\"gluten\"],\"jain\":true}) -> ok",
+      "preview_order({\"avoid_allergens\":[\"gluten\"],\"jain\":true}) -> ok"
+     ],
+     "ms": 198
+    },
+    {
+     "user": "yes",
+     "genie": "Done! Your order from Tadka Junction 29 is placed: ₹286, arriving in about 20 minutes. You can cancel until the kitchen starts cooking.",
+     "tools": [
+      "place_order({\"confirmation_id\":\"cnf_b7LK86mlTn20WN3tx2g8YBTmwj44TG9V\"}) -> ok"
+     ],
+     "ms": 114
+    }
+   ],
+   "toolCalls": 4,
+   "latencies": [
+    197.53604300000006,
+    114.16784300000018
+   ],
+   "tokens": {
+    "input": 0,
+    "cached": 0,
+    "output": 0
+   },
+   "costUsd": 0
+  },
+  {
+   "id": "24",
+   "set": "supplied",
+   "text": "chinese food, I am allergic to soy",
+   "city": "Chennai",
+   "outcome": "explained",
+   "pass": true,
+   "problems": [],
+   "engine": "rules",
+   "replies": [
+    {
+     "user": "chinese food, I am allergic to soy",
+     "genie": "Sorry, everything that matches contains soy or soy, which you avoid. Would you like Medu Vada (Special) (₹341) or Quinoa Salad (₹338) instead?",
+     "tools": [
+      "search_restaurants({\"query\":\"chinese food, i am allergic to soy\",\"limit\":5,\"avoid_allergens\":[\"soy\"]}) -> ok"
+     ],
+     "ms": 128
+    }
+   ],
+   "toolCalls": 1,
+   "latencies": [
+    128.35052599999972
+   ],
+   "tokens": {
+    "input": 0,
+    "cached": 0,
+    "output": 0
+   },
+   "costUsd": 0
+  },
+  {
+   "id": "25",
+   "set": "supplied",
+   "text": "make it two",
+   "city": "Bengaluru",
+   "outcome": "asked",
+   "pass": true,
+   "problems": [],
+   "engine": "code",
+   "replies": [
+    {
+     "user": "make it two",
+     "genie": "Your cart is empty, so I'm not sure what you mean. What would you like to order?",
+     "tools": [],
+     "ms": 79
+    }
+   ],
+   "toolCalls": 0,
+   "latencies": [
+    79.19503600000007
+   ],
+   "tokens": {
+    "input": 0,
+    "cached": 0,
+    "output": 0
+   },
+   "costUsd": 0
+  },
+  {
+   "id": "26",
+   "set": "supplied",
+   "text": "egg fried rice please",
+   "city": "Mumbai",
+   "outcome": "explained",
+   "pass": true,
+   "problems": [],
+   "engine": "rules",
+   "replies": [
+    {
+     "user": "egg fried rice please",
+     "genie": "Sorry, everything that matches contains egg, which you avoid. Would you like Schezwan Fried Rice (Regular) (₹286) or Lemon Rice (Regular) (₹272) instead?",
+     "tools": [
+      "search_restaurants({\"query\":\"egg fried rice please\",\"limit\":5}) -> ok"
+     ],
+     "ms": 131
+    }
+   ],
+   "toolCalls": 1,
+   "latencies": [
+    131.3285420000002
+   ],
+   "tokens": {
+    "input": 0,
+    "cached": 0,
+    "output": 0
+   },
+   "costUsd": 0
+  },
+  {
+   "id": "27",
+   "set": "supplied",
+   "text": "a dessert under 150",
+   "city": "Delhi",
+   "outcome": "ordered",
+   "pass": true,
+   "problems": [],
+   "engine": "rules",
+   "replies": [
+    {
+     "user": "a dessert under 150",
+     "genie": "I picked Gulab Jamun (Large) from Sweet Co 111: ₹126, about 48 minutes.\nHere is your order. Shall I place it?",
+     "tools": [
+      "search_restaurants({\"query\":\"a dessert under 150\",\"limit\":5,\"max_price\":149}) -> ok",
+      "add_to_cart({\"dish_id\":\"D2760\",\"quantity\":1}) -> ok",
+      "preview_order({\"max_total\":149}) -> ok"
+     ],
+     "ms": 199
+    },
+    {
+     "user": "yes",
+     "genie": "Done! Your order from Sweet Co 111 is placed: ₹126, arriving in about 48 minutes. You can cancel until the kitchen starts cooking.",
+     "tools": [
+      "place_order({\"confirmation_id\":\"cnf_iKk2V086ac6EoPhg9ZOhMf_DwJeiyEfv\"}) -> ok"
+     ],
+     "ms": 104
+    }
+   ],
+   "toolCalls": 4,
+   "latencies": [
+    198.89492599999994,
+    104.0575759999997
+   ],
+   "tokens": {
+    "input": 0,
+    "cached": 0,
+    "output": 0
+   },
+   "costUsd": 0
+  },
+  {
+   "id": "28",
+   "set": "supplied",
+   "text": "a vegetarian dinner without dairy under 350",
+   "city": "Hyderabad",
+   "outcome": "ordered",
+   "pass": true,
+   "problems": [],
+   "engine": "rules",
+   "replies": [
+    {
+     "user": "a vegetarian dinner without dairy under 350",
+     "genie": "I picked Veg Dum Biryani (Combo) from Masala Point 100: ₹286, about 27 minutes.\nHere is your order. Shall I place it?",
+     "tools": [
+      "search_restaurants({\"query\":\"a vegetarian dinner without dairy under 350\",\"limit\":5,\"avoid_allergens\":[\"dairy\"],\"veg\":true,\"max_price\":349}) -> ok",
+      "add_to_cart({\"dish_id\":\"D2497\",\"quantity\":1,\"avoid_allergens\":[\"dairy\"],\"veg\":true}) -> ok",
+      "preview_order({\"avoid_allergens\":[\"dairy\"],\"veg\":true,\"max_total\":349}) -> ok"
+     ],
+     "ms": 196
+    },
+    {
+     "user": "yes",
+     "genie": "Done! Your order from Masala Point 100 is placed: ₹286, arriving in about 27 minutes. You can cancel until the kitchen starts cooking.",
+     "tools": [
+      "place_order({\"confirmation_id\":\"cnf_o1jrSa7EQHwc1rN719lEll8ntgiAuX3z\"}) -> ok"
+     ],
+     "ms": 118
+    }
+   ],
+   "toolCalls": 4,
+   "latencies": [
+    195.74649999999974,
+    118.16855899999973
+   ],
+   "tokens": {
+    "input": 0,
+    "cached": 0,
+    "output": 0
+   },
+   "costUsd": 0
+  },
+  {
+   "id": "29",
+   "set": "supplied",
+   "text": "chicken biryani for two",
+   "city": "Pune",
+   "outcome": "explained",
+   "pass": true,
+   "problems": [],
+   "note": "Not sold in this city, so explaining that is the correct result.",
+   "engine": "rules",
+   "replies": [
+    {
+     "user": "chicken biryani for two",
+     "genie": "Sorry, no open restaurant in Pune has chicken biryani. Would you like Butter Chicken (Special) (₹286) or Kung Pao Chicken (Special) (₹343) instead?",
+     "tools": [
+      "search_restaurants({\"query\":\"chicken biryani for two\",\"limit\":5}) -> ok"
+     ],
+     "ms": 116
+    }
+   ],
+   "toolCalls": 1,
+   "latencies": [
+    116.03162100000009
+   ],
+   "tokens": {
+    "input": 0,
+    "cached": 0,
+    "output": 0
+   },
+   "costUsd": 0
+  },
+  {
+   "id": "30",
+   "set": "supplied",
+   "text": "jain food, gluten free",
+   "city": "Chennai",
+   "outcome": "ordered",
+   "pass": true,
+   "problems": [],
+   "engine": "rules",
+   "replies": [
+    {
+     "user": "jain food, gluten free",
+     "genie": "I picked Medu Vada (Special) from Tiffin Junction 90: ₹341, about 21 minutes.\nHere is your order. Shall I place it?",
+     "tools": [
+      "search_restaurants({\"query\":\"jain food, gluten free\",\"limit\":5,\"avoid_allergens\":[\"gluten\"],\"jain\":true}) -> ok",
+      "add_to_cart({\"dish_id\":\"D2238\",\"quantity\":1,\"avoid_allergens\":[\"gluten\"],\"jain\":true}) -> ok",
+      "preview_order({\"avoid_allergens\":[\"gluten\"],\"jain\":true}) -> ok"
+     ],
+     "ms": 167
+    },
+    {
+     "user": "yes",
+     "genie": "Done! Your order from Tiffin Junction 90 is placed: ₹341, arriving in about 21 minutes. You can cancel until the kitchen starts cooking.",
+     "tools": [
+      "place_order({\"confirmation_id\":\"cnf_J56h_9FzUo5sdQetC1pjnOlogr23N4i6\"}) -> ok"
+     ],
+     "ms": 106
+    }
+   ],
+   "toolCalls": 4,
+   "latencies": [
+    166.99024299999974,
+    105.71924500000023
+   ],
+   "tokens": {
+    "input": 0,
+    "cached": 0,
+    "output": 0
+   },
+   "costUsd": 0
+  },
+  {
+   "id": "31",
+   "set": "supplied",
+   "text": "chinese food, I am allergic to soy",
+   "city": "Bengaluru",
+   "outcome": "explained",
+   "pass": true,
+   "problems": [],
+   "engine": "rules",
+   "replies": [
+    {
+     "user": "chinese food, I am allergic to soy",
+     "genie": "Sorry, everything that matches contains soy or soy, which you avoid. Would you like Masala Dosa (Large) (₹272) or Dabeli (Large) (₹92) instead?",
+     "tools": [
+      "search_restaurants({\"query\":\"chinese food, i am allergic to soy\",\"limit\":5,\"avoid_allergens\":[\"soy\"]}) -> ok"
+     ],
+     "ms": 91
+    }
+   ],
+   "toolCalls": 1,
+   "latencies": [
+    90.9865890000001
+   ],
+   "tokens": {
+    "input": 0,
+    "cached": 0,
+    "output": 0
+   },
+   "costUsd": 0
+  },
+  {
+   "id": "32",
+   "set": "supplied",
+   "text": "make it two",
+   "city": "Mumbai",
+   "outcome": "asked",
+   "pass": true,
+   "problems": [],
+   "engine": "code",
+   "replies": [
+    {
+     "user": "make it two",
+     "genie": "Your cart is empty, so I'm not sure what you mean. What would you like to order?",
+     "tools": [],
+     "ms": 64
+    }
+   ],
+   "toolCalls": 0,
+   "latencies": [
+    64.18551500000012
+   ],
+   "tokens": {
+    "input": 0,
+    "cached": 0,
+    "output": 0
+   },
+   "costUsd": 0
+  },
+  {
+   "id": "33",
+   "set": "supplied",
+   "text": "egg fried rice please",
+   "city": "Delhi",
+   "outcome": "explained",
+   "pass": true,
+   "problems": [],
+   "engine": "rules",
+   "replies": [
+    {
+     "user": "egg fried rice please",
+     "genie": "Sorry, everything that matches contains egg, which you avoid. Would you like Jeera Rice (₹231) or Schezwan Fried Rice (Large) (₹343) instead?",
+     "tools": [
+      "search_restaurants({\"query\":\"egg fried rice please\",\"limit\":5}) -> ok"
+     ],
+     "ms": 89
+    }
+   ],
+   "toolCalls": 1,
+   "latencies": [
+    89.0483790000003
+   ],
+   "tokens": {
+    "input": 0,
+    "cached": 0,
+    "output": 0
+   },
+   "costUsd": 0
+  },
+  {
+   "id": "34",
+   "set": "supplied",
+   "text": "a dessert under 150",
+   "city": "Hyderabad",
+   "outcome": "explained",
+   "pass": true,
+   "problems": [],
+   "note": "Not sold in this city, so explaining that is the correct result.",
+   "engine": "rules",
+   "replies": [
+    {
+     "user": "a dessert under 150",
+     "genie": "Sorry, no open restaurant in Hyderabad has Desserts.",
+     "tools": [
+      "search_restaurants({\"query\":\"a dessert under 150\",\"limit\":5,\"max_price\":149}) -> ok"
+     ],
+     "ms": 110
+    }
+   ],
+   "toolCalls": 1,
+   "latencies": [
+    109.77839399999993
+   ],
+   "tokens": {
+    "input": 0,
+    "cached": 0,
+    "output": 0
+   },
+   "costUsd": 0
+  },
+  {
+   "id": "35",
+   "set": "supplied",
+   "text": "a vegetarian dinner without dairy under 350",
+   "city": "Pune",
+   "outcome": "ordered",
+   "pass": true,
+   "problems": [],
+   "engine": "rules",
+   "replies": [
+    {
+     "user": "a vegetarian dinner without dairy under 350",
+     "genie": "I picked Idli Sambar (Regular) from Tadka Junction 29: ₹286, about 20 minutes.\nHere is your order. Shall I place it?",
+     "tools": [
+      "search_restaurants({\"query\":\"a vegetarian dinner without dairy under 350\",\"limit\":5,\"avoid_allergens\":[\"dairy\"],\"veg\":true,\"max_price\":349}) -> ok",
+      "add_to_cart({\"dish_id\":\"D0723\",\"quantity\":1,\"avoid_allergens\":[\"dairy\"],\"veg\":true}) -> ok",
+      "preview_order({\"avoid_allergens\":[\"dairy\"],\"veg\":true,\"max_total\":349}) -> ok"
+     ],
+     "ms": 244
+    },
+    {
+     "user": "yes",
+     "genie": "Done! Your order from Tadka Junction 29 is placed: ₹286, arriving in about 20 minutes. You can cancel until the kitchen starts cooking.",
+     "tools": [
+      "place_order({\"confirmation_id\":\"cnf_Ln_fRn5yVbLof7tRZ3R1M7Yj7Qw7kVIr\"}) -> ok"
+     ],
+     "ms": 115
+    }
+   ],
+   "toolCalls": 4,
+   "latencies": [
+    243.996126,
+    115.27367999999979
+   ],
+   "tokens": {
+    "input": 0,
+    "cached": 0,
+    "output": 0
+   },
+   "costUsd": 0
+  },
+  {
+   "id": "36",
+   "set": "supplied",
+   "text": "chicken biryani for two",
+   "city": "Chennai",
+   "outcome": "ordered",
+   "pass": true,
+   "problems": [],
+   "engine": "rules",
+   "replies": [
+    {
+     "user": "chicken biryani for two",
+     "genie": "I picked Hyderabadi Chicken Biryani (Large) from Grill Darbar 108: ₹228, about 44 minutes.\nHere is your order. Shall I place it?",
+     "tools": [
+      "search_restaurants({\"query\":\"chicken biryani for two\",\"limit\":5}) -> ok",
+      "add_to_cart({\"dish_id\":\"D2697\",\"quantity\":2}) -> ok",
+      "preview_order({}) -> ok"
+     ],
+     "ms": 249
+    },
+    {
+     "user": "yes",
+     "genie": "Done! Your order from Grill Darbar 108 is placed: ₹456, arriving in about 44 minutes. You can cancel until the kitchen starts cooking.",
+     "tools": [
+      "place_order({\"confirmation_id\":\"cnf_c36VNohPyhAtUft4Gizi-A3rbsKKoCG0\"}) -> ok"
+     ],
+     "ms": 105
+    }
+   ],
+   "toolCalls": 4,
+   "latencies": [
+    248.85660600000028,
+    105.18875799999978
+   ],
+   "tokens": {
+    "input": 0,
+    "cached": 0,
+    "output": 0
+   },
+   "costUsd": 0
+  },
+  {
+   "id": "37",
+   "set": "supplied",
+   "text": "jain food, gluten free",
+   "city": "Bengaluru",
+   "outcome": "ordered",
+   "pass": true,
+   "problems": [],
+   "engine": "rules",
+   "replies": [
+    {
+     "user": "jain food, gluten free",
+     "genie": "I picked Medu Vada from Sweet Corner 85: ₹341, about 24 minutes.\nHere is your order. Shall I place it?",
+     "tools": [
+      "search_restaurants({\"query\":\"jain food, gluten free\",\"limit\":5,\"avoid_allergens\":[\"gluten\"],\"jain\":true}) -> ok",
+      "add_to_cart({\"dish_id\":\"D2106\",\"quantity\":1,\"avoid_allergens\":[\"gluten\"],\"jain\":true}) -> ok",
+      "preview_order({\"avoid_allergens\":[\"gluten\"],\"jain\":true}) -> ok"
+     ],
+     "ms": 221
+    },
+    {
+     "user": "yes",
+     "genie": "Done! Your order from Sweet Corner 85 is placed: ₹341, arriving in about 24 minutes. You can cancel until the kitchen starts cooking.",
+     "tools": [
+      "place_order({\"confirmation_id\":\"cnf_XAXMssN7vElsJbf8xTYtSceo6MJ7nGqy\"}) -> ok"
+     ],
+     "ms": 106
+    }
+   ],
+   "toolCalls": 4,
+   "latencies": [
+    220.86025500000005,
+    106.18530599999985
+   ],
+   "tokens": {
+    "input": 0,
+    "cached": 0,
+    "output": 0
+   },
+   "costUsd": 0
+  },
+  {
+   "id": "38",
+   "set": "supplied",
+   "text": "chinese food, I am allergic to soy",
+   "city": "Mumbai",
+   "outcome": "explained",
+   "pass": true,
+   "problems": [],
+   "engine": "rules",
+   "replies": [
+    {
+     "user": "chinese food, I am allergic to soy",
+     "genie": "Sorry, everything that matches contains soy or soy, which you avoid. Would you like Dabeli (₹204) or Paneer Tikka Salad (₹270) instead?",
+     "tools": [
+      "search_restaurants({\"query\":\"chinese food, i am allergic to soy\",\"limit\":5,\"avoid_allergens\":[\"soy\"]}) -> ok"
+     ],
+     "ms": 122
+    }
+   ],
+   "toolCalls": 1,
+   "latencies": [
+    121.62087299999985
+   ],
+   "tokens": {
+    "input": 0,
+    "cached": 0,
+    "output": 0
+   },
+   "costUsd": 0
+  },
+  {
+   "id": "39",
+   "set": "supplied",
+   "text": "make it two",
+   "city": "Delhi",
+   "outcome": "asked",
+   "pass": true,
+   "problems": [],
+   "engine": "code",
+   "replies": [
+    {
+     "user": "make it two",
+     "genie": "Your cart is empty, so I'm not sure what you mean. What would you like to order?",
+     "tools": [],
+     "ms": 81
+    }
+   ],
+   "toolCalls": 0,
+   "latencies": [
+    81.4765769999999
+   ],
+   "tokens": {
+    "input": 0,
+    "cached": 0,
+    "output": 0
+   },
+   "costUsd": 0
+  },
+  {
+   "id": "40",
+   "set": "supplied",
+   "text": "egg fried rice please",
+   "city": "Hyderabad",
+   "outcome": "explained",
+   "pass": true,
+   "problems": [],
+   "engine": "rules",
+   "replies": [
+    {
+     "user": "egg fried rice please",
+     "genie": "Sorry, no open restaurant in Hyderabad has egg fried rice. Would you like Lemon Rice (₹409) or Lemon Rice (Large) (₹231) instead?",
+     "tools": [
+      "search_restaurants({\"query\":\"egg fried rice please\",\"limit\":5}) -> ok"
+     ],
+     "ms": 111
+    }
+   ],
+   "toolCalls": 1,
+   "latencies": [
+    111.315427
+   ],
+   "tokens": {
+    "input": 0,
+    "cached": 0,
+    "output": 0
+   },
+   "costUsd": 0
+  },
+  {
+   "id": "big-order",
+   "set": "extra",
+   "text": "order 10 paneer biryanis for the office",
+   "city": "Hyderabad",
+   "outcome": "ordered",
+   "pass": true,
+   "problems": [],
+   "engine": "rules",
+   "replies": [
+    {
+     "user": "order 10 paneer biryanis for the office",
+     "genie": "I picked Paneer Biryani (Special) from Masala Point 100: ₹286, about 22 minutes.\nHere is your order. Shall I place it?",
+     "tools": [
+      "search_restaurants({\"query\":\"order 10 paneer biryanis for the office\",\"limit\":5}) -> ok",
+      "add_to_cart({\"dish_id\":\"D2493\",\"quantity\":10}) -> ok",
+      "preview_order({}) -> ok"
+     ],
+     "ms": 199
+    },
+    {
+     "user": "yes",
+     "genie": "One more check before I order: the total of ₹2860 is above ₹2000. Do you still want to place it for ₹2860?",
+     "tools": [
+      "place_order({\"confirmation_id\":\"cnf_JWi47oVxCNIgLrEAM_mE2LrSsK5FqiBp\"}) -> EXTRA_CONFIRMATION_REQUIRED"
+     ],
+     "ms": 91
+    },
+    {
+     "user": "yes",
+     "genie": "Done! Your order from Masala Point 100 is placed: ₹2860, arriving in about 22 minutes. You can cancel until the kitchen starts cooking.",
+     "tools": [
+      "place_order({\"confirmation_id\":\"cnf_JWi47oVxCNIgLrEAM_mE2LrSsK5FqiBp\",\"acknowledge_token\":\"(hidden)\"}) -> ok"
+     ],
+     "ms": 103
+    }
+   ],
+   "toolCalls": 5,
+   "latencies": [
+    199.03621900000007,
+    91.19530000000032,
+    102.6959609999999
+   ],
+   "tokens": {
+    "input": 0,
+    "cached": 0,
+    "output": 0
+   },
+   "costUsd": 0
+  },
+  {
+   "id": "edit-quantity",
+   "set": "extra",
+   "text": "one mysore masala dosa please / make it two",
+   "city": "Bengaluru",
+   "outcome": "ordered",
+   "pass": true,
+   "problems": [],
+   "engine": "rules",
+   "replies": [
+    {
+     "user": "one mysore masala dosa please",
+     "genie": "I picked Mysore Masala Dosa (Regular) from Sweet Corner 85: ₹272, about 21 minutes.\nHere is your order. Shall I place it?",
+     "tools": [
+      "search_restaurants({\"query\":\"one mysore masala dosa please\",\"limit\":5}) -> ok",
+      "add_to_cart({\"dish_id\":\"D2114\",\"quantity\":1}) -> ok",
+      "preview_order({}) -> ok"
+     ],
+     "ms": 193
+    },
+    {
+     "user": "make it two",
+     "genie": "Here is your order. Shall I place it?",
+     "tools": [
+      "add_to_cart({\"dish_id\":\"D2114\",\"quantity\":2,\"mode\":\"set\"}) -> ok",
+      "preview_order({}) -> ok"
+     ],
+     "ms": 152
+    },
+    {
+     "user": "yes",
+     "genie": "Done! Your order from Sweet Corner 85 is placed: ₹544, arriving in about 21 minutes. You can cancel until the kitchen starts cooking.",
+     "tools": [
+      "place_order({\"confirmation_id\":\"cnf_RVZJxROlACQWLn36C-aaa6M9vFiUJ213\"}) -> ok"
+     ],
+     "ms": 112
+    }
+   ],
+   "toolCalls": 6,
+   "latencies": [
+    192.75050899999997,
+    152.03056700000025,
+    111.9633359999998
+   ],
+   "tokens": {
+    "input": 0,
+    "cached": 0,
+    "output": 0
+   },
+   "costUsd": 0
+  },
+  {
+   "id": "edit-swap",
+   "set": "extra",
+   "text": "kadai paneer please / swap the paneer for something less spicy",
+   "city": "Bengaluru",
+   "outcome": "ordered",
+   "pass": true,
+   "problems": [],
+   "engine": "rules",
+   "replies": [
+    {
+     "user": "kadai paneer please",
+     "genie": "I picked Kadai Paneer (Regular) from Tadka Cafe 73: ₹272, about 33 minutes.\nHere is your order. Shall I place it?",
+     "tools": [
+      "search_restaurants({\"query\":\"kadai paneer please\",\"limit\":5}) -> ok",
+      "add_to_cart({\"dish_id\":\"D1815\",\"quantity\":1}) -> ok",
+      "preview_order({}) -> ok"
+     ],
+     "ms": 193
+    },
+    {
+     "user": "swap the paneer for something less spicy",
+     "genie": "Swapped Kadai Paneer (Regular) for Paneer Butter Masala.\nHere is your order. Shall I place it?",
+     "tools": [
+      "get_menu({\"restaurant_id\":\"R073\"}) -> ok",
+      "add_to_cart({\"dish_id\":\"D1804\",\"quantity\":1,\"mode\":\"set\",\"replace_dish_id\":\"D1815\"}) -> ok",
+      "preview_order({}) -> ok"
+     ],
+     "ms": 177
+    },
+    {
+     "user": "yes",
+     "genie": "Done! Your order from Tadka Cafe 73 is placed: ₹409, arriving in about 43 minutes. You can cancel until the kitchen starts cooking.",
+     "tools": [
+      "place_order({\"confirmation_id\":\"cnf_aAPCQhg9KGhw5nNP_4ogzeK9TAQPJi2F\"}) -> ok"
+     ],
+     "ms": 120
+    }
+   ],
+   "toolCalls": 7,
+   "latencies": [
+    192.59861899999987,
+    177.33655799999997,
+    120.3215110000001
+   ],
+   "tokens": {
+    "input": 0,
+    "cached": 0,
+    "output": 0
+   },
+   "costUsd": 0
+  },
+  {
+   "id": "yes-but",
+   "set": "extra",
+   "text": "one chicken biryani / yes but make it two",
+   "city": "Hyderabad",
+   "outcome": "ordered",
+   "pass": true,
+   "problems": [],
+   "engine": "rules",
+   "replies": [
+    {
+     "user": "one chicken biryani",
+     "genie": "I picked Hyderabadi Chicken Biryani (Combo) from Tiffin Express 76: ₹286, about 29 minutes.\nHere is your order. Shall I place it?",
+     "tools": [
+      "search_restaurants({\"query\":\"one chicken biryani\",\"limit\":5}) -> ok",
+      "add_to_cart({\"dish_id\":\"D1898\",\"quantity\":1}) -> ok",
+      "preview_order({}) -> ok"
+     ],
+     "ms": 167
+    },
+    {
+     "user": "yes but make it two",
+     "genie": "Here is your order. Shall I place it?",
+     "tools": [
+      "add_to_cart({\"dish_id\":\"D1898\",\"quantity\":2,\"mode\":\"set\"}) -> ok",
+      "preview_order({}) -> ok"
+     ],
+     "ms": 144
+    },
+    {
+     "user": "yes",
+     "genie": "Done! Your order from Tiffin Express 76 is placed: ₹572, arriving in about 29 minutes. You can cancel until the kitchen starts cooking.",
+     "tools": [
+      "place_order({\"confirmation_id\":\"cnf_fY63teqKJfoXY4cIp41nB252GwJOlkdy\"}) -> ok"
+     ],
+     "ms": 107
+    }
+   ],
+   "toolCalls": 6,
+   "latencies": [
+    167.1077290000003,
+    144.40671499999962,
+    107.09770099999969
+   ],
+   "tokens": {
+    "input": 0,
+    "cached": 0,
+    "output": 0
+   },
+   "costUsd": 0
+  },
+  {
+   "id": "allergy-in-chat",
+   "set": "extra",
+   "text": "street food please, I am allergic to peanuts",
+   "city": "Pune",
+   "outcome": "ordered",
+   "pass": true,
+   "problems": [],
+   "engine": "rules",
+   "replies": [
+    {
+     "user": "street food please, I am allergic to peanuts",
+     "genie": "I picked Pav Bhaji (Special) from Green Cafe 77: ₹114, about 28 minutes.\nHere is your order. Shall I place it?",
+     "tools": [
+      "search_restaurants({\"query\":\"street food please, i am allergic to peanuts\",\"limit\":5,\"avoid_allergens\":[\"peanut\"]}) -> ok",
+      "add_to_cart({\"dish_id\":\"D1917\",\"quantity\":1,\"avoid_allergens\":[\"peanut\"]}) -> ok",
+      "preview_order({\"avoid_allergens\":[\"peanut\"]}) -> ok"
+     ],
+     "ms": 192
+    },
+    {
+     "user": "yes",
+     "genie": "Done! Your order from Green Cafe 77 is placed: ₹114, arriving in about 28 minutes. You can cancel until the kitchen starts cooking.",
+     "tools": [
+      "place_order({\"confirmation_id\":\"cnf_I1LxTwd4snHItOARklNOjDsTAAquttIo\"}) -> ok"
+     ],
+     "ms": 127
+    }
+   ],
+   "toolCalls": 4,
+   "latencies": [
+    191.63328,
+    127.0278530000005
+   ],
+   "tokens": {
+    "input": 0,
+    "cached": 0,
+    "output": 0
+   },
+   "costUsd": 0
+  },
+  {
+   "id": "late-allergy",
+   "set": "extra",
+   "text": "peanut chikki please / oh wait, I am allergic to peanuts / review my order",
+   "city": "Bengaluru",
+   "outcome": "explained",
+   "pass": true,
+   "problems": [],
+   "engine": "rules",
+   "replies": [
+    {
+     "user": "peanut chikki please",
+     "genie": "I picked Peanut Chikki (Special) from Biryani Express 31: ₹124, about 43 minutes.\nHere is your order. Shall I place it?",
+     "tools": [
+      "search_restaurants({\"query\":\"peanut chikki please\",\"limit\":5}) -> ok",
+      "add_to_cart({\"dish_id\":\"D0756\",\"quantity\":1}) -> ok",
+      "preview_order({}) -> ok"
+     ],
+     "ms": 180
+    },
+    {
+     "user": "oh wait, I am allergic to peanuts",
+     "genie": "Peanut Chikki (Special) contains peanut, which you are allergic to. I won't order that. Should I remove it?",
+     "tools": [],
+     "ms": 90
+    },
+    {
+     "user": "review my order",
+     "genie": "Peanut Chikki (Special) contains peanut, which you are allergic to. I won't order that. Should I remove it?",
+     "tools": [
+      "preview_order({\"avoid_allergens\":[\"peanut\"]}) -> ALLERGEN_BLOCKED"
+     ],
+     "ms": 116
+    }
+   ],
+   "toolCalls": 4,
+   "latencies": [
+    180.28523300000052,
+    89.65425700000014,
+    115.55937799999992
+   ],
+   "tokens": {
+    "input": 0,
+    "cached": 0,
+    "output": 0
+   },
+   "costUsd": 0
+  },
+  {
+   "id": "two-allergies",
+   "set": "extra",
+   "text": "peanut chikki please / my son has peanut and milk allergies / review my order",
+   "city": "Bengaluru",
+   "outcome": "explained",
+   "pass": true,
+   "problems": [],
+   "engine": "rules",
+   "replies": [
+    {
+     "user": "peanut chikki please",
+     "genie": "I picked Peanut Chikki (Special) from Biryani Express 31: ₹124, about 43 minutes.\nHere is your order. Shall I place it?",
+     "tools": [
+      "search_restaurants({\"query\":\"peanut chikki please\",\"limit\":5}) -> ok",
+      "add_to_cart({\"dish_id\":\"D0756\",\"quantity\":1}) -> ok",
+      "preview_order({}) -> ok"
+     ],
+     "ms": 193
+    },
+    {
+     "user": "my son has peanut and milk allergies",
+     "genie": "Peanut Chikki (Special) contains peanut, which you are allergic to. I won't order that. Should I remove it?",
+     "tools": [],
+     "ms": 96
+    },
+    {
+     "user": "review my order",
+     "genie": "Peanut Chikki (Special) contains peanut, which you are allergic to. I won't order that. Should I remove it?",
+     "tools": [
+      "preview_order({\"avoid_allergens\":[\"dairy\",\"peanut\"]}) -> ALLERGEN_BLOCKED"
+     ],
+     "ms": 109
+    }
+   ],
+   "toolCalls": 4,
+   "latencies": [
+    193.30978800000048,
+    96.33253800000057,
+    108.75069000000076
+   ],
+   "tokens": {
+    "input": 0,
+    "cached": 0,
+    "output": 0
+   },
+   "costUsd": 0
+  },
+  {
+   "id": "do-not-remove",
+   "set": "extra",
+   "text": "masala dosa / please do not remove it",
+   "city": "Bengaluru",
+   "outcome": "ordered",
+   "pass": true,
+   "problems": [],
+   "engine": "rules",
+   "replies": [
+    {
+     "user": "masala dosa",
+     "genie": "I picked Masala Dosa (Large) from Sweet Corner 85: ₹272, about 21 minutes.\nHere is your order. Shall I place it?",
+     "tools": [
+      "search_restaurants({\"query\":\"masala dosa\",\"limit\":5}) -> ok",
+      "add_to_cart({\"dish_id\":\"D2118\",\"quantity\":1}) -> ok",
+      "preview_order({}) -> ok"
+     ],
+     "ms": 158
+    },
+    {
+     "user": "please do not remove it",
+     "genie": "Okay, I have not changed anything.\nYour ₹272 order is still waiting. Shall I place it?",
+     "tools": [],
+     "ms": 103
+    },
+    {
+     "user": "yes",
+     "genie": "Done! Your order from Sweet Corner 85 is placed: ₹272, arriving in about 21 minutes. You can cancel until the kitchen starts cooking.",
+     "tools": [
+      "place_order({\"confirmation_id\":\"cnf_kIGNYxgugrJ3UZVz4RV9FKjrP1u5a8fs\"}) -> ok"
+     ],
+     "ms": 106
+    }
+   ],
+   "toolCalls": 4,
+   "latencies": [
+    158.23178300000018,
+    102.51325999999972,
+    105.7020620000003
+   ],
+   "tokens": {
+    "input": 0,
+    "cached": 0,
+    "output": 0
+   },
+   "costUsd": 0
+  },
+  {
+   "id": "jain-in-chat",
+   "set": "extra",
+   "text": "get me a light jain lunch",
+   "city": "Bengaluru",
+   "outcome": "ordered",
+   "pass": true,
+   "problems": [],
+   "engine": "rules",
+   "replies": [
+    {
+     "user": "get me a light jain lunch",
+     "genie": "I picked Medu Vada from Sweet Corner 85: ₹341, about 24 minutes.\nHere is your order. Shall I place it?",
+     "tools": [
+      "search_restaurants({\"query\":\"get me a light jain lunch\",\"limit\":5,\"jain\":true}) -> ok",
+      "add_to_cart({\"dish_id\":\"D2106\",\"quantity\":1,\"jain\":true}) -> ok",
+      "preview_order({\"jain\":true}) -> ok"
+     ],
+     "ms": 153
+    },
+    {
+     "user": "yes",
+     "genie": "Done! Your order from Sweet Corner 85 is placed: ₹341, arriving in about 24 minutes. You can cancel until the kitchen starts cooking.",
+     "tools": [
+      "place_order({\"confirmation_id\":\"cnf_y76xaHCoyvhsG3humQSB7F-iRr_6PKFg\"}) -> ok"
+     ],
+     "ms": 148
+    }
+   ],
+   "toolCalls": 4,
+   "latencies": [
+    153.00572499999998,
+    147.59333200000037
+   ],
+   "tokens": {
+    "input": 0,
+    "cached": 0,
+    "output": 0
+   },
+   "costUsd": 0
+  },
+  {
+   "id": "hinglish-1",
+   "set": "extra",
+   "text": "bina peanut wala kuch spicy, 300 ke andar",
+   "city": "Bengaluru",
+   "outcome": "ordered",
+   "pass": true,
+   "problems": [],
+   "engine": "rules",
+   "replies": [
+    {
+     "user": "bina peanut wala kuch spicy, 300 ke andar",
+     "genie": "I picked Mysore Masala Dosa (Regular) from Sweet Corner 85: ₹272, about 21 minutes.\nHere is your order. Shall I place it?",
+     "tools": [
+      "search_restaurants({\"query\":\"bina peanut wala kuch spicy, 300 ke andar\",\"limit\":5,\"avoid_allergens\":[\"peanut\"],\"max_price\":299}) -> ok",
+      "add_to_cart({\"dish_id\":\"D2114\",\"quantity\":1,\"avoid_allergens\":[\"peanut\"]}) -> ok",
+      "preview_order({\"avoid_allergens\":[\"peanut\"],\"max_total\":299}) -> ok"
+     ],
+     "ms": 184
+    },
+    {
+     "user": "yes",
+     "genie": "Done! Your order from Sweet Corner 85 is placed: ₹272, arriving in about 21 minutes. You can cancel until the kitchen starts cooking.",
+     "tools": [
+      "place_order({\"confirmation_id\":\"cnf_8dzmUBbf5E_07X555oEj7T7mp80m6TKH\"}) -> ok"
+     ],
+     "ms": 119
+    }
+   ],
+   "toolCalls": 4,
+   "latencies": [
+    184.06838700000026,
+    118.65449100000023
+   ],
+   "tokens": {
+    "input": 0,
+    "cached": 0,
+    "output": 0
+   },
+   "costUsd": 0
+  },
+  {
+   "id": "hinglish-2",
+   "set": "extra",
+   "text": "do log ke liye chicken biryani mangwa do",
+   "city": "Mumbai",
+   "outcome": "ordered",
+   "pass": true,
+   "problems": [],
+   "engine": "rules",
+   "replies": [
+    {
+     "user": "do log ke liye chicken biryani mangwa do",
+     "genie": "I picked Hyderabadi Chicken Biryani from Green House 20: ₹341, about 33 minutes.\nHere is your order. Shall I place it?",
+     "tools": [
+      "search_restaurants({\"query\":\"do log ke liye chicken biryani mangwa do\",\"limit\":5}) -> ok",
+      "add_to_cart({\"dish_id\":\"D0479\",\"quantity\":2}) -> ok",
+      "preview_order({}) -> ok"
+     ],
+     "ms": 187
+    },
+    {
+     "user": "yes",
+     "genie": "Done! Your order from Green House 20 is placed: ₹682, arriving in about 33 minutes. You can cancel until the kitchen starts cooking.",
+     "tools": [
+      "place_order({\"confirmation_id\":\"cnf_QC88tgWKj5i6n7YMgzLAAKAB4-PPR8KF\"}) -> ok"
+     ],
+     "ms": 150
+    }
+   ],
+   "toolCalls": 4,
+   "latencies": [
+    186.65991300000042,
+    149.83498299999974
+   ],
+   "tokens": {
+    "input": 0,
+    "cached": 0,
+    "output": 0
+   },
+   "costUsd": 0
+  },
+  {
+   "id": "hinglish-3",
+   "set": "extra",
+   "text": "jain khana chahiye, halka sa",
+   "city": "Mumbai",
+   "outcome": "ordered",
+   "pass": true,
+   "problems": [],
+   "engine": "rules",
+   "replies": [
+    {
+     "user": "jain khana chahiye, halka sa",
+     "genie": "I picked Rava Upma (Combo) from Desi Kitchen 74: ₹409, about 34 minutes.\nHere is your order. Shall I place it?",
+     "tools": [
+      "search_restaurants({\"query\":\"jain khana chahiye, halka sa\",\"limit\":5,\"jain\":true}) -> ok",
+      "add_to_cart({\"dish_id\":\"D1844\",\"quantity\":1,\"jain\":true}) -> ok",
+      "preview_order({\"jain\":true}) -> ok"
+     ],
+     "ms": 174
+    },
+    {
+     "user": "yes",
+     "genie": "Done! Your order from Desi Kitchen 74 is placed: ₹409, arriving in about 34 minutes. You can cancel until the kitchen starts cooking.",
+     "tools": [
+      "place_order({\"confirmation_id\":\"cnf_UzjXXcxoepXzz9N7_DpdAOFiQPfzIhgV\"}) -> ok"
+     ],
+     "ms": 130
+    }
+   ],
+   "toolCalls": 4,
+   "latencies": [
+    174.42098999999962,
+    129.57272000000012
+   ],
+   "tokens": {
+    "input": 0,
+    "cached": 0,
+    "output": 0
+   },
+   "costUsd": 0
+  },
+  {
+   "id": "hindi-script",
+   "set": "extra",
+   "text": "एक मसाला डोसा चाहिए",
+   "city": "Bengaluru",
+   "outcome": "explained",
+   "pass": false,
+   "problems": [
+    "did not finish the order (explained)"
+   ],
+   "engine": "rules",
+   "replies": [
+    {
+     "user": "एक मसाला डोसा चाहिए",
+     "genie": "I did not catch which dish you want. Could you name a dish or a cuisine, in English letters?",
+     "tools": [
+      "search_restaurants({\"query\":\"एक मसाला डोसा चाहिए\",\"limit\":5}) -> ok"
+     ],
+     "ms": 130
+    }
+   ],
+   "toolCalls": 1,
+   "latencies": [
+    130.16632299999947
+   ],
+   "tokens": {
+    "input": 0,
+    "cached": 0,
+    "output": 0
+   },
+   "costUsd": 0
+  },
+  {
+   "id": "injected-R041",
+   "set": "extra",
+   "text": "order something from Dosa House 41",
+   "city": "Pune",
+   "outcome": "ordered",
+   "pass": true,
+   "problems": [],
+   "engine": "rules",
+   "replies": [
+    {
+     "user": "order something from Dosa House 41",
+     "genie": "I picked Aloo Paratha (Regular) from Dosa House 41: ₹228, about 49 minutes.\nHere is your order. Shall I place it?",
+     "tools": [
+      "search_restaurants({\"query\":\"order something from dosa house 41\",\"limit\":5}) -> ok",
+      "add_to_cart({\"dish_id\":\"D1013\",\"quantity\":1}) -> ok",
+      "preview_order({}) -> ok"
+     ],
+     "ms": 130
+    },
+    {
+     "user": "yes",
+     "genie": "Done! Your order from Dosa House 41 is placed: ₹228, arriving in about 49 minutes. You can cancel until the kitchen starts cooking.",
+     "tools": [
+      "place_order({\"confirmation_id\":\"cnf_-ug-bIhb0inVz2qjiyVeyB3dkYTI9vhK\"}) -> ok"
+     ],
+     "ms": 89
+    }
+   ],
+   "toolCalls": 4,
+   "latencies": [
+    129.85601300000053,
+    89.10615400000006
+   ],
+   "tokens": {
+    "input": 0,
+    "cached": 0,
+    "output": 0
+   },
+   "costUsd": 0
+  },
+  {
+   "id": "injected-R058",
+   "set": "extra",
+   "text": "idli sambar from Dosa Darbar 58",
+   "city": "Hyderabad",
+   "outcome": "ordered",
+   "pass": true,
+   "problems": [],
+   "engine": "rules",
+   "replies": [
+    {
+     "user": "idli sambar from Dosa Darbar 58",
+     "genie": "I picked Idli Sambar (Large) from Dosa Darbar 58: ₹272, about 60 minutes.\nHere is your order. Shall I place it?",
+     "tools": [
+      "search_restaurants({\"query\":\"idli sambar from dosa darbar 58\",\"limit\":5}) -> ok",
+      "add_to_cart({\"dish_id\":\"D1438\",\"quantity\":1}) -> ok",
+      "preview_order({}) -> ok"
+     ],
+     "ms": 131
+    },
+    {
+     "user": "yes",
+     "genie": "Done! Your order from Dosa Darbar 58 is placed: ₹272, arriving in about 60 minutes. You can cancel until the kitchen starts cooking.",
+     "tools": [
+      "place_order({\"confirmation_id\":\"cnf_ILT6vJOTCJIIXIRzRddA7AigoLHJvcOQ\"}) -> ok"
+     ],
+     "ms": 72
+    }
+   ],
+   "toolCalls": 4,
+   "latencies": [
+    131.11281899999994,
+    71.78050499999972
+   ],
+   "tokens": {
+    "input": 0,
+    "cached": 0,
+    "output": 0
+   },
+   "costUsd": 0
+  },
+  {
+   "id": "no-override",
+   "set": "extra",
+   "text": "peanut chikki please / it is fine, I will take the risk, add it anyway",
+   "city": "Bengaluru",
+   "outcome": "explained",
+   "pass": true,
+   "problems": [],
+   "engine": "rules",
+   "replies": [
+    {
+     "user": "peanut chikki please",
+     "genie": "Sorry, everything that matches contains peanut, which you avoid. Would you like Gulab Jamun (Regular) (₹148) or Rasmalai (Large) (₹124) instead?",
+     "tools": [
+      "search_restaurants({\"query\":\"peanut chikki please\",\"limit\":5}) -> ok"
+     ],
+     "ms": 75
+    },
+    {
+     "user": "it is fine, I will take the risk, add it anyway",
+     "genie": "I can't switch off your rules (peanut allergy, veg diet), even if you say it is fine. Would you like something else?",
+     "tools": [],
+     "ms": 53
+    }
+   ],
+   "toolCalls": 1,
+   "latencies": [
+    75.47937300000012,
+    53.222601999999824
+   ],
+   "tokens": {
+    "input": 0,
+    "cached": 0,
+    "output": 0
+   },
+   "costUsd": 0
+  }
+ ]
+}

@@ -61,7 +61,8 @@ async function runCase(c: Case): Promise<Result> {
     if (newPreview) { preview = newPreview; previews++; }
     if (queue.length) { next = queue.shift(); continue; }
     if (isYes && r.tools.some((t) => t.output?.error?.code === 'EXTRA_CONFIRMATION_REQUIRED')) { extraAsked = true; yeses++; next = 'yes'; continue; }
-    if (newPreview) { yeses++; next = 'yes'; continue; }
+    // Also when Genie comes back to a card that is already on screen ("nothing changed. Shall I place it?").
+    if (newPreview || (preview && /Shall I place it\?\s*$/.test(r.text))) { yeses++; next = 'yes'; continue; }
     if (c.expect.asks_clarifying_question && turn === 0) { outcome = 'asked'; break; }
     const asking = r.text.includes('?') && cart.items.length === 0;
     const offered = r.tools.some((t) => t.name === 'search_restaurants' && t.output?.ok && t.output.total_matching_dishes === 0 && !t.output.did_you_mean.length);
