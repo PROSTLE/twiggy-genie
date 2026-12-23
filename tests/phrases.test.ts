@@ -51,4 +51,4 @@ it('reads any mix of these words without an error', () => {
     const text = Array.from({ length: 1 + pick(9) }, () => words[pick(words.length)]).join(' ');
     try { reading(text); limitChange(text, { maxTotal: 300 }); limitsLifted(text); permissionFor(text, cart.slice(0, pick(3))); assent(text); isExplicitNo(text); isInfoQuestion(text); } catch (e) { throw new Error(`"${text}": ${String(e)}`); }
   }
-});
+}, 180_000); // 20,000 messages: 18 seconds on a server, 40 on a laptop
