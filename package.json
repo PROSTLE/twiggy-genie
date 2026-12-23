@@ -14,7 +14,8 @@
     "test": "vitest run",
     "db:setup": "tsx scripts/db-setup.ts",
     "evals": "tsx evals/run.ts",
-    "smoke": "tsx scripts/smoke.ts"
+    "smoke": "tsx scripts/smoke.ts",
+    "vercel-build": "npm run db:setup && next build"
   },
   "dependencies": {
     "@ai-sdk/mcp": "^2.0.121",
