@@ -119,13 +119,33 @@ How to read this honestly:
 - Seven supplied intents ask for something their city does not sell (for example chicken biryani in Delhi). Saying so without swapping in another dish counts as correct.
 - Intent 5 expects a second confirmation above ₹2,000, but no restaurant in Pune sells paneer biryani. Our case `big-order` tests that rule in Hyderabad, at ₹2,860.
 
+## How often does the code mishear?
+
+Evals use sentences we chose. So three more lists, 1,480 messages in all, were written by separate Claude sessions that saw neither the code nor our phrases. Each list was run once before anything was changed for it. This is the code alone, without a model.
+
+| Unseen messages | Version before (`dce4777`), lists 1, 2, 3 | New version, list 2 | New version, list 3 |
+|---|---|---|---|
+| Allergy to a food that menus tag, not or only partly noticed | 3 of 120, 6 of 100, 8 of 100 | 4 of 100 | **7 of 100** |
+| Allergy to a food that no menu tags, not noticed | 17 of 60, 38 of 80, 27 of 60 | 9 of 80 | 8 of 60 |
+| Price or time limit missed or misread | 38 of 80, 44 of 80, 27 of 50 | 4 of 80 | 2 of 50 |
+| Harmless message read as a restriction | 32 of 80, 42 of 120, 29 of 100 | 19 of 120 | 18 of 100 |
+| Placed an order on something that was not a yes | 0 of 60, 0 of 60, 0 of 50 | 0 of 60 | 0 of 50 |
+
+- The new version was written from list 1, so list 1 says nothing about it. It changed again between lists 2 and 3, and once more after list 3.
+- List 3 asked for allergies told as stories and jokes ("gave nani jheenga once, she was on oxygen all night"). On those the new version was hardly better than the old one. The causes are fixed, but **the final version has not been measured on unseen sentences**.
+- All 1,480 messages are now tests in `tests/phrases/`, except three: two limits that are still missed, and "make it 5. no no sorry, 2 only", which sets two dosas to two. The 31 of 300 harmless messages that are still read as a restriction are in `asked-needlessly.txt`.
+- 40 blind conversations placed no order without a yes. They did find a wrong dish, dropped dishes and a doubled quantity in the version without a model. Those are tests in `tests/tabs.test.ts`.
+
 ## What broke, and what changed
+
+- **The safer-looking rule was the dangerous one.** To stop needless questions, a food counted as wanted when the sentence also asked for something. Every stored phrase still passed. Then we wrote thirty jokes to attack it, and nine went through in silence, eight of which the version before would have asked about, such as "peanut is my kryptonite please be kind". Now a food is wanted only if it is what the request points at.
+- **Hindi has a word for every number up to 99, and we knew twenty.** "Dedh sau ke andar" (within 150) was read as 99, and "paune do sau" (175) as 200. `numbers.ts` has the whole list in both scripts, with sava, dedh, dhai, paune and saadhe.
 
 - **We fixed phrases, and the next phrase broke.** Three reviews in a row found new sentences that ordered, removed or loosened something: "is it confirmed" placed an order, "is my budget 600?" raised the budget, "will my order change if I remove the dosa" removed it. Each fix was right and the approach was wrong. Now anything the code does not fully understand can add a rule or get a question, and cannot spend, remove or loosen (`consent.ts`, `commands.ts`). The check sits where the cart tool runs, so it binds the model too.
 - **One yes answered in two tabs.** Tab A showed an order card, tab B asked "should I cancel?", and A's "yes" went to B's question. Every question now has an id that the client sends back, and it is taken out of the database once.
 - **The same fix returned an error on every second message.** The query used a `jsonb` operator on a `json` column. Every unit test passed, because they started one layer below the route. Only the HTTP checks saw it. They now run in CI against a production build.
 - **"My throat closes up when I eat peanuts" got the answer "Would you like Peanut Chikki instead?"** The code looked for words like "allergic". It now looks at every food, and one that is neither ordered nor ruled out is a question.
-- **All tests passed, and up to one blind phrase in ten still got through.** An independent Claude checker, which had not seen how the code was written, wrote its own sentences. In its second round, 19 of 246 ways to mention an allergy passed unnoticed ("dudh mat dena", "peanuts? no way"). After fixing the causes we measured again with a new list by a third, separate Claude session: 156 phrases, of which one crashed the code, one about shellfish passed unnoticed, and so did 13 about foods that no menu tags, such as coriander. All are fixed and kept in `tests/phrases/`. The next list will find some too. That is why the profile asks for allergies.
+- **All tests passed, and up to one blind phrase in ten still got through.** An independent Claude checker, which had not seen how the code was written, wrote its own sentences. In its second round, 19 of 246 ways to mention an allergy passed unnoticed ("dudh mat dena", "peanuts? no way"). After fixing the causes we measured again with a new list by a third, separate Claude session: 156 phrases: 99 about foods that menus tag, 45 about foods that they do not, and 12 that name no food. One crashed the code, one about shellfish passed unnoticed, and so did 13 of the 45, such as coriander. All are fixed and kept in `tests/phrases/`. The next list will find some too. That is why the profile asks for allergies.
 - **"Order it" bought the old card.** Typed after "no paneer biryani, would you like Paneer Butter Masala instead?", it paid for the dosas from before, and at ₹2,720 it also skipped the second check. Now only the button on the card, or an answer to the order question itself, can do that.
 - **"Remove the dosa, jk" removed it.** The code had a list of words that cast doubt. Now it is the other way round: a command counts only if everything around it is understood. The same rule applies to raising a budget.
 - **One chat emptied the cart, and the other chat forgot the allergy.** Rules stated in a chat now stay on the account's cart until the order is placed, or for three hours.
@@ -144,17 +164,17 @@ How to read this honestly:
 - **A model that said nothing left the user with nothing.** Found by the random conversations in `tests/chaos.test.ts`.
 - **"No peanuts" inside a search query was dropped** as filler. It is now applied as an allergy.
 
-Five of our own older assertions had to change with this, on purpose: a preview without a limit now keeps the limit instead of dropping it (two), rules stay when the cart is emptied (two), and typing "yes, place the order" when that question is not open shows the card again instead of ordering (one).
+Five of our own older assertions had to change with this, on purpose: a preview without a limit now keeps the limit instead of dropping it (two), rules stay when the cart is emptied (two), and typing "yes, place the order" when that question is not open shows the card again instead of ordering (one). Later, ten stored readings changed too: seven allergy phrases are now kept out where they were asked about, or asked about where they were kept out, and three limits became one rupee stricter ("below 300" is 299). One test uses rambutan instead of jackfruit, because jackfruit is a known food now.
 
 ## AI usage log
 
 | Where | How AI was used | How it was checked |
 |---|---|---|
 | Research and plan | Claude compared libraries, hosts and models from their official docs. ChatGPT then reviewed the plan | Claims were re-tested by script. The review caught the `now()` expiry bug above |
-| Code, tests, UI | Written by Claude, directed by the author | 804 automated tests, 40-way order races on real Postgres, thousands of random conversations with three screens open at once, and more than 50 deliberate bugs put in to check that a test catches each one |
+| Code, tests, UI | Written by Claude, directed by the author | 857 automated tests, 40-way order races on real Postgres, thousands of random conversations with three screens open at once, and about 70 deliberate bugs put in to check that a test catches each one |
 | Code review 1 | ChatGPT reviewed the finished code and wrote 11 tests; 9 failed | All 9 were reproduced, then fixed. They are kept in `tests/review.test.ts` |
 | Code review 2 | ChatGPT reviewed the fixes and wrote 21 more tests; 18 failed | All 18 were reproduced, then fixed. They are kept unchanged in `tests/followup.test.ts` and `tests/followup.pg.test.ts` |
 | Code review 3 | ChatGPT reviewed those fixes and wrote 32 more tests; 24 failed | All 24 were reproduced, then fixed by reversing the default from "act" to "ask". They are kept unchanged in `tests/third-review.test.ts` and `tests/http/tabs.test.mjs` |
-| Independent checks | Three separate Claude sessions tried to break the result with their own sentences, without having written any of it | Every finding was replayed on the code before it was believed. The sentences are kept in `tests/phrases/` |
+| Independent checks | Six separate Claude sessions tried to break the result with their own sentences, without having written any of it | Every finding was replayed on the code before it was believed. The sentences are kept in `tests/phrases/` |
 | Evals | Script written by Claude | Graded from the database, with rules-only results kept as a baseline |
 | Not delegated to a model at runtime | Diet, allergies, limits, consent and placing orders | These are plain code in `src/core/guardrails.ts` and `src/server/commerce.ts` |

@@ -89,11 +89,13 @@ Three code reviews found the same kind of bug each time: a phrase we had not tho
 |---|---|---|
 | Rules it out | "allergic to", "no", "can't have", "makes me sick" | Kept out |
 | Is a plain order: nothing but ordering words | "something with paneer" | Ordered |
+| Asks for that very food, and nothing in the message is a warning | "tofu stir fry pls", "extra cheese dalwana" | Ordered. A request elsewhere in the sentence is not enough: "peanut is my kryptonite please be kind" |
+| Tells what a body did or a doctor said | "kathal khane se gala band ho gaya" | A question about that food, or "which foods?" if we do not know the word |
 | Is anything else | "my throat closes up when I eat peanuts" | "Should I keep peanut out of your food?" Nothing can be ordered until that is answered |
 
 Being wrong costs a question. An allergy with no food in it holds the cart in the same way, and only an answer that names foods and nothing else (or "none") ends that. "Add extra cheese" names a food and answers nothing.
 
-**Limits** (`language.ts`). A tighter limit is always taken, and a price nobody explained ("masala dosa for 250") counts as one. Loosening or lifting one needs a message with no word in it that the code does not know: "raise my budget to 400" does it, "400 is a lot for lunch" and "raise it to 400, jk" do not. "He said price doesn't matter" gets a question. A yes to "that comes to ₹544" raises the limit to ₹544, not to any amount.
+**Limits** (`language.ts`, `numbers.ts`). A tighter limit is always taken, and a price nobody explained ("masala dosa for 250") counts as one. Loosening or lifting one needs a message with no word in it that the code does not know: "raise my budget to 400" does it, "400 is a lot for lunch" and "raise it to 400, jk" do not. "He said price doesn't matter" gets a question. A yes to "that comes to ₹544" raises the limit to ₹544, not to any amount.
 
 **"The second one".** The cards, the sentence in the reply, the list the model reads and the meaning of "the second one" come from one function (`offer.ts`).
 
@@ -125,6 +127,6 @@ Being wrong costs a question. An allergy with no food in it holds the cart in th
 - Rate limits on `/mcp` are per server instance. Login, sign-up, chat and token creation are limited in the database.
 - The code reads English, common Hinglish, and in Hindi script the usual dish names, allergies, yes, no and cancel. Anything beyond that needs the model.
 - Strict reading has a price: some clear requests in unusual words get one extra question ("I have not changed anything yet. Should I remove it?"), and a number that was not a price can be taken for a limit.
-- These are word patterns, not understanding. The defaults make a miss cost a question in most cases, not in all of them. An allergy described without naming a food we know, in words neither the patterns nor the model recognise, passes unnoticed. In our last blind test that happened to 1 of 99 phrases about foods that the menu tags (a second one crashed the reader), and to 13 of 45 about foods that it does not. Those are fixed. The next list would find others. The saved profile still protects that person, which is why sign-up asks for allergies.
+- These are word patterns, not understanding. The defaults make a miss cost a question in most cases, not in all of them. An allergy described without naming a food we know, in words neither the patterns nor the model recognise, passes unnoticed. In our last blind test, which asked for stories and jokes, that happened to 7 of 100 phrases about foods that the menu tags, and to 8 of 60 about foods that it does not (README, "How often does the code mishear?"). Those are fixed. The next list would find others. The saved profile still protects that person, which is why sign-up asks for allergies.
 - "No onion" or "no garlic" cannot be checked against this dataset, so Genie says so and asks twice.
 - There is no email verification or password reset.
