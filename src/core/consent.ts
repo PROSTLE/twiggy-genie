@@ -14,13 +14,13 @@ export const clean = (s: string) => ` ${s.toLowerCase().normalize('NFKC').replac
 
 type Meaning = 'yes' | 'no' | 'keep' | 'thing' | 'topic' | 'polite';
 const LISTS: Record<Meaning, string> = {
-  yes: 'yes|yess|yesss|yessir|yes sir|yas|yass|ofc|ofcourse|haanji|haan ji|han ji|haji|ha ji|hanji|haa ji|ji haan|ji ha|sahi hai|sahi h|that works|works for me|fine by me|perfect go ahead|done deal|kar dijiye|kar do bhai|kr dijiye|kar dena|हाँजी|हांजी|हाँ जी|हां जी|जी हाँ|जी हां|सही है|बिल्कुल|बिलकुल|यस|ओके|ओक|पक्का|करो|कर दीजिये|okie|okey|hn|hmm ok|sure thing|all good|looks perfect|go on|let\'s go|lets go|laga do|fine|okk|okkk|k|kk|ok done|let\'s do it|lets do it|that\'s correct|that is correct|that\'s right|that is right|correct|yep|yeah|yup|y|ya|haan|han|haa|ha|ji|sure|ok|okay|confirm|go ahead|go for it|do it|please do|proceed|of course|absolutely|definitely|alright|all right|yea|oh yes|i confirm|sounds good|looks good|theek hai|thik hai|chalega|bilkul|pakka|' +
+  yes: 'yes|yess|yesss|hnji|hn ji|thik h|theek h|krdo|kar deo|kr deo|laga do|laga de|confirm hai|pakka hai|kindly proceed|kindly confirm|लगा दो|कन्फर्म|कन्फर्म करो|कन्फर्म कर दो|कंफर्म|कंफर्म करो|yessir|yes sir|yas|yass|ofc|ofcourse|haanji|haan ji|han ji|haji|ha ji|hanji|haa ji|ji haan|ji ha|sahi hai|sahi h|that works|works for me|fine by me|perfect go ahead|done deal|kar dijiye|kar do bhai|kr dijiye|kar dena|हाँजी|हांजी|हाँ जी|हां जी|जी हाँ|जी हां|सही है|बिल्कुल|बिलकुल|यस|ओके|ओक|पक्का|करो|कर दीजिये|okie|okey|hn|hmm ok|sure thing|all good|looks perfect|go on|let\'s go|lets go|laga do|fine|okk|okkk|k|kk|ok done|let\'s do it|lets do it|that\'s correct|that is correct|that\'s right|that is right|correct|yep|yeah|yup|y|ya|haan|han|haa|ha|ji|sure|ok|okay|confirm|go ahead|go for it|do it|please do|proceed|of course|absolutely|definitely|alright|all right|yea|oh yes|i confirm|sounds good|looks good|theek hai|thik hai|chalega|bilkul|pakka|' +
     'kar do|kardo|kar de|kr do|kr de|karo|kar dijiye|हाँ|हां|जी|ठीक है|कर दो|कर दीजिए|👍|✅',
   no: "no|nope|nah|nahi|nahin|na|don't|dont|do not|stop|not now|not yet|never mind|nevermind|forget it|mat karo|rehne do|chhodo|cancel|नहीं|मत करो|रहने दो|कैंसिल|कैंसल|👎|❌",
   keep: 'keep|leave',
   thing: 'it|this|that|them|the|my|cart|original|current|existing|old|same|as|is|place|order|book|buy|confirmed|placed|ordered|booked|ऑर्डर',
   topic: 'veg|jain|only|limit|budget',
-  polite: 'asap|quickly|quick|fast|jaldi|jaldi se|chalo|chal|ab|ab to|final|bhaiya|bro|dude|man|dost|zara|abhi|for me|sir|madam|boss|dear|please|pls|plz|just|now|then|thanks|thank you|bhai|yaar|great|perfect|done|🙏|धन्यवाद|शुक्रिया',
+  polite: 'asap|kindly|paaji|paji|भाई|भैया|यार|quickly|quick|fast|jaldi|jaldi se|chalo|chal|ab|ab to|final|bhaiya|bro|dude|man|dost|zara|abhi|for me|sir|madam|boss|dear|please|pls|plz|just|now|then|thanks|thank you|bhai|yaar|great|perfect|done|🙏|धन्यवाद|शुक्रिया',
 };
 const PHRASES = new Map<string, Meaning>();
 for (const [meaning, words] of Object.entries(LISTS)) for (const w of words.split('|')) PHRASES.set(w, meaning as Meaning);
@@ -53,8 +53,8 @@ const THE_ORDER = '(?:it|this|that|(?:the|my|this|that) (?:order|cart))';
 const PLACE_IT = `(?:place (?:${THE_ORDER}|order)|place (?:kar do|kardo|kr do|kar de|karo|kar dijiye))`;
 const ORDER_IT = `(?:(?:confirm|order|book|buy) ${THE_ORDER}|confirm order|(?:order|confirm|book) (?:kar do|kardo|kr do|kr de|kar de|karo|kar dijiye)|mangwa do|manga do|mangwa lo|order laga do|(?:kar do|kardo|kr do|karo|laga do) order|order (?:laga do|de do|kar dena)|deliver it|send it|get it|i want it|i'll take it|bhej do|bhejo|bhej dijiye|bhej de|bhijwa do|ऑर्डर (?:कर दो|करो|कर दीजिए|कर दीजिये)|(?:भेज|भिजवा) (?:दो|दीजिए|दीजिये)|मंगा दो|मंगवा दो)`;
 const EITHER = `(?:${YES}|${SOFT})`;
-const ONLY_YES = new RegExp(`^${EITHER}(?: ${EITHER})*$`, 'u'), HAS_YES = new RegExp(`(?:^| )${YES}(?: |$)`, 'u');
-const withInstruction = (words: string) => new RegExp(`^(?:(?:(?:${EITHER}|that(?:'s|s| is) fine) )+(?:and )?)?${words}(?: ${EITHER})*$`, 'u');
+const ONLY_YES = new RegExp(`^${EITHER}(?: ${EITHER})*(?: (?:i'm|im|i am)(?: so| very| really)? (?:starving|hungry))?$`, 'u'), HAS_YES = new RegExp(`(?:^| )${YES}(?: |$)`, 'u');
+const withInstruction = (words: string) => new RegExp(`^(?:(?:(?:${EITHER}|done|that(?:'s|s| is) fine) )+(?:and )?)?${words}(?: ${EITHER})*$`, 'u');
 const SHAPES: ['place' | 'order', RegExp][] = [
   ['place', withInstruction(PLACE_IT)], ['order', withInstruction(ORDER_IT)],
   ['place', withInstruction(`${YES}(?: ${SOFT})* place`)], ['order', withInstruction(`${YES}(?: ${SOFT})* (?:order|book|buy)`)],

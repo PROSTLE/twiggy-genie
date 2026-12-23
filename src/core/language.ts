@@ -29,10 +29,10 @@ const NEW_VALUE = new RegExp(String.raw`\b(?:raise|increase|extend|bump|lower|re
 const DATE = /\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)(?:uary|ruary|ch|il|e|y|ust|tember|ober|ember)? \d{1,2}\b|\b\d{1,2}(?:st|nd|rd|th)? (?:jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec)(?:uary|ruary|ch|il|e|y|ust|tember|ober|ember)?\b/g;
 /** Prices and times in words become digits, hours become minutes, and the small words around them become Roman. */
 const asDigits = (message: string) => HINDI.reduce((s, [from, to]) => s.replace(from, to), numbersToDigits(HINDI_DIGITS.reduce((s, [from, to]) => s.replace(from, to), clean(message))
-  .replace(/ k (?=andar|ander|under|niche|neeche|liye|bhitar)/g, ' ke ').replace(DATE, ' ').replace(/\brs\./g, 'rs').replace(/\/-/g, ' rs').replace(/(?<=\d),(?=\d{2,3}\b)/g, '')))
+  .replace(/ k (?=andar|ander|under|niche|neeche|liye|bhitar)/g, ' ke ').replace(DATE, ' ').replace(/(?<!\d)(?:\+?91[ -]?)?\d{5}[ -]?\d{5}(?!\d)/g, ' ').replace(/\brs\./g, 'rs').replace(/\/-/g, ' rs').replace(/(?<=\d),(?=\d{2,3}\b)/g, '')))
   .replace(/\brupa?y[ea]s?\b|\brupai\b|\brupiya\b|\brupya\b/g, 'rs').replace(/\s+/g, ' ');
 
-const OVER = '(?:zyada|zyda|jyada|jada|zada|jyda|upar|uper|oopar|aage|badh\\w*)', NOT = '(?:nahi|nahin|na|mat)';
+const OVER = '(?:zyada|zyda|jyada|jada|zada|jyda|upar|uper|oopar|aage|badh\\w*|meh?[ae]?ng\\w*)', NOT = '(?:nahi|nahin|na|mat)';
 /** "300 tak", "300 ke andar", "300 se zyada ka bill nahi", "300 ya usse kam". The second part says which. */
 const HINDI_CAP = new RegExp(String.raw`(?<![\w-])(?:₹|rs\.?\s*)?(\d{2,6})\s*(?:rupees|rs|₹)?\s*((?:ke|ki) (?:andar|ander|under|bhitar|n(?:ee|i)che)|se (?:kam|n(?:ee|i)che|sasta|saste|sasti)|tak|max|maximum|hi(?= (?:hai|hain|h|bache|bacha|pade|rakhe|rakhna)\b)|ya(?= (?:usse|isse|us se|is se) (?:kam|n(?:ee|i)che))|se (?:[^\s,.!?]+ ){0,3}?${OVER}(?: [^\s,.!?]+){0,5}? ${NOT})(?![\p{L}\p{M}])`, 'u');
 /** Money that was, or that is not for this order: "450 ka order kiya tha", "will he have change for 2000?". */
@@ -41,7 +41,7 @@ function limitsOf(s: string): Limits {
   const out: Limits = {};
   const strict = s.match(STRICT);
   const loose = s.match(LOOSE) ?? (/\b(?:budget|limit|cap|spending)\b/.test(s) ? s.match(NEW_VALUE) : null);
-  const have = s.match(/\b(?:only have|have only|i have|i've got)\s*(?:(?:₹|rs\.?)\s*(\d{2,6})|(\d{2,6})\s*(?:rupees|rs|₹|bucks))/);
+  const have = s.match(/\b(?:only have|have only|i have|i've got|(?:only|just) got|got only|got just)\s*(?:(?:₹|rs\.?)\s*(\d{2,6})|(\d{2,6})\s*(?:rupees|rs|₹|bucks))/);
   const hindi = /\bkam se kam\b/.test(s) ? null : s.match(HINDI_CAP);
   if (strict) out.maxTotal = Number(strict[1]) - 1;
   else if (loose) out.maxTotal = Number(loose[1]);
@@ -49,7 +49,7 @@ function limitsOf(s: string): Limits {
   else if (have) out.maxTotal = Number(have[1] ?? have[2]);
   else if (hindi && !/\d+\s*min/.test(hindi[0])) out.maxTotal = Number(hindi[1]) - (/^(?:tak|max|maximum|hi|ya|se .*(?:nahi|na|mat))$/.test(hindi[2]!) ? 0 : 1);
   const eta = s.match(/\b(\d{1,3})\s*(?:-| )?(?:min|mins|minute|minutes)\b/);
-  if (eta && !/\b(?:ago|late|took|been|already|walk|drive|away|at least|kam se kam|said|came|arrived|waited|waiting|laga|lage|lagi|aaya|aaye|aayi|ho gaye|ho gaya|(?<!(?:not|no) )more)\b/.test(s)) out.maxEtaMinutes = Number(eta[1]);
+  if (eta && !/\b(?:ago|late|took|been|already|walk|drive|away|at least|kam se kam|said|came|arrived|waited|waiting|laga tha|lage the|lagi thi|lag ga\w+|aaya|aaye|aayi|ho gaye|ho gaya|(?<!(?:not|no) )more)\b/.test(s)) out.maxEtaMinutes = Number(eta[1]);
   return out;
 }
 /**

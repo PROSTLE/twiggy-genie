@@ -771,7 +771,7 @@ dairy peanut | my son can't have peanuts and I can't have milk
 dairy peanut | peanut aur doodh dono se allergy
 dairy? peanut? | peanut aur doodh dono nahi
 dairy? peanut? | na peanut na doodh
-dairy? peanut? | neither peanuts nor milk
+dairy peanut | neither peanuts nor milk
 dairy peanut | not peanuts, not milk
 egg | andaa nahi chahiye
 egg | unda nahi khate
