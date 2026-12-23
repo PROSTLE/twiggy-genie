@@ -8,9 +8,11 @@ import { createMCPClient, type MCPClient } from '@ai-sdk/mcp';
 import { createUIMessageStream, dynamicTool, isStepCount, jsonSchema, streamText, type ModelMessage, type ToolSet, type UIMessage, type UIMessageChunk } from 'ai';
 import { getDish, getRestaurant } from '../../core/catalogue';
 import { dietFor, labelOf, narrow, normalizeAllergens, stricter } from '../../core/guardrails';
-import { asksToReplaceCart, dropsLimit, limitsIn, questionIn, restrictionsIn } from '../../core/language';
+import { asksToReplaceCart, isExplicitNo, isNeutral, questionIn } from '../../core/consent';
+import { allergiesNamed, limitsIn, onlyStatesAllergy, restrictionsIn } from '../../core/language';
 import { issueToken } from '../accounts';
-import { getProfile, listOrders, setCartRules, usualDishes, viewCart, type CartRules, type CartView, type Profile } from '../commerce';
+import { getProfile, listOrders, setCartRules, usualDishes, viewCart, voidPreviews, type CartRules, type CartView, type Profile } from '../commerce';
+import type { Eligibility } from '../../core/types';
 import type { Db } from '../db';
 import { runRules } from './rules';
 import { costUsd, modelChain, reasoningEffort } from './model';
@@ -60,6 +62,8 @@ export interface TurnTools {
   cart: CartView;
   profile: Profile;
   text: string;
+  /** The profile, narrowed by what was said in this chat. */
+  who: Eligibility;
 }
 /** What happened to the cart during this turn, so that code can finish the reply. */
 interface Progress {
@@ -137,19 +141,27 @@ export function genieTurn(turn: Turn, onEnd: (messages: GenieMessage[], state: G
         };
 
         // ---- facts stated in this message become rules on the cart, whatever happens next
+        const asked = state.asked;
+        state.asked = undefined; // whatever we asked last time, this message was the answer
+        const naming = asked?.kind === 'which_allergy';
         const said = restrictionsIn(text);
-        state.avoid = tidy([...state.avoid, ...said.allergens]);
+        const named = naming ? allergiesNamed(text) : said.allergens;
+        state.avoid = tidy([...state.avoid, ...named]);
         state.diet = said.diet ? stricter(state.diet ?? 'nonveg', said.diet) as GenieState['diet'] : state.diet;
-        if (dropsLimit(text)) { state.limits = {}; await setRules({ maxTotal: null, maxEtaMinutes: null }); }
         state.limits = { ...state.limits, ...limitsIn(text) };
         await setRules({ avoidAllergens: state.avoid, diet: state.diet, ...state.limits });
 
         const who = () => narrow({ diet: profile.diet, allergens: profile.allergens, otherAllergies: profile.other_allergies }, { allergens: state.avoid, diet: state.diet });
-        let decision: Decision = decide(text, state, cartNow.items, who(), profile.city);
+        const tools: TurnTools = { run, say, choices, setRules, db, userId, state, cart: cartNow, profile, text, who: who() };
+        const onFile = state.avoid.length + profile.allergens.length + profile.other_allergies.length > 0;
+
+        let decision: Decision = decide(text, { ...state, asked }, cartNow.items, who(), profile.city);
         if (decision.kind === 'agent' && wantsLooserDiet(text, state, profile.diet)) decision = { kind: 'ask_drop_diet' };
-        const asked = state.asked;
-        state.asked = undefined; // whatever we asked last time, this message was the answer
-        const tools: TurnTools = { run, say, choices, setRules, db, userId, state, cart: cartNow, profile, text };
+        if (naming) {
+          // Until we know which food it is, nothing else is an answer. "Yes" and "place order" are not either.
+          if (named.length) decision = asked.request ? { kind: 'agent' } : { kind: 'note_allergy' };
+          else decision = isExplicitNo(text) || /^\W*(none|nothing|nil|kuch nahi)\b/i.test(text) ? (asked.request ? { kind: 'agent' } : { kind: 'note_allergy' }) : { kind: 'repeat' };
+        } else if (said.unclear && !(onFile && /\bmy (allerg|intoleran)/i.test(text))) decision = { kind: 'ask_which_allergy' };
 
         const useAgent = async (request: string) => {
           tools.text = request;
@@ -169,6 +181,34 @@ export function genieTurn(turn: Turn, onEnd: (messages: GenieMessage[], state: G
           case 'agree': await agreed(tools, progress, decision.to, useAgent); break;
           case 'cancel': await cancel(tools, decision.sure, decision.order_id); break;
           case 'decline': declined(tools, asked); break;
+          case 'repeat': ask(tools, { ...asked!, question: SORRY + asked!.question.replace(SORRY, '') }); break;
+          case 'thanks': say(/\p{L}|🙏/u.test(text) ? 'You\'re welcome!' : 'What would you like to eat?'); break;
+          case 'leave':
+            say(decision.refused.includes('cancel') ? 'Okay, your order stays as it is.' : decision.refused.includes('limit') ? 'Okay, I will keep to your limit.' : 'Okay, I have not changed anything.');
+            remindOfPreview(tools);
+            break;
+          case 'lift_limits': {
+            const [limit] = decision.limits;
+            if (decision.limits.every((l) => state.limits[l] === undefined)) {
+              say(profile.budget && limit === 'maxTotal' ? `You have not set a limit in this chat. Your profile has a usual budget of ₹${profile.budget}: above that I ask twice.` : 'You have not set a limit in this chat, so there is nothing to lift.');
+              remindOfPreview(tools);
+              break;
+            }
+            if (!decision.sure) {
+              ask(tools, { kind: 'raise_limit', limit: limit!, question: `Should I drop your limit of ${limitText(limit!, state)}?`, options: ['Yes, drop it', 'No, keep it'] });
+              break;
+            }
+            for (const l of decision.limits) state.limits[l] = undefined;
+            await setRules(Object.fromEntries(decision.limits.map((l) => [l, null])));
+            say(`Okay, no ${decision.limits.map((l) => (l === 'maxTotal' ? 'spending' : 'time')).join(' or ')} limit now.`);
+            if (cartNow.items.length) await previewAndAsk(tools); else say('What would you like to eat?');
+            break;
+          }
+          case 'ask_which_allergy':
+            state.pending = undefined;
+            await voidPreviews(db, userId); // the card on screen, and any other assistant's, stops working too
+            ask(tools, { kind: 'which_allergy', question: 'Before I order anything: which foods should I keep out because of the allergy? If there are none, say "none".', ...(onlyStatesAllergy(text) ? {} : { request: text }) });
+            break;
           case 'add': {
             const a = await run('add_to_cart', { dish_id: decision.dish_id });
             if (!a.ok && !progress.refusedSwap.length) say(plain(a.error?.message));
@@ -176,7 +216,7 @@ export function genieTurn(turn: Turn, onEnd: (messages: GenieMessage[], state: G
             break;
           }
           case 'note_allergy': {
-            const noted = `Got it, I'll keep ${state.avoid.map(labelOf).join(' and ')} out of everything I order in this chat.`;
+            const noted = state.avoid.length ? `Got it, I'll keep ${state.avoid.map(labelOf).join(' and ')} out of everything I order in this chat.` : 'Okay, nothing to keep out.';
             if (cartNow.items.some((i) => i.blocked_reasons.length)) askToRemoveBlocked(tools, cartNow);
             else { say(noted); if (cartNow.items.length) await previewAndAsk(tools); else say('What would you like to eat?'); }
             break;
@@ -184,17 +224,11 @@ export function genieTurn(turn: Turn, onEnd: (messages: GenieMessage[], state: G
           case 'ask_drop_diet': {
             const diet = state.diet === 'jain' ? 'Jain' : 'veg';
             const wanted = { nonveg: 'include non-veg', eggetarian: 'include egg', none: 'drop that' }[dietFor(text) as 'nonveg' | 'eggetarian' ?? 'none'];
-            say(`You asked for ${diet} food earlier. Should I ${wanted} for this one?`);
-            choices([wanted === 'drop that' ? 'Yes, drop that' : `Yes, ${wanted}`, `No, keep it ${diet}`]);
-            state.asked = { kind: 'drop_diet', request: text };
+            ask(tools, { kind: 'drop_diet', request: text, question: `You asked for ${diet} food earlier. Should I ${wanted} for this one?`, options: [`Yes, ${wanted}`, `No, keep it ${diet}`] });
             break;
           }
-          case 'ask':
-            say(decision.question);
-            choices(decision.options);
-            state.asked = { kind: 'clarification' };
-            break;
-          default: await useAgent(text);
+          case 'ask': ask(tools, { kind: 'clarification', question: decision.question, options: decision.options }); break;
+          default: await useAgent((naming && asked.request) || text);
         }
       } finally {
         await mcp.close().catch(() => {});
@@ -262,6 +296,19 @@ function redact(value: unknown): unknown {
 
 // ---------------------------------------------------------------- the last word is ours
 
+const SORRY = 'Sorry, I want to be sure. ';
+/** The only way a question with consequences is asked: say it, offer the answers, and record it. */
+export function ask(t: TurnTools, asked: Asked) {
+  t.say(asked.question);
+  t.choices(asked.options ?? []);
+  t.state.asked = asked;
+}
+/** After a side question is settled, the order card may still be waiting for its own answer. */
+function remindOfPreview(t: TurnTools) {
+  if (t.state.pending) ask(t, { kind: 'place', question: `Your ₹${t.state.pending.total} order is still waiting. Shall I place it?` });
+}
+const limitText = (limit: 'maxTotal' | 'maxEtaMinutes', s: GenieState) => (limit === 'maxTotal' ? `₹${s.limits.maxTotal}` : `${s.limits.maxEtaMinutes} minutes`);
+
 /**
  * Ends a turn that a model or the rules worked on. If the cart changed there is always a fresh
  * preview, and any question that matters is asked here, last, where state.asked can record it.
@@ -279,31 +326,35 @@ async function explainPreview(t: TurnTools, p: ToolOutput, reply = '') {
     // Two open questions and one "yes" is how people buy things they did not mean to.
     const open = questionIn(reply);
     if (open === 'other') return t.say('Nothing is ordered yet. If the card is right as it is, press Place order or say "place order".');
-    if (open === 'none') t.say('Here is your order. Shall I place it?');
-    t.state.asked = { kind: 'place' };
+    if (open === 'none') return ask(t, { kind: 'place', question: 'Here is your order. Shall I place it?' });
+    t.state.asked = { kind: 'place', question: 'Shall I place it?' }; // the model has just asked exactly this
     return;
   }
   const e = p.error!;
   if (e.code === 'OVER_LIMIT') {
-    t.say(`That comes to ₹${e.total}, which is over your limit of ₹${t.state.limits.maxTotal}. Should I go ahead anyway, or change something?`);
-    t.state.asked = { kind: 'raise_limit', limit: 'maxTotal' };
+    ask(t, { kind: 'raise_limit', limit: 'maxTotal', question: `That comes to ₹${e.total}, which is over your limit of ${limitText('maxTotal', t.state)}. Should I go ahead anyway, or change something?` });
   } else if (e.code === 'TOO_SLOW') {
-    t.say(`That would take about ${e.eta_minutes} minutes, and you asked for ${t.state.limits.maxEtaMinutes}. Should I go ahead anyway, or change something?`);
-    t.state.asked = { kind: 'raise_limit', limit: 'maxEtaMinutes' };
+    ask(t, { kind: 'raise_limit', limit: 'maxEtaMinutes', question: `That would take about ${e.eta_minutes} minutes, and you asked for ${t.state.limits.maxEtaMinutes}. Should I go ahead anyway, or change something?` });
   } else if (e.code === 'ALLERGEN_BLOCKED' || e.code === 'DIET_BLOCKED') askToRemoveBlocked(t, await viewCart(t.db, t.userId));
   else t.say(plain(e.message));
 }
 function askToReplaceCart(t: TurnTools, dishes: { dish_id: string; quantity: number }[]) {
   const first = getDish(dishes[0]!.dish_id)!;
-  t.say(`Your cart has food from ${t.cart.restaurant?.name}, and one order can only come from one restaurant. Should I replace it with ${dishes.map((d) => getDish(d.dish_id)!.name).join(' and ')} from ${getRestaurant(first.restaurant_id)!.name}?`);
-  t.choices(['Yes, replace it', 'No, keep my cart']);
-  t.state.asked = { kind: 'replace_cart', dishes: dishes.filter((d) => getDish(d.dish_id)!.restaurant_id === first.restaurant_id) };
+  ask(t, {
+    kind: 'replace_cart',
+    dishes: dishes.filter((d) => getDish(d.dish_id)!.restaurant_id === first.restaurant_id),
+    question: `Your cart has food from ${t.cart.restaurant?.name}, and one order can only come from one restaurant. Should I replace it with ${dishes.map((d) => getDish(d.dish_id)!.name).join(' and ')} from ${getRestaurant(first.restaurant_id)!.name}?`,
+    options: ['Yes, replace it', 'No, keep my cart'],
+  });
 }
 export function askToRemoveBlocked(t: TurnTools, cart: CartView) {
   const blocked = cart.items.filter((i) => i.blocked_reasons.length);
-  t.say(`${blocked.map((i) => i.blocked_reasons[0]).join('. ')}. I won't order that. Should I remove ${blocked.length > 1 ? 'them' : 'it'}?`);
-  t.choices(['Yes, remove it', 'No']);
-  t.state.asked = { kind: 'remove_blocked', dish_ids: blocked.map((i) => i.dish_id) };
+  ask(t, {
+    kind: 'remove_blocked',
+    dish_ids: blocked.map((i) => i.dish_id),
+    question: `${blocked.map((i) => i.blocked_reasons[0]).join('. ')}. I won't order that. Should I remove ${blocked.length > 1 ? 'them' : 'it'}?`,
+    options: ['Yes, remove it', 'No'],
+  });
 }
 /** Tool messages end with advice for agents ("Call preview_order again…"). People only need the first part. */
 export const plain = (message = 'Something went wrong.') => message.split(/\s(?=Call |Use |Ask the user|This cannot be|Offer |Change the cart)/)[0]!;
@@ -314,7 +365,8 @@ async function agreed(t: TurnTools, p: Progress, to: Asked, useAgent: (request: 
   switch (to.kind) {
     case 'raise_limit':
       t.state.limits[to.limit] = undefined;
-      return previewAndAsk(t);
+      if ((await t.setRules({ [to.limit]: null })).items.length) return previewAndAsk(t);
+      return ask(t, { kind: 'clarification', question: 'Okay, that limit is gone. What would you like to eat?' });
     case 'replace_cart':
       p.mayReplaceCart = true;
       for (const [i, d] of to.dishes.entries()) {
@@ -326,11 +378,9 @@ async function agreed(t: TurnTools, p: Progress, to: Asked, useAgent: (request: 
       for (const dish_id of to.dish_ids) await t.run('add_to_cart', { dish_id, quantity: 0, mode: 'set' });
       const left = await viewCart(t.db, t.userId);
       if (left.items.length) return previewAndAsk(t);
-      t.say('Removed, and your cart is empty now. What would you like instead?');
-      t.state.asked = { kind: 'clarification' };
-      return;
+      return ask(t, { kind: 'clarification', question: 'Removed, and your cart is empty now. What would you like instead?' });
     }
-    case 'cancel_order': return cancel(t, true, to.order_id);
+    case 'cancel_order': return cancel(t, true, to.order_id); // bound to the order we named, not to "it"
     case 'drop_diet':
       t.state.diet = undefined;
       await t.setRules({ diet: null });
@@ -339,9 +389,14 @@ async function agreed(t: TurnTools, p: Progress, to: Asked, useAgent: (request: 
   }
 }
 function declined(t: TurnTools, asked: Asked | undefined) {
-  if (asked?.kind === 'cancel_order') return t.say('Okay, your order stays as it is.');
-  if (asked?.kind === 'replace_cart') return t.say('Okay, I kept your cart as it was.');
-  if (asked?.kind === 'drop_diet') return t.say(`Okay, only ${t.state.diet === 'jain' ? 'Jain' : 'veg'} food. What would you like?`);
+  const kept = asked && ({
+    cancel_order: 'Okay, your order stays as it is.',
+    replace_cart: 'Okay, I kept your cart as it was.',
+    remove_blocked: 'Okay, it stays in your cart, but I cannot order it with that rule in place.',
+    drop_diet: `Okay, only ${t.state.diet === 'jain' ? 'Jain' : 'veg'} food.`,
+    raise_limit: 'Okay, I will keep to your limit. Tell me what to change.',
+  } as Partial<Record<Asked['kind'], string>>)[asked.kind];
+  if (kept) { t.say(kept); return remindOfPreview(t); }
   t.state.pending = undefined;
   t.say('Okay, I haven\'t ordered anything. Your cart is still here if you want to change something.');
 }
@@ -350,7 +405,7 @@ function declined(t: TurnTools, asked: Asked | undefined) {
 async function cancel(t: TurnTools, sure: boolean, orderId?: string) {
   const open = (await listOrders(t.db, t.userId)).filter((o) => o.can_cancel && (!orderId || o.order_id === orderId));
   if (!open.length) {
-    if (t.state.pending) return declined(t, undefined);
+    if (t.state.pending && !orderId) return declined(t, undefined);
     const last = await t.run('track_order', orderId ? { order_id: orderId } : {});
     if (!last.ok) return t.say('You have no order to cancel.');
     if (last.status === 'CANCELLED') return t.say(`Order ${last.order_id} is already cancelled.`);
@@ -362,13 +417,18 @@ async function cancel(t: TurnTools, sure: boolean, orderId?: string) {
     return t.choices(open.slice(0, 4).map((o) => `Cancel order ${o.order_id}`));
   }
   const [order] = open;
-  if (sure && !t.state.pending) {
+  // With an order id there is no doubt which one. Without it, "cancel it" could also mean the card on screen.
+  if (sure && (orderId || !t.state.pending)) {
     const c = await t.run('cancel_order', { order_id: order!.order_id });
-    return t.say(c.ok ? `Order ${c.order_id} is cancelled.` : plain(c.error?.message));
+    t.say(c.ok ? `Order ${c.order_id} is cancelled.` : plain(c.error?.message));
+    return remindOfPreview(t);
   }
-  t.say(`Order ${name(order!)} can still be cancelled, because the kitchen has not started cooking. Should I cancel it?`);
-  t.choices(['Yes, cancel it', 'No, keep it']);
-  t.state.asked = { kind: 'cancel_order', order_id: order!.order_id };
+  ask(t, {
+    kind: 'cancel_order',
+    order_id: order!.order_id,
+    question: `Order ${name(order!)} can still be cancelled, because the kitchen has not started cooking. Should I cancel it?`,
+    options: ['Yes, cancel it', 'No, keep it'],
+  });
 }
 
 async function placePending(t: TurnTools, seen: string | undefined) {
@@ -386,9 +446,7 @@ async function placePending(t: TurnTools, seen: string | undefined) {
   if (r.error?.code === 'EXTRA_CONFIRMATION_REQUIRED') {
     pending.acknowledgeToken = r.error.acknowledge_token;
     const why = r.error.message.match(/NOT placed yet: (.*?)\. Ask the user/)?.[1] ?? 'this needs a second look';
-    t.say(`One more check before I order: ${why}. Do you still want to place it for ₹${r.error.total}?`);
-    t.state.asked = { kind: 'place' };
-    return;
+    return ask(t, { kind: 'place', question: `One more check before I order: ${why}. Do you still want to place it for ₹${r.error.total}?` });
   }
   t.state.pending = undefined;
   if (['CONFIRMATION_EXPIRED', 'CART_CHANGED', 'PROFILE_CHANGED', 'PRICE_CHANGED'].includes(r.error?.code ?? '')) {

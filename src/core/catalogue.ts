@@ -7,11 +7,13 @@ import dishesJson from '../../data/dishes.json';
 import restaurantsJson from '../../data/restaurants.json';
 import { eta, haversineKm, type Eta } from './eta';
 import { checkDish, narrow, stricter } from './guardrails';
-import { restrictionsIn } from './language';
+import { restrictionsIn, withoutRestrictions } from './language';
+import { dishTokens, isMenuWord, nameTokens, RESPELL, singular, tokenize, VOCAB } from './menu-words';
 import type { Diet, Dish, Eligibility, Point, Restaurant } from './types';
 
 export const restaurants = restaurantsJson as Restaurant[];
 export const dishes = dishesJson as Dish[];
+export { isMenuWord };
 
 const restaurantById = new Map(restaurants.map((r) => [r.id, r]));
 const dishById = new Map(dishes.map((d) => [d.id, d]));
@@ -91,23 +93,11 @@ const STOP = new Set(('a am an and any anything are arrive arrives at be bhai ch
   'hai have hungry i in indian is it item items karo kuch kuchh ka ke ki lao light like lunch breakfast make me meal meals mein menu min mins minute minutes mujhe my near nearby nice of on one or ' +
   'order please plz quick quickly recommend recommended restaurant restaurants show snack snacks some something suggest than that the their there they to today tonight under ' +
   'up us want wants we whatever which with within dish dishes place places best top open now khana khaana accha badhiya two three four five people person office home allergic allergy please thanks m s t ve ll mangao manga mangwao bhook bhookh lagi hu hoon chalo yummy tasty delicious surprise really very log logon liye halka sa wala wali koi mangwana hello hey hi ' +
-  'instead need actually yes yeah haan must keep below change swap replace remove too also just bit cheaper else another other said wait usual cart allergies safe not non only mangwa bhejo dedo dikhao batao fine choose you whatever').split(' '));
-const RESPELL: Record<string, string> = {
-  biriyani: 'biryani', briyani: 'biryani', biryanis: 'biryani', panner: 'paneer', panir: 'paneer', idly: 'idli', dosai: 'dosa', wada: 'vada', vadas: 'vada',
-  prawns: 'prawn', shrimp: 'prawn', shrimps: 'prawn', eggs: 'egg', anda: 'egg', aaloo: 'aloo', daal: 'dal', chole: 'chole', murgh: 'chicken', machli: 'fish', crabs: 'crab',
-};
+  'instead need actually yes yeah haan must keep below change swap replace remove too also just bit cheaper else another other said wait usual cart allergies safe not non only mangwa bhejo dedo dikhao batao fine choose you whatever don doesn didn dont cant isn add then hate know never mind ok okay no more less not ek aur bhi bas itna hmm them these those but so lekin par again please still out now').split(' '));
 const CUISINE_WORDS: [RegExp, string][] = [
   [/\b(south[ -]?indian)\b/g, 'South Indian'], [/\b(north[ -]?indian|punjabi)\b/g, 'North Indian'], [/\b(street[ -]?food|chaats?)\b/g, 'Street Food'],
   [/\b(indo[ -]?chinese|chinese)\b/g, 'Chinese'], [/\b(desserts?|sweets?|meetha|mithai)\b/g, 'Desserts'], [/\b(sea[ -]?food)\b/g, 'Seafood'], [/\b(healthy|diet food)\b/g, 'Healthy'],
 ];
-const singular = (w: string) => (w.length > 4 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w);
-const tokenize = (s: string) => s.toLowerCase().normalize('NFKC').replace(/[^\p{L}\p{M}\p{N} ]/gu, ' ').split(/\s+/).filter(Boolean);
-const nameTokens = (s: string) => new Set(tokenize(s).map((w) => RESPELL[w] ?? singular(w)));
-
-const dishTokens = new Map(dishes.map((d) => [d.id, nameTokens(d.name)]));
-const VOCAB = new Set([...dishTokens.values()].flatMap((s) => [...s]));
-/** A word from some dish name, so the user is naming food. */
-export const isMenuWord = (w: string) => VOCAB.has(w);
 /** Words that only appear in restaurant names: House, Junction, Express... */
 const NAME_ONLY = new Set(restaurants.flatMap((r) => [...nameTokens(r.name)]).filter((w) => !VOCAB.has(w) && !/^\d+$/.test(w)));
 
@@ -143,15 +133,14 @@ export interface ParsedQuery {
   avoid: string[];
 }
 export function parseQuery(query: string): ParsedQuery {
-  let q = ` ${query.toLowerCase().normalize('NFKC')} `;
   const stated = restrictionsIn(query);
+  let q = withoutRestrictions(query);
   const out: ParsedQuery = { terms: [], avoid: stated.allergens };
-  if (/\b(not|non|less|no) (too )?(spicy|spice|teekha)\b|\bmild\b/.test(q)) out.maxSpice = 2;
+  if (/\b(not|non|less|no|n't|dont|kam)( \w+){0,3} (spicy|spice|teekha|tikha)\b|n't( \w+){0,3} (spicy|teekha|tikha)\b|\bmild(er)?\b/.test(q)) out.maxSpice = 2;
   else if (/\b(spicy|spiciest|teekha|tikha|hot and spicy)\b/.test(q)) out.minSpice = 3;
   if (stated.diet) out.diet = stated.diet;
   q = q.replace(/\b(not|non|less|no|too|very|extra|medium) (too )?(spicy|spice|teekha)\b|\b(mild|spicy|spiciest|teekha|tikha|hot)\b/g, ' ')
     .replace(/\bnon[ -]?veg(etarian)?\b|\b(veg|vegetarian|veggie|shakahari|jain|vegan|eggetarian)\b/g, ' ')
-    .replace(/\b(allergic to|allergy to)\s+[\p{L}]+((\s*,|\s+and|\s+or)\s+[\p{L}]+)*|\b[\p{L}]+ allergy\b/gu, ' ')
     .replace(/\b(no|without|bina|free of|minus)\s+[\p{L}]+(\s+(wala|wali|ke))?|\b[\p{L}]+[ -]free\b/gu, ' ')
     .replace(/(under|below|less than|upto|up to|max|within|around|₹|rs\.?|inr)\s*(₹|rs\.?)?\s*\d+/g, ' ')
     .replace(/\d+\s*(minutes?|mins?|rupees?|rs|₹|bucks|ke andar|people|persons?)/g, ' ');

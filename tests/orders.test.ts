@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { dishes, getRestaurant, restaurants } from '../src/core/catalogue';
+import { dishes, getDish, getMenu, getRestaurant, restaurants } from '../src/core/catalogue';
 import { createEvalUser, createSession, logIn, sessionUser, signUp, tokenUser, updateProfile } from '../src/server/accounts';
 import { addToCart, cancelOrder, listOrders, menu, placeOrder, previewOrder, searchRestaurants, setCartRules, trackOrder, usualDishes, viewCart } from '../src/server/commerce';
 import type { Db } from '../src/server/db';
@@ -50,6 +50,16 @@ describe('rules stated after a preview', () => {
     expect(await codeOf(addToCart(db, u, { dishId: 'D0164', avoidAllergens: ['peanut'] }))).toBe('ALLERGEN_BLOCKED');
     await stale(u, p.confirmation_id);
     expect(await codeOf(previewOrder(db, u))).toBe('ALLERGEN_BLOCKED');
+  });
+  it('undoes the half of an edit that had already happened when the other half is refused', async () => {
+    const u = await user(db, 'veg');
+    const [first, second] = getMenu(getDish('D2114')!.restaurant_id).filter((d) => d.veg_type === 'veg');
+    await addToCart(db, u, { dishId: first!.id });
+    await addToCart(db, u, { dishId: second!.id, quantity: 50 });
+    const before = await viewCart(db, u);
+    // The swap removes the first dish, then finds that 51 of the second is too many.
+    expect(await codeOf(addToCart(db, u, { dishId: second!.id, quantity: 1, replaceDishId: first!.id }))).toBe('INVALID_QUANTITY');
+    expect(await viewCart(db, u)).toEqual(before);
   });
   it('repeating a rule changes nothing, and rules end with the cart', async () => {
     const u = await user(db, 'veg');

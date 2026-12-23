@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { cityCentre, search } from '../src/core/catalogue';
 import { withoutNames } from '../src/server/genie/rules';
-import { asksToReplaceCart, cancelIntent, dropsLimit, isExplicitNo, isExplicitYes, isYesTo, limitsIn, onlyStatesAllergy, quantityIn, questionIn, restrictionsIn } from '../src/core/language';
+import { agreesTo as isYesTo, asksToReplaceCart, assent, cancelIntent, isExplicitNo, questionIn, read } from '../src/core/consent';
+import { limitsIn, limitsLifted, onlyStatesAllergy, quantityIn, restrictionsIn } from '../src/core/language';
+
+const isExplicitYes = (t: string) => assent(t) !== null;
+const dropsLimit = (t: string) => { const l = limitsLifted(t); return l.sure && l.limits.length > 0; };
 
 describe('restrictions stated in a message', () => {
   it.each([

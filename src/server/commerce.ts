@@ -135,25 +135,43 @@ export interface CartRules {
   maxTotal?: number | null;
   maxEtaMinutes?: number | null;
 }
-/**
- * Rules belong to the whole cart, not to the next dish, and they are saved even if whatever the
- * caller does next is refused. Any change bumps the revision, so every earlier preview is void.
- */
-export function setCartRules(db: Db, userId: string, rules: CartRules): Promise<CartView> {
-  return db.tx(async (q) => {
-    const cart = await lockCart(q, userId);
-    const p = await getProfile(q, userId);
-    const avoid = narrow({ diet: 'nonveg', allergens: [], otherAllergies: [] }, { allergens: [...cart.avoid_allergens, ...(rules.avoidAllergens ?? [])] });
-    const diet = rules.diet === null ? 'nonveg' : stricter(cart.diet ?? 'nonveg', rules.diet);
-    const limit = (now: number | null, said: number | null | undefined) => (said === undefined ? now : said === null ? null : Math.max(1, Math.floor(said)));
-    const next = [[...avoid.allergens, ...avoid.otherAllergies], diet === 'nonveg' ? null : diet, limit(cart.max_total, rules.maxTotal), limit(cart.max_eta_minutes, rules.maxEtaMinutes)];
-    const changed = JSON.stringify(next) !== JSON.stringify([cart.avoid_allergens, cart.diet, cart.max_total, cart.max_eta_minutes]);
-    const [row] = changed
-      ? await q.query<CartRow>('UPDATE carts SET rev = rev + 1, avoid_allergens = $2, diet = $3, max_total = $4, max_eta_minutes = $5 WHERE user_id = $1 RETURNING *', [userId, ...next])
-      : [cart];
-    return describeCart(p, row, await cartLines(q, userId));
-  });
+/** Rules belong to the whole cart. Any change bumps the revision, so every earlier preview is void. */
+async function saveRules(q: Sql, cart: CartRow, rules: CartRules): Promise<CartRow> {
+  const avoid = narrow({ diet: 'nonveg', allergens: [], otherAllergies: [] }, { allergens: [...cart.avoid_allergens, ...(rules.avoidAllergens ?? [])] });
+  const diet = rules.diet === null ? 'nonveg' : stricter(cart.diet ?? 'nonveg', rules.diet);
+  const limit = (now: number | null, said: number | null | undefined) => (said === undefined ? now : said === null ? null : Math.max(1, Math.floor(said)));
+  const next = [[...avoid.allergens, ...avoid.otherAllergies], diet === 'nonveg' ? null : diet, limit(cart.max_total, rules.maxTotal), limit(cart.max_eta_minutes, rules.maxEtaMinutes)];
+  if (JSON.stringify(next) === JSON.stringify([cart.avoid_allergens, cart.diet, cart.max_total, cart.max_eta_minutes])) return cart;
+  const [row] = await q.query<CartRow>('UPDATE carts SET rev = rev + 1, avoid_allergens = $2, diet = $3, max_total = $4, max_eta_minutes = $5 WHERE user_id = $1 RETURNING *', [cart.user_id, ...next]);
+  return row!;
 }
+/**
+ * One operation on a cart, in one transaction, under one lock: save the rules that came with it,
+ * then act. Two transactions would leave a gap in which another request can change the rules this
+ * one is about to rely on. If the action is refused it is undone, but its rules stay: "add the
+ * chikki, no peanuts" adds nothing, and the cart still knows about the peanuts.
+ */
+async function onCart<T>(db: Db, userId: string, rules: CartRules, act: (q: Sql, cart: CartRow, p: Profile) => Promise<T>): Promise<T> {
+  const done = await db.tx(async (q) => {
+    const locked = await lockCart(q, userId);
+    const cart = await saveRules(q, locked, rules);
+    const p = await getProfile(q, userId);
+    await q.query('SAVEPOINT before_action');
+    try {
+      return { value: await act(q, cart, p) };
+    } catch (e) {
+      if (!(e instanceof Refusal)) throw e; // a real failure undoes everything
+      await q.query('ROLLBACK TO SAVEPOINT before_action');
+      return { refusal: e };
+    }
+  });
+  if ('refusal' in done) throw done.refusal;
+  return done.value;
+}
+export const setCartRules = (db: Db, userId: string, rules: CartRules): Promise<CartView> =>
+  onCart(db, userId, rules, async (q, cart, p) => describeCart(p, cart, await cartLines(q, userId)));
+/** Makes every preview so far unusable, for every caller, without changing the cart. */
+export const voidPreviews = (db: Sql, userId: string) => db.query('UPDATE carts SET rev = rev + 1 WHERE user_id = $1', [userId]);
 const CLEAR_RULES = `avoid_allergens = '{}', diet = NULL, max_total = NULL, max_eta_minutes = NULL`;
 
 export interface AddInput {
@@ -167,16 +185,13 @@ export interface AddInput {
   avoidAllergens?: string[];
   diet?: Diet;
 }
-export async function addToCart(db: Db, userId: string, input: AddInput): Promise<CartView> {
+export function addToCart(db: Db, userId: string, input: AddInput): Promise<CartView> {
   const mode = input.mode ?? 'add';
   const quantity = input.quantity ?? 1;
-  if (!Number.isInteger(quantity) || quantity < (mode === 'set' ? 0 : 1) || quantity > MAX_QUANTITY) {
-    throw new Refusal('INVALID_QUANTITY', `Quantity must be a whole number from 1 to ${MAX_QUANTITY} (0 with mode "set" removes the dish)`);
-  }
-  if (input.avoidAllergens?.length || input.diet) await setCartRules(db, userId, { avoidAllergens: input.avoidAllergens, diet: input.diet });
-  return db.tx(async (q) => {
-    const cart = await lockCart(q, userId);
-    const p = await getProfile(q, userId);
+  return onCart(db, userId, { avoidAllergens: input.avoidAllergens, diet: input.diet }, async (q, cart, p) => {
+    if (!Number.isInteger(quantity) || quantity < (mode === 'set' ? 0 : 1) || quantity > MAX_QUANTITY) {
+      throw new Refusal('INVALID_QUANTITY', `Quantity must be a whole number from 1 to ${MAX_QUANTITY} (0 with mode "set" removes the dish)`);
+    }
     const [dish] = await q.query<Line>(
       `SELECT d.*, r.is_open, r.city, r.name AS restaurant_name, r.lat AS r_lat, r.lng AS r_lng FROM dishes d JOIN restaurants r ON r.id = d.restaurant_id WHERE d.id = $1`,
       [input.dishId],
@@ -258,11 +273,8 @@ function assertOrderable(p: Profile, cart: CartRow, lines: Line[]): CartView {
 }
 
 /** The limits of the latest preview are the limits of the cart: leaving one out removes it. */
-export async function previewOrder(db: Db, userId: string, rules: { maxTotal?: number; maxEtaMinutes?: number; avoidAllergens?: string[]; diet?: Diet } = {}) {
-  await setCartRules(db, userId, { ...rules, maxTotal: rules.maxTotal ?? null, maxEtaMinutes: rules.maxEtaMinutes ?? null });
-  return db.tx(async (q) => {
-    const cart = await lockCart(q, userId);
-    const p = await getProfile(q, userId);
+export function previewOrder(db: Db, userId: string, rules: { maxTotal?: number; maxEtaMinutes?: number; avoidAllergens?: string[]; diet?: Diet } = {}) {
+  return onCart(db, userId, { ...rules, maxTotal: rules.maxTotal ?? null, maxEtaMinutes: rules.maxEtaMinutes ?? null }, async (q, cart, p) => {
     const lines = await cartLines(q, userId);
     const view = assertOrderable(p, cart, lines);
     const reasons: AckReason[] = [];

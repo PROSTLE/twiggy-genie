@@ -5,6 +5,7 @@ import { getProfile, listOrders, trackOrder, viewCart, addToCart, placeOrder } f
 import type { Db } from '../src/server/db';
 import { genieTurn, type GenieMessage, type ToolOutput } from '../src/server/genie/agent';
 import { setTestModels, type Candidate } from '../src/server/genie/model';
+import { loadChat, saveChat } from '../src/server/genie/store';
 import { decide, freshState, type GenieState } from '../src/server/genie/policy';
 import { serveMcp, testDb, user } from './helpers';
 
@@ -67,13 +68,13 @@ describe('ask or act (decided in code)', () => {
     expect(d).toMatchObject({ kind: 'ask', options: ['Masala Dosa', 'Idli Sambar'] });
     expect(decide('make it two', freshState(), [line('Masala Dosa')], who, 'Bengaluru').kind).toBe('agent');
   });
-  it('never asks twice in a row', () => expect(decide('anything', { ...freshState(), asked: { kind: 'clarification' } }, [], who, 'Bengaluru').kind).toBe('agent'));
+  it('never asks twice in a row', () => expect(decide('anything', { ...freshState(), asked: { kind: 'clarification', question: '' } }, [], who, 'Bengaluru').kind).toBe('agent'));
   it('a bare "yes" only orders if ordering was the last question', () => {
     const pending = { confirmationId: 'c', total: 1 };
-    expect(decide('yes', { ...freshState(), pending, asked: { kind: 'place' } }, [line('x')], who, 'Pune').kind).toBe('place');
+    expect(decide('yes', { ...freshState(), pending, asked: { kind: 'place', question: '' } }, [line('x')], who, 'Pune').kind).toBe('place');
     expect(decide('yes', { ...freshState(), pending }, [line('x')], who, 'Pune').kind).toBe('agent');
     expect(decide('yes, place the order', { ...freshState(), pending }, [line('x')], who, 'Pune').kind).toBe('place');
-    expect(decide('yes but make it two', { ...freshState(), pending, asked: { kind: 'place' } }, [line('x')], who, 'Pune').kind).toBe('agent');
+    expect(decide('yes but make it two', { ...freshState(), pending, asked: { kind: 'place', question: '' } }, [line('x')], who, 'Pune').kind).toBe('agent');
   });
 });
 
@@ -348,5 +349,153 @@ describe('the last question is ours', () => {
     const r = await chat(u).send('Add Mysore Masala Dosa (D2114) from Sweet Corner 85');
     expect(r.names).toEqual(['add_to_cart', 'preview_order']);
     expect(r.meta.engine).toBe('code');
+  });
+});
+
+describe('answers belong to their question', () => {
+  beforeEach(() => setTestModels([]));
+  const withCardAndOrder = async () => {
+    const u = await user(db, 'veg');
+    const c = chat(u);
+    await c.send('masala dosa');
+    await c.send('yes');
+    const order = (await listOrders(db, u))[0]!;
+    await c.send('gulab jamun');
+    return { u, c, order };
+  };
+  it('cancels the order it named, keeps the new card, and asks about the card separately', async () => {
+    const { u, c, order } = await withCardAndOrder();
+    await c.send('Can I cancel my order?');
+    const r = await c.send('Yes, cancel it');
+    expect(r.names).toEqual(['cancel_order']);
+    expect(r.text).toMatch(/is cancelled\..*still waiting\. Shall I place it\?$/);
+    await c.send('yes');
+    expect((await listOrders(db, u)).map((o) => o.status === 'CANCELLED').sort()).toEqual([false, true]);
+    expect((await trackOrder(db, u, order.order_id)).status).toBe('CANCELLED');
+  });
+  it('asks again when an answer could mean two things', async () => {
+    const { u, c } = await withCardAndOrder();
+    const q = await c.send('Can I cancel my order?');
+    for (const vague of ['order it', 'confirm the order', '...', 'thanks']) {
+      const r = await c.send(vague);
+      expect(r.names, vague).toEqual([]);
+      expect(r.text, vague).toBe(`Sorry, I want to be sure. ${q.text}`);
+    }
+    expect(await listOrders(db, u)).toHaveLength(1);
+  });
+  it('cancels a named order at once, even with a card open', async () => {
+    const { u, c, order } = await withCardAndOrder();
+    await c.send(`cancel order ${order.order_id}`);
+    expect((await trackOrder(db, u, order.order_id)).status).toBe('CANCELLED');
+  });
+  it('"don\'t cancel it" and "don\'t remove it" keep the card usable', async () => {
+    const { u, c } = await withCardAndOrder();
+    for (const t of ["don't cancel it", 'please do not remove it', 'no changes please']) expect((await c.send(t)).text, t).toMatch(/Shall I place it\?$/);
+    await c.send('yes');
+    expect(await listOrders(db, u)).toHaveLength(2);
+  });
+  it('stops for an allergy it cannot identify, whatever is said, until it is named', async () => {
+    const u = await user(db, 'veg');
+    const c = chat(u);
+    const card = (await c.send('peanut chikki')).preview!.confirmation_id as string;
+    const q = await c.send('oh, my son has a severe allergy');
+    await expect(placeOrder(db, u, card)).rejects.toMatchObject({ code: 'CART_CHANGED' });
+    expect(q.text).toContain('which foods should I keep out');
+    for (const t of ['yes', 'Yes, place order', 'ok', '...', 'review my order']) expect((await c.send(t)).text, t).toContain('which foods should I keep out');
+    expect(await listOrders(db, u)).toHaveLength(0);
+    expect((await c.send('peanuts and milk')).text).toContain('contains peanut');
+    expect(c.state.avoid).toEqual(['dairy', 'peanut']);
+  });
+  it('"none" ends the allergy question, and the request that came with it is not forgotten', async () => {
+    const u = await user(db, 'veg');
+    const c = chat(u);
+    expect((await c.send('I have an allergy, get me a masala dosa')).names).toEqual([]);
+    expect((await c.send('none')).preview?.items[0].name).toMatch(/dosa/i);
+  });
+  it('does not ask about an allergy that is already on file', async () => {
+    const u = await user(db, 'veg', ['peanut']);
+    expect((await chat(u).send('get me a dosa that is safe for my allergies')).preview?.items[0].name).toMatch(/dosa/i);
+  });
+  it('drops a limit when told to, asks when asked, and only touches the one named', async () => {
+    const u = await user(db, 'veg');
+    const c = chat(u);
+    await c.send('masala dosa under 300 within 60 minutes');
+    expect((await c.send('Can we ignore my budget?')).text).toBe('Should I drop your limit of ₹299?');
+    await c.send('No, keep it');
+    expect(c.state.limits).toEqual({ maxTotal: 299, maxEtaMinutes: 60 });
+    await c.send('ignore my budget');
+    expect(c.state.limits).toEqual({ maxTotal: undefined, maxEtaMinutes: 60 });
+  });
+  it('does part of a message and refuses the other part', async () => {
+    const u = await user(db, 'veg');
+    const c = chat(u);
+    await c.send('masala dosa');
+    await c.send("don't remove it, make it two");
+    expect((await viewCart(db, u)).items.map((i) => i.quantity)).toEqual([2]);
+    await c.send('should I remove it?');
+    expect((await viewCart(db, u)).items).toHaveLength(1);
+  });
+  it('does not put a random dish in the cart when it understood nothing', async () => {
+    const u = await user(db, 'veg');
+    const c = chat(u);
+    await c.send('masala dosa');
+    const before = (await viewCart(db, u)).items;
+    for (const t of ['can I remove it?', 'hmm', 'what do you think', 'thanks', '???']) await c.send(t);
+    expect((await viewCart(db, u)).items).toEqual(before);
+  });
+});
+
+describe('the fallback changes only what was named', () => {
+  beforeEach(() => setTestModels([]));
+  const names = async (u: string) => (await viewCart(db, u)).items.map((i) => `${i.quantity} ${i.name.split(' (')[0]}`);
+  it.each([
+    ['change my address', ['1 Idli Sambar']], ['remove the vada', ['1 Idli Sambar']], ['is it veg?', ['1 Idli Sambar']], ['can I pay with cash?', ['1 Idli Sambar']], ['not that one', ['1 Idli Sambar']], ["I don't want this", ['1 Idli Sambar']],
+    ['add a vada too', ['1 Idli Sambar', '1 Medu Vada']], ['aur ek vada bhi', ['1 Idli Sambar', '1 Medu Vada']], ['swap the idli for a vada', ['1 Medu Vada']], ['make it 3 not 2', ['3 Idli Sambar']], ['I want 2 of them', ['2 Idli Sambar']], ['yes but make it two', ['2 Idli Sambar']], ['yes, only make it double', ['2 Idli Sambar']],
+    ["I don't want the idli", []], ['remove it', []],
+  ] as [string, string[]][])('%s', async (text, cart) => {
+    const u = await user(db, 'veg');
+    const c = chat(u);
+    await c.send('idli');
+    await c.send(text);
+    expect(await names(u)).toEqual(cart);
+  });
+  it('keeps the dish in "egg fried rice please, nut allergy" and offers choices when it did not understand', async () => {
+    const u = await user(db, 'nonveg');
+    const c = chat(u);
+    expect((await c.send('egg fried rice please, nut allergy')).preview?.items[0].name).toMatch(/egg fried rice/i);
+    expect(c.state.avoid).toEqual(['peanut', 'tree_nut']);
+    expect((await c.send('I do not know what to eat')).choices).toHaveLength(3);
+  });
+  it('shows the card for "can you place it?" and orders only after the yes', async () => {
+    const u = await user(db, 'veg');
+    const c = chat(u);
+    await c.send('idli');
+    expect((await c.send('can you place it?')).names).toEqual(['preview_order']);
+    expect(await listOrders(db, u)).toHaveLength(0);
+    await c.send('yes');
+    expect(await listOrders(db, u)).toHaveLength(1);
+  });
+});
+
+describe('two messages at once', () => {
+  it('a slow reply does not erase an allergy learned meanwhile, or leave its own order waiting', async () => {
+    const u = await user(db, 'veg');
+    const id = crypto.randomUUID();
+    const msg = (text: string) => ({ id: crypto.randomUUID(), role: 'user' as const, parts: [{ type: 'text' as const, text }] });
+    const first = await loadChat(db, u, id), second = await loadChat(db, u, id); // both start from the same state
+    await saveChat(db, u, id, [msg('I am allergic to peanuts')], { ...second.state, avoid: ['peanut'], limits: { maxTotal: 300 } });
+    await saveChat(db, u, id, [msg('peanut chikki')], { ...first.state, limits: { maxTotal: 500 }, pending: { confirmationId: 'x', total: 124 }, asked: { kind: 'place', question: '' } });
+    const { state, messages } = await loadChat(db, u, id);
+    expect(state).toMatchObject({ avoid: ['peanut'], limits: { maxTotal: 300 }, turn: 2 });
+    expect([state.pending, state.asked, messages.length]).toEqual([undefined, undefined, 2]);
+    await saveChat(db, u, id, messages, { ...state, limits: {} }); // the normal case: one after the other, nothing is merged
+    expect((await loadChat(db, u, id)).state.limits).toEqual({});
+  });
+  it('cannot write to another person\'s chat', async () => {
+    const [a, b] = [await user(db, 'veg'), await user(db, 'veg')];
+    const id = crypto.randomUUID();
+    await saveChat(db, a, id, [], { ...freshState(), avoid: ['peanut'] });
+    await saveChat(db, b, id, [], freshState());
+    expect((await loadChat(db, a, id)).state.avoid).toEqual(['peanut']);
   });
 });

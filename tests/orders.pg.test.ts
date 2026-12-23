@@ -4,7 +4,9 @@
  */
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { addToCart, listOrders, placeOrder, previewOrder } from '../src/server/commerce';
+import { getDish } from '../src/core/catalogue';
+import { Refusal } from '../src/core/errors';
+import { addToCart, listOrders, placeOrder, previewOrder, setCartRules } from '../src/server/commerce';
 import type { Db } from '../src/server/db';
 import { codeOf, testDb, user } from './helpers';
 
@@ -61,4 +63,42 @@ describe.skipIf(!url)('concurrency on real Postgres', () => {
     await Promise.all(Array.from({ length: 20 }, () => addToCart(db, u, { dishId: 'D2114' })));
     expect((await previewOrder(db, u)).items[0]!.quantity).toBe(20);
   });
+
+  it('random operations racing on one cart: every answer keeps the rules of its own request', async () => {
+    let a = 20261223;
+    const next = () => { a = (Math.imul(a, 1103515245) + 12345) & 0x7fffffff; return a / 0x7fffffff; };
+    const pick = <T,>(xs: readonly T[]) => xs[Math.floor(next() * xs.length)]!;
+    const DISHES = ['D0164', 'D0169', 'D2114', 'D0756']; // two with peanut, one with dairy, from three restaurants
+    const tagged = (items: { dish_id: string }[], allergen: string) => items.filter((i) => getDish(i.dish_id)!.allergens.includes(allergen)).map((i) => i.dish_id);
+    const seen = { added: 0, previewed: 0, ordered: 0 };
+    for (let round = 0; round < 40; round++) {
+      const u = await user(db, 'veg');
+      for (let burst = 0; burst < 4; burst++) {
+        await Promise.all(Array.from({ length: 4 }, async () => {
+          const dishId = pick(DISHES), avoid = pick([undefined, 'peanut', 'dairy']), max = pick([undefined, 100, 300, 500]), kind = next();
+          try {
+            if (kind < 0.35) {
+              const cart = await addToCart(db, u, { dishId, replaceCart: next() < 0.5, avoidAllergens: avoid ? [avoid] : undefined });
+              if (avoid) expect(tagged([{ dish_id: dishId }], avoid), 'added what the same request excluded').toEqual([]);
+              expect(cart.items.length).toBeGreaterThan(0);
+              seen.added++;
+            } else if (kind < 0.5) await addToCart(db, u, { dishId, mode: 'set', quantity: 0 });
+            else if (kind < 0.6) await setCartRules(db, u, { avoidAllergens: ['peanut'] });
+            else {
+              const p = await previewOrder(db, u, { maxTotal: max, avoidAllergens: avoid ? [avoid] : undefined });
+              if (max) expect(p.total, 'preview above its own limit').toBeLessThanOrEqual(max);
+              if (avoid) expect(tagged(p.items, avoid), 'preview holds what it excluded').toEqual([]);
+              seen.previewed++;
+              if (next() < 0.3) return;
+              const o = await placeOrder(db, u, p.confirmation_id); // others may have changed the cart in between
+              expect(o.items.map((i) => `${i.dish_id}x${i.quantity}`), 'ordered something else than the preview').toEqual(p.items.map((i) => `${i.dish_id}x${i.quantity}`));
+              expect(o.total).toBe(p.total);
+              seen.ordered++;
+            }
+          } catch (e) { if (!(e instanceof Refusal)) throw e; }
+        }));
+      }
+    }
+    expect(Math.min(seen.added, seen.previewed, seen.ordered), JSON.stringify(seen)).toBeGreaterThan(5);
+  }, 120_000);
 });
