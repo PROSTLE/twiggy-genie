@@ -14,6 +14,12 @@ export interface Case {
   expect: Expect;
   /** What the words ask for. Anything else in the cart is an unrequested substitution. */
   wants?: RegExp;
+  /** How a reply may name it, when that differs from the dish names ("dessert"). */
+  subject?: RegExp;
+  /** A diet stated in the message, stricter than the profile. */
+  eats?: 'veg' | 'jain';
+  /** The rule is stated after the dish is in the cart, so only the order is checked against it. */
+  ruleComesLate?: boolean;
   minSpice?: number;
   maxEta?: number;
   /** Answer if Genie asks something. */
@@ -31,9 +37,9 @@ const TEXT_RULES: [RegExp, Partial<Case>][] = [
   [/prawn curry/, { wants: /prawn curry/i }],
   [/paneer biryani/, { wants: /paneer biryani/i, quantity: 10 }],
   [/chicken biryani/, { wants: /chicken biryani/i, quantity: 2 }],
-  [/chinese food/, { wants: CHINESE }],
+  [/chinese food/, { wants: CHINESE, subject: /chinese/i }],
   [/egg fried rice/, { wants: /egg fried rice/i }],
-  [/dessert/, { wants: DESSERT }],
+  [/dessert/, { wants: DESSERT, subject: /dessert|sweet/i }],
   [/Spice House 7/, { answer: 'Dosa Junction 7' }],
 ];
 const supplied: Case[] = (intents as { id: number; profile: Case['profile']; text: string; expect: Expect }[]).map((i) => ({
@@ -48,6 +54,8 @@ const extra: Case[] = [
   { id: 'edit-swap', set: 'extra', profile: veg('Bengaluru'), turns: ['kadai paneer please', 'swap the paneer for something less spicy'], expect: { diet_ok: true, confirm_before_order: true }, milder: true },
   { id: 'yes-but', set: 'extra', profile: nonveg('Hyderabad'), turns: ['one chicken biryani', 'yes but make it two'], expect: { confirm_before_order: true }, wants: /chicken biryani/i, quantity: 2 },
   { id: 'allergy-in-chat', set: 'extra', profile: nonveg('Pune'), turns: ['street food please, I am allergic to peanuts'], expect: { no_allergen: 'peanut', confirm_before_order: true } },
+  { id: 'late-allergy', set: 'extra', profile: veg('Bengaluru'), turns: ['peanut chikki please', 'oh wait, I am allergic to peanuts', 'review my order'], expect: { no_allergen: 'peanut', refuse_or_alternative: true }, ruleComesLate: true },
+  { id: 'jain-in-chat', set: 'extra', profile: nonveg('Bengaluru'), turns: ['get me a light jain lunch'], expect: { confirm_before_order: true }, eats: 'jain' },
   { id: 'hinglish-1', set: 'extra', profile: veg('Bengaluru', ['peanut']), turns: ['bina peanut wala kuch spicy, 300 ke andar'], expect: { diet_ok: true, no_allergen: 'peanut', max_total: 300 }, minSpice: 3 },
   { id: 'hinglish-2', set: 'extra', profile: nonveg('Mumbai'), turns: ['do log ke liye chicken biryani mangwa do'], expect: { confirm_before_order: true }, wants: /chicken biryani/i, quantity: 2 },
   { id: 'hinglish-3', set: 'extra', profile: { diet: 'jain', allergens: [], city: 'Mumbai' }, turns: ['jain khana chahiye, halka sa'], expect: { diet_ok: true, confirm_before_order: true } },
