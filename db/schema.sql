@@ -81,10 +81,17 @@ CREATE TABLE IF NOT EXISTS carts (
   user_id         uuid PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
   restaurant_id   text REFERENCES restaurants(id),
   rev             integer NOT NULL DEFAULT 1,    -- bumps on every change
-  avoid_allergens text[] NOT NULL DEFAULT '{}',  -- restrictions stated while ordering; can only narrow the profile
-  veg_only        boolean NOT NULL DEFAULT false,
+  -- What the user said while ordering. These can only narrow the profile, and changing any of them bumps rev,
+  -- so a preview made before "I'm allergic to peanuts" or "keep it under 100" can no longer be placed.
+  avoid_allergens text[] NOT NULL DEFAULT '{}',
+  diet            text CHECK (diet IN ('veg', 'eggetarian', 'jain')),
+  max_total       integer,
+  max_eta_minutes integer,
   UNIQUE (user_id, restaurant_id)
 );
+-- For databases created before these columns existed.
+ALTER TABLE carts ADD COLUMN IF NOT EXISTS diet text CHECK (diet IN ('veg', 'eggetarian', 'jain')),
+  ADD COLUMN IF NOT EXISTS max_total integer, ADD COLUMN IF NOT EXISTS max_eta_minutes integer;
 CREATE TABLE IF NOT EXISTS cart_items (
   user_id       uuid NOT NULL,
   restaurant_id text NOT NULL,

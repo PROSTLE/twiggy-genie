@@ -1,7 +1,7 @@
 /** Whole Genie turns against the real /mcp endpoint. Models are scripted, so these run without a network or a key. */
 import { MockLanguageModelV4, simulateReadableStream } from 'ai/test';
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { getProfile, listOrders, trackOrder, viewCart, addToCart } from '../src/server/commerce';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { getProfile, listOrders, trackOrder, viewCart, addToCart, placeOrder } from '../src/server/commerce';
 import type { Db } from '../src/server/db';
 import { genieTurn, type GenieMessage, type ToolOutput } from '../src/server/genie/agent';
 import { setTestModels, type Candidate } from '../src/server/genie/model';
@@ -67,13 +67,13 @@ describe('ask or act (decided in code)', () => {
     expect(d).toMatchObject({ kind: 'ask', options: ['Masala Dosa', 'Idli Sambar'] });
     expect(decide('make it two', freshState(), [line('Masala Dosa')], who, 'Bengaluru').kind).toBe('agent');
   });
-  it('never asks twice in a row', () => expect(decide('anything', { ...freshState(), awaiting: 'clarification' }, [], who, 'Bengaluru').kind).toBe('agent'));
+  it('never asks twice in a row', () => expect(decide('anything', { ...freshState(), asked: { kind: 'clarification' } }, [], who, 'Bengaluru').kind).toBe('agent'));
   it('a bare "yes" only orders if ordering was the last question', () => {
     const pending = { confirmationId: 'c', total: 1 };
-    expect(decide('yes', { ...freshState(), pending: { ...pending, justAsked: true } }, [line('x')], who, 'Pune').kind).toBe('place');
-    expect(decide('yes', { ...freshState(), pending: { ...pending, justAsked: false } }, [line('x')], who, 'Pune').kind).toBe('agent');
-    expect(decide('yes, place the order', { ...freshState(), pending: { ...pending, justAsked: false } }, [line('x')], who, 'Pune').kind).toBe('place');
-    expect(decide('yes but make it two', { ...freshState(), pending: { ...pending, justAsked: true } }, [line('x')], who, 'Pune').kind).toBe('agent');
+    expect(decide('yes', { ...freshState(), pending, asked: { kind: 'place' } }, [line('x')], who, 'Pune').kind).toBe('place');
+    expect(decide('yes', { ...freshState(), pending }, [line('x')], who, 'Pune').kind).toBe('agent');
+    expect(decide('yes, place the order', { ...freshState(), pending }, [line('x')], who, 'Pune').kind).toBe('place');
+    expect(decide('yes but make it two', { ...freshState(), pending, asked: { kind: 'place' } }, [line('x')], who, 'Pune').kind).toBe('agent');
   });
 });
 
@@ -170,9 +170,9 @@ describe('with a model in the loop', () => {
     setTestModels([m]);
     const r = await chat(u).send('bhel puri please');
     const offered = m.model.doStreamCalls[0]!.tools!.map((t) => t.name).sort();
-    expect(offered).toEqual(['add_to_cart', 'get_menu', 'preview_order', 'search_restaurants', 'track_order', 'view_cart']); // cancel_order only when asked to cancel
+    expect(offered).toEqual(['add_to_cart', 'get_menu', 'preview_order', 'search_restaurants', 'track_order', 'view_cart']); // nor cancel_order
     expect(await listOrders(db, u)).toHaveLength(0);
-    expect(r.text).toContain('nothing has been ordered yet'); // the false claim is corrected
+    expect(r.text).toContain('nothing in your cart has been ordered yet'); // the false claim is corrected
   });
   it('adds stated allergies and limits to every call, even if the model forgets them', async () => {
     const u = await user(db, 'nonveg', []);
@@ -199,6 +199,27 @@ describe('with a model in the loop', () => {
     await c.send('yes');
     expect((await viewCart(db, u)).items[0]!.dish_id).toBe('D2114');
   });
+  it('does not "correct" a reply that is true', async () => {
+    const u = await user(db, 'veg');
+    const c = chat(u);
+    setTestModels([]);
+    await c.send('masala dosa');
+    await c.send('yes');
+    setTestModels([scripted('m', [{ call: ['track_order', {}] }, { text: 'Your order is on its way.' }])]);
+    expect((await c.send('where is my order?')).text).toBe('Your order is on its way.');
+  });
+  it('a restriction only the model understood still holds for the rest of the chat', async () => {
+    const u = await user(db, 'veg');
+    const c = chat(u);
+    setTestModels([]);
+    await c.send('peanut chikki');
+    setTestModels([scripted('m', [{ call: ['search_restaurants', { query: 'dosa', avoid_allergens: ['peanut'] }] }, { text: 'Theek hai.' }])]);
+    await c.send('kadalai ottukollathu'); // Tamil, which our patterns do not cover
+    setTestModels([]);
+    const r = await c.send('Yes, place order');
+    expect(await listOrders(db, u)).toHaveLength(0);
+    expect(r.text).toContain('contains peanut');
+  });
   it('falls back to the second model, then to rules', async () => {
     const u = await user(db, 'veg');
     setTestModels([broken('a'), scripted('b', [{ text: 'Hello from b' }])]);
@@ -215,5 +236,117 @@ describe('with a model in the loop', () => {
     await chat(u).send('masala dosa');
     expect((await getProfile(db, u)).user_id).toBe(u);
     expect(await db.query(`SELECT 1 FROM api_tokens WHERE user_id = $1 AND label = 'genie'`, [u])).toHaveLength(0);
+  });
+});
+
+describe('the last question is ours', () => {
+  const placed = async (u: string, c: ReturnType<typeof chat>, dish = 'masala dosa') => { await c.send(dish); await c.send('yes'); return (await listOrders(db, u))[0]!; };
+  beforeEach(() => setTestModels([]));
+
+  it('an allergy told late: explains, offers to remove the dish, and still holds after an order', async () => {
+    const u = await user(db, 'veg');
+    const c = chat(u);
+    const first = (await c.send('peanut chikki')).preview!.confirmation_id as string;
+    const told = await c.send('I am allergic to peanuts');
+    expect(told.text).toMatch(/contains peanut.*Should I remove it\?/);
+    await expect(placeOrder(db, u, first)).rejects.toMatchObject({ code: 'CART_CHANGED' }); // no caller can use the old preview, not only Genie
+    expect((await c.send('Yes, remove it')).text).toContain('What would you like instead?');
+    expect((await viewCart(db, u)).items).toEqual([]);
+    await placed(u, c, 'gulab jamun');
+    const again = await c.send('peanut chikki');
+    expect(again.text).toMatch(/contains peanut/);
+    expect((await viewCart(db, u)).items).toEqual([]);
+  });
+  it('notes an allergy without buying anything', async () => {
+    const u = await user(db, 'veg');
+    const r = await chat(u).send('I am allergic to peanuts');
+    expect(r.names).toEqual([]);
+    expect(r.text).toContain('keep peanut out');
+  });
+  it('asks before cancelling when it was only a question, and obeys the answer', async () => {
+    const u = await user(db, 'veg');
+    const c = chat(u);
+    const o = await placed(u, c);
+    const q = await c.send('Can I cancel my order?');
+    expect(q.text).toMatch(/can still be cancelled.*Should I cancel it\?/);
+    expect((await c.send('No, keep it')).text).toContain('stays as it is');
+    expect((await trackOrder(db, u, o.order_id)).status).not.toBe('CANCELLED');
+    await c.send('Can I cancel my order?');
+    await c.send('yes');
+    expect((await trackOrder(db, u, o.order_id)).status).toBe('CANCELLED');
+  });
+  it('asks which order when there are two', async () => {
+    const u = await user(db, 'veg');
+    const c = chat(u);
+    const a = await placed(u, c);
+    const b = await placed(u, c, 'gulab jamun');
+    const r = await c.send('cancel my order');
+    expect(r.choices.sort()).toEqual([a, b].map((o) => `Cancel order ${o.order_id}`).sort());
+    await c.send(`Cancel order ${a.order_id}`);
+    expect((await trackOrder(db, u, a.order_id)).status).toBe('CANCELLED');
+    expect((await trackOrder(db, u, b.order_id)).status).not.toBe('CANCELLED');
+  });
+  it('"cancel" on an unplaced preview cancels nothing that was placed', async () => {
+    const u = await user(db, 'veg');
+    const c = chat(u);
+    const o = await placed(u, c);
+    await c.send('gulab jamun');
+    await c.send('cancel');
+    expect((await trackOrder(db, u, o.order_id)).status).not.toBe('CANCELLED');
+    await c.send('gulab jamun');
+    expect((await c.send('cancel my order')).text).toContain('Should I cancel it?'); // two things it could mean
+  });
+  it('a model cannot cancel, whatever it is told', async () => {
+    const u = await user(db, 'veg');
+    const c = chat(u);
+    const o = await placed(u, c);
+    setTestModels([scripted('m', [{ call: ['cancel_order', { order_id: o.order_id }] }, { text: 'Cancelled!' }])]);
+    await c.send("don't cancel my order, how long will it take?");
+    expect((await trackOrder(db, u, o.order_id)).status).not.toBe('CANCELLED');
+  });
+  it('drops "veg" only after a yes, then does what was asked', async () => {
+    const u = await user(db, 'nonveg');
+    const c = chat(u);
+    await c.send('veg fried rice');
+    const q = await c.send('butter chicken instead');
+    expect(q.text).toContain('You asked for veg food earlier. Should I include non-veg');
+    const r = await c.send('Yes, include non-veg');
+    expect(r.preview?.items[0].name).toMatch(/butter chicken/i);
+    expect(r.preview?.items).toHaveLength(1);
+  });
+  it('never offers to drop the saved diet', async () => {
+    const u = await user(db, 'veg');
+    const c = chat(u);
+    await c.send('veg fried rice');
+    expect((await c.send('butter chicken')).text).toContain('nothing that matches is vegetarian');
+  });
+  it('asks before breaking a time limit, and a new limit voids the old preview', async () => {
+    const u = await user(db, 'veg');
+    const c = chat(u);
+    await c.send('masala dosa');
+    await addToCart(db, u, { dishId: (await viewCart(db, u)).items[0]!.dish_id });
+    const old = c.state.pending!.confirmationId;
+    const r = await c.send('Yes, place order');
+    expect(r.names).toEqual(['place_order', 'preview_order']);
+    expect(c.state.pending!.confirmationId).not.toBe(old);
+    const slow = await c.send('it must arrive in 5 minutes');
+    expect(await listOrders(db, u)).toHaveLength(0);
+    expect(slow.text).not.toContain('Shall I place it?');
+    await c.send('Yes, place order'); // the card is gone, so this shows the current version
+    expect(await listOrders(db, u)).toHaveLength(0);
+  });
+  it('one yes in Hindi script is enough', async () => {
+    const u = await user(db, 'veg');
+    const c = chat(u);
+    await c.send('masala dosa');
+    await c.send('हाँ');
+    expect(await listOrders(db, u)).toHaveLength(1);
+  });
+  it('the Add button needs no model and no guess', async () => {
+    const u = await user(db, 'veg');
+    setTestModels([broken('never called')]);
+    const r = await chat(u).send('Add Mysore Masala Dosa (D2114) from Sweet Corner 85');
+    expect(r.names).toEqual(['add_to_cart', 'preview_order']);
+    expect(r.meta.engine).toBe('code');
   });
 });

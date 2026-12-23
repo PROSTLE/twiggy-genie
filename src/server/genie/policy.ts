@@ -2,6 +2,7 @@
  * When does Genie ask, act, or order? These decisions are made here, in code, before any model runs.
  *
  *   yes to a preview that is on screen  -> place the order (the model is not involved)
+ *   "cancel my order"                   -> cancel it (the model is not involved); "can I cancel?" -> ask
  *   "make it two" with nothing in cart  -> ask one question
  *   "something nice"                    -> ask one question, with three real options
  *   anything with a food clue           -> act, using the profile for everything left unsaid
@@ -9,36 +10,59 @@
  * At most one clarifying question per request: if we just asked, the next answer is acted on.
  */
 import { CUISINES, getMenu, parseQuery, restaurants } from '../../core/catalogue';
-import { checkDish } from '../../core/guardrails';
-import { isExplicitNo, isExplicitYes, limitsIn, restrictionsIn, wantsCancelOrder } from '../../core/language';
-import type { Eligibility } from '../../core/types';
+import { checkDish, dietFor, stricter } from '../../core/guardrails';
+import { cancelIntent, isExplicitNo, isExplicitYes, isYesTo, limitsIn, namesPlacing, onlyStatesAllergy, restrictionsIn } from '../../core/language';
+import type { Diet, Eligibility } from '../../core/types';
 
 export interface Pending {
   confirmationId: string;
   total: number;
   /** Set after the server demanded a second yes for this same preview. */
   acknowledgeToken?: string;
-  /** True only while "shall I place it?" is the last thing we asked. */
-  justAsked: boolean;
 }
+/**
+ * The one question a bare "yes" may answer. Only code sets it, only for a question that code itself
+ * put at the end of the reply, and it is cleared at the start of every turn. The model's own
+ * questions never land here, so a "yes" to "add a lassi?" cannot buy, replace or cancel anything.
+ */
+export type Asked =
+  | { kind: 'place' }
+  | { kind: 'clarification' }
+  | { kind: 'raise_limit'; limit: 'maxTotal' | 'maxEtaMinutes' }
+  | { kind: 'replace_cart'; dishes: { dish_id: string; quantity: number }[] }
+  | { kind: 'remove_blocked'; dish_ids: string[] }
+  | { kind: 'cancel_order'; order_id: string }
+  | { kind: 'drop_diet'; request: string };
+
 export interface GenieState {
   pending?: Pending;
+  asked?: Asked;
   limits: { maxTotal?: number; maxEtaMinutes?: number };
   avoid: string[];
-  vegOnly: boolean;
-  /** The last turn was a question from us. */
-  awaiting?: 'clarification' | 'raise_limit' | 'replace_cart';
+  diet?: 'veg' | 'jain';
   /** Dishes from the latest search, so "the second one" has a meaning. */
   shown: { dish_id: string; name: string; price: number; spice_level: number; restaurant: string }[];
 }
-export const freshState = (): GenieState => ({ limits: {}, avoid: [], vegOnly: false, shown: [] });
+export const freshState = (): GenieState => ({ limits: {}, avoid: [], shown: [] });
+/** Limits and "veg today" belong to one order. An allergy does not end when the order is placed. */
+export function clearAfterOrder(s: GenieState) {
+  s.pending = undefined;
+  s.asked = undefined;
+  s.limits = {};
+  s.diet = undefined;
+  s.shown = [];
+}
 
 export interface CartLineLite { dish_id: string; name: string; quantity: number }
 export type Decision =
   | { kind: 'place' }
   | { kind: 'decline' }
-  | { kind: 'raise_limit' }
   | { kind: 'preview' }
+  | { kind: 'agree'; to: Asked }
+  | { kind: 'add'; dish_id: string }
+  | { kind: 'cancel'; sure: boolean; order_id?: string }
+  | { kind: 'note_allergy' }
+  | { kind: 'ask_drop_diet' }
   | { kind: 'ask'; question: string; options: string[] }
   | { kind: 'agent' };
 
@@ -47,17 +71,34 @@ const REFERS_BACK = /\b(make (it|that|them)|change (it|that)|double (it|that)|on
 const CLUE = /\b(breakfast|lunch|dinner|brunch|snacks?|nashta|jain|veg|vegetarian|non[ -]?veg|vegan|healthy|light|filling|spicy|mild|teekha|tikha|sweet|usual|cheap|cheapest|fast(est)?|quick(ly)?|budget|cart|order|track|status|where|menu|restaurants?|hello|hi|hey|help|thanks?|thank you|who|what|how|why|can you|kya|kaun|kab|kahan)\b/i;
 const VAGUE_ORDER = /\b(order|get|want|need|bring|send|mangao|manga|chahiye) (me )?(some |a )?(something|anything|food|khana|kuch)\b/i;
 
+/** What the Add button on a dish sends. */
+const ADD_BUTTON = /^add .+ \((D\d{4})\) from .+$/i;
+const VERB = { replace_cart: 'replace', cancel_order: 'cancel', remove_blocked: 'remove', drop_diet: 'include' } as const;
+
 export function decide(message: string, state: GenieState, cart: CartLineLite[], who: Eligibility, city: string): Decision {
   const text = message.trim();
-  if (state.pending) {
-    // If we have since asked something else ("add a lassi?"), a bare "yes" answers that, not this.
-    if (isExplicitYes(text) && (state.pending.justAsked || /\b(place|order|confirm|book)\b/i.test(text))) return { kind: 'place' };
-    if (isExplicitNo(text)) return { kind: 'decline' };
+  const { asked, pending } = state;
+
+  // ---- answers. A bare yes answers the last question we asked; "yes, place order" says what it means.
+  const yes = isExplicitYes(text);
+  if (yes && (asked?.kind === 'place' || namesPlacing(text))) {
+    if (pending) return { kind: 'place' };
+    if (asked?.kind === 'raise_limit') return { kind: 'agree', to: asked };
+    if (cart.length) return { kind: 'preview' };
   }
-  if (cart.length > 0 && /^(review|preview|check ?out)( my| the)?( order| cart)?[.!]*$/i.test(text)) return { kind: 'preview' };
-  if (state.awaiting === 'raise_limit' && isExplicitYes(text)) return { kind: 'raise_limit' };
-  if (state.awaiting === 'clarification') return { kind: 'agent' };
-  if (wantsCancelOrder(text)) return { kind: 'agent' };
+  if (asked && asked.kind in VERB && isYesTo(text, VERB[asked.kind as keyof typeof VERB])) return { kind: 'agree', to: asked };
+  if (asked?.kind === 'raise_limit' && yes) return { kind: 'agree', to: asked };
+  if (isExplicitNo(text) && (pending || (asked && asked.kind !== 'clarification'))) return { kind: 'decline' };
+
+  // ---- requests that need no model
+  if (cart.length > 0 && /^(review|preview|check ?out|place|confirm)( my| the)?( order| cart)?[.!]*$/i.test(text)) return { kind: 'preview' };
+  const cancel = cancelIntent(text);
+  if (cancel === 'request' || cancel === 'question') return { kind: 'cancel', sure: cancel === 'request', order_id: text.match(/\btw-[0-9a-f]{12}\b/i)?.[0].toUpperCase() };
+  if (cancel === 'refusal') return { kind: 'agent' };
+  const button = text.match(ADD_BUTTON);
+  if (button) return { kind: 'add', dish_id: button[1]!.toUpperCase() };
+  if (onlyStatesAllergy(text)) return { kind: 'note_allergy' };
+  if (asked?.kind === 'clarification') return { kind: 'agent' };
 
   const q = parseQuery(text);
   const namesFood = q.terms.length > 0 || Boolean(q.cuisine);
@@ -72,11 +113,22 @@ export function decide(message: string, state: GenieState, cart: CartLineLite[],
   const limits = limitsIn(text);
   const stated = restrictionsIn(text);
   const hasClue = namesFood || q.minSpice !== undefined || q.maxSpice !== undefined || limits.maxTotal !== undefined || limits.maxEtaMinutes !== undefined ||
-    stated.allergens.length > 0 || stated.vegOnly || (CLUE.test(text) && !VAGUE_ORDER.test(text));
+    stated.allergens.length > 0 || stated.diet !== undefined || (CLUE.test(text) && !VAGUE_ORDER.test(text));
   if (!hasClue && cart.length === 0 && !state.shown.length) {
     return { kind: 'ask', question: 'Happy to. What are you in the mood for?', options: moodOptions(who, city) };
   }
   return { kind: 'agent' };
+}
+
+/**
+ * They said "veg" or "Jain" earlier in this chat and now name meat or egg, or say "not Jain". Their
+ * profile allows it, so this is not a refusal, but dropping something they told us takes their yes.
+ */
+export function wantsLooserDiet(text: string, state: GenieState, profileDiet: Diet): boolean {
+  if (!state.diet || restrictionsIn(text).diet || stricter(profileDiet, state.diet) === profileDiet) return false;
+  if (/\b(not|non|need not be|(doesn'?t|does not|don'?t) (have|need) to be)[ -](jain|veg|vegetarian)\b/i.test(text)) return true;
+  const wanted = dietFor(text);
+  return wanted !== null && stricter(wanted, profileDiet) === wanted && !/\b(no|not|without|bina|never|don'?t)\b|\?/i.test(text);
 }
 
 /** Three cuisines this person can really order right now, most choice first. */

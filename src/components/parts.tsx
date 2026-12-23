@@ -16,7 +16,8 @@ function describeInput(name: string, a: Record<string, any>): string {
   if (name === 'search_restaurants') {
     if (a.query) bits.push(`“${String(a.query).slice(0, 60)}”`);
     if (a.cuisine) bits.push(a.cuisine);
-    if (a.veg) bits.push('veg only');
+    if (a.jain) bits.push('Jain only');
+    else if (a.veg) bits.push('veg only');
     if (a.max_price) bits.push(`up to ₹${a.max_price}`);
     if (a.max_eta_minutes) bits.push(`within ${a.max_eta_minutes} min`);
     if (a.min_spice) bits.push(`spice ${a.min_spice}+`);
@@ -93,7 +94,7 @@ export function Lines({ items, edit }: { items: CartView['items']; edit?: { busy
                 </span>
               ) : i.quantity}
             </td>
-            <td><Mark type={i.veg_type} /> {i.name}{i.allergens.length > 0 && <span className="hint"><br />Contains {i.allergens.map(words).join(', ')}</span>}</td>
+            <td><Mark type={i.veg_type} /> {i.name}{i.allergens.length > 0 && <span className="hint"><br />Contains {i.allergens.map(words).join(', ')}</span>}{i.blocked_reasons?.length > 0 && <span className="stopline">Can’t be ordered: {i.blocked_reasons[0]}</span>}</td>
             <td className="num">{rupees(i.line_total)}</td>
           </tr>
         ))}
@@ -104,10 +105,10 @@ export function Lines({ items, edit }: { items: CartView['items']; edit?: { busy
 
 function PreviewCard({ p, live, placed, busy, askedAgain, onYes, onChange }: { p: ToolOutput; live: boolean; placed: boolean; busy: boolean; askedAgain: boolean; onYes: (id: string) => void; onChange: () => void }) {
   return (
-    <section className={`bill carbon${live || placed ? '' : ' old'}`} aria-label={placed ? 'Order you placed' : live ? 'Order to confirm' : 'Earlier version of this order'}>
+    <section className={`bill carbon${live || placed ? '' : ' old'}`} aria-label={placed ? 'Order you placed' : live ? 'Order to confirm' : 'No longer valid'}>
       <header><h3>{p.restaurant.name}</h3><span>about {p.eta.minutes} min</span></header>
       {placed && <span className="stamp">Placed</span>}
-      {!live && !placed && <span className="stamp void">Replaced</span>}
+      {!live && !placed && <span className="stamp void">Void</span>}
       <Lines items={p.items} />
       <p className="total"><span>Total</span><span>{rupees(p.total)}</span></p>
       <p className="hint">Deliver to {p.deliver_to}</p>

@@ -123,6 +123,7 @@ fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
 @keyframes pulse { to { opacity: 0.2; } }
 
 .blocked { display: flex; gap: 0.6rem; padding: 0.55rem 0.9rem; border-radius: 0.4rem; background: var(--stop-paper); color: var(--stop); font-weight: 600; }
+.stopline { display: block; color: var(--stop); font-weight: 600; }
 .blocked::before { content: '✕'; font-weight: 800; }
 .notice { padding: 0.55rem 0.9rem; border-radius: 0.4rem; background: var(--counter-deep); }
 

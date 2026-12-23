@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { dishes, getRestaurant, restaurants } from '../src/core/catalogue';
 import { createEvalUser, createSession, logIn, sessionUser, signUp, tokenUser, updateProfile } from '../src/server/accounts';
-import { addToCart, cancelOrder, listOrders, menu, placeOrder, previewOrder, searchRestaurants, trackOrder, usualDishes, viewCart } from '../src/server/commerce';
+import { addToCart, cancelOrder, listOrders, menu, placeOrder, previewOrder, searchRestaurants, setCartRules, trackOrder, usualDishes, viewCart } from '../src/server/commerce';
 import type { Db } from '../src/server/db';
 import type { Refusal } from '../src/core/errors';
 import { codeOf, testDb, user } from './helpers';
@@ -13,6 +13,53 @@ afterAll(() => db.close());
 const inCity = (city: string, test: (d: (typeof dishes)[number]) => boolean) =>
   dishes.find((d) => { const r = getRestaurant(d.restaurant_id)!; return r.city === city && r.is_open && test(d); })!;
 const ready = async (u: string, dishId = 'D2114', quantity = 1) => { await addToCart(db, u, { dishId, quantity }); return previewOrder(db, u); };
+
+describe('rules stated after a preview', () => {
+  const stale = async (u: string, id: string) => {
+    expect(await codeOf(placeOrder(db, u, id))).toBe('CART_CHANGED');
+    expect(await listOrders(db, u)).toHaveLength(0);
+  };
+  it('an allergy voids the preview and blocks the dish already in the cart', async () => {
+    const u = await user(db, 'veg');
+    const p = await ready(u, 'D0164'); // Peanut Chikki
+    const cart = await setCartRules(db, u, { avoidAllergens: ['peanuts'] });
+    expect(cart.items[0]!.blocked_reasons[0]).toContain('contains peanut');
+    await stale(u, p.confirmation_id);
+    expect(await codeOf(previewOrder(db, u))).toBe('ALLERGEN_BLOCKED');
+  });
+  it('a stricter diet does the same, and a looser one changes nothing', async () => {
+    const u = await user(db, 'nonveg');
+    const p = await ready(u, 'D0001'); // Masala dosa: veg, not Jain-friendly
+    expect((await setCartRules(db, u, { diet: 'veg' })).items[0]!.blocked_reasons).toEqual([]);
+    expect((await setCartRules(db, u, { diet: 'jain' })).items[0]!.blocked_reasons).toHaveLength(1);
+    expect((await setCartRules(db, u, { diet: 'veg' })).items[0]!.blocked_reasons).toHaveLength(1);
+    await stale(u, p.confirmation_id);
+    expect(await codeOf(previewOrder(db, u))).toBe('DIET_BLOCKED');
+  });
+  it('a refused preview with a tighter limit also voids the earlier one', async () => {
+    const u = await user(db, 'veg');
+    const p = await ready(u, 'D0001'); // ₹343
+    expect(await codeOf(previewOrder(db, u, { maxTotal: 100 }))).toBe('OVER_LIMIT');
+    await stale(u, p.confirmation_id);
+    expect(await codeOf(previewOrder(db, u, { maxEtaMinutes: 5 }))).toBe('TOO_SLOW');
+    expect(await codeOf(placeOrder(db, u, (await previewOrder(db, u)).confirmation_id))).toBe('OK'); // leaving the limits out removes them
+  });
+  it('keeps the restriction even when the dish it came with is refused', async () => {
+    const u = await user(db, 'veg');
+    const p = await ready(u, 'D0164');
+    expect(await codeOf(addToCart(db, u, { dishId: 'D0164', avoidAllergens: ['peanut'] }))).toBe('ALLERGEN_BLOCKED');
+    await stale(u, p.confirmation_id);
+    expect(await codeOf(previewOrder(db, u))).toBe('ALLERGEN_BLOCKED');
+  });
+  it('repeating a rule changes nothing, and rules end with the cart', async () => {
+    const u = await user(db, 'veg');
+    await addToCart(db, u, { dishId: 'D0001', avoidAllergens: ['peanut'] });
+    const { revision } = await viewCart(db, u);
+    expect((await setCartRules(db, u, { avoidAllergens: ['Peanuts'], diet: undefined })).revision).toBe(revision);
+    await addToCart(db, u, { dishId: 'D0001', quantity: 0, mode: 'set' });
+    expect(await codeOf(addToCart(db, u, { dishId: 'D0164' }))).toBe('OK');
+  });
+});
 
 describe('cart guardrails', () => {
   it('adds D0001 for a compatible user', async () => {

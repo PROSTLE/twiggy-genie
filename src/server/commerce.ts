@@ -6,7 +6,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { cityCentre, dishView, getMenu, getRestaurant, normalizeCuisine, restaurantView, search, CUISINES, type SearchInput } from '../core/catalogue';
 import { Refusal } from '../core/errors';
 import { eta, haversineKm } from '../core/eta';
-import { checkDish, narrow } from '../core/guardrails';
+import { checkDish, narrow, stricter } from '../core/guardrails';
 import { canCancel, parseSchedule, statusAt, timeline } from '../core/simulator';
 import type { Diet, Dish, Eligibility, Point } from '../core/types';
 import type { Db, Sql } from './db';
@@ -41,6 +41,8 @@ export async function getProfile(q: Sql, userId: string): Promise<Profile> {
 }
 const originOf = (p: Profile): Point => ({ lat: p.lat, lng: p.lng });
 const deliverTo = (p: Profile) => p.address ?? `${p.city} city centre (approximate: no address saved)`;
+/** The API speaks in yes/no filters, the rules in diets. */
+export const dietOf = (veg?: boolean, jain?: boolean): Diet | undefined => (jain ? 'jain' : veg ? 'veg' : undefined);
 const eligibility = (p: Profile): Eligibility => ({ diet: p.diet, allergens: p.allergens, otherAllergies: p.other_allergies });
 
 // ---------------------------------------------------------------- browsing (read-only)
@@ -55,11 +57,11 @@ export async function searchRestaurants(db: Sql, userId: string, input: BrowseIn
   return search({ ...input, city: p.city, origin: originOf(p), who: eligibility(p) });
 }
 
-export async function menu(db: Sql, userId: string, restaurantId: string, extra: { avoidAllergens?: string[]; vegOnly?: boolean } = {}) {
+export async function menu(db: Sql, userId: string, restaurantId: string, extra: { avoidAllergens?: string[]; diet?: Diet } = {}) {
   const r = getRestaurant(restaurantId);
   if (!r) throw new Refusal('RESTAURANT_NOT_FOUND', `There is no restaurant ${restaurantId}. Use search_restaurants to find valid ids.`);
   const p = await getProfile(db, userId);
-  const who = narrow(eligibility(p), { allergens: extra.avoidAllergens, vegOnly: extra.vegOnly });
+  const who = narrow(eligibility(p), { allergens: extra.avoidAllergens, diet: extra.diet });
   return {
     restaurant: restaurantView(r, originOf(p)),
     dishes: getMenu(r.id).map((d) => {
@@ -72,7 +74,10 @@ export const cuisines = () => CUISINES;
 
 // ---------------------------------------------------------------- cart
 
-interface CartRow { user_id: string; restaurant_id: string | null; rev: number; avoid_allergens: string[]; veg_only: boolean }
+interface CartRow {
+  user_id: string; restaurant_id: string | null; rev: number;
+  avoid_allergens: string[]; diet: Diet | null; max_total: number | null; max_eta_minutes: number | null;
+}
 type Line = Dish & { quantity: number; is_open: boolean; city: string; restaurant_name: string; r_lat: number; r_lng: number };
 
 async function lockCart(q: Sql, userId: string): Promise<CartRow> {
@@ -87,22 +92,24 @@ const cartLines = (q: Sql, userId: string) =>
       WHERE i.user_id = $1 ORDER BY i.added_at, d.id`,
     [userId],
   );
-const withCart = (p: Profile, c: Pick<CartRow, 'avoid_allergens' | 'veg_only'> | undefined): Eligibility =>
-  narrow(eligibility(p), { allergens: c?.avoid_allergens, vegOnly: c?.veg_only });
+const withCart = (p: Profile, c: CartRow | undefined): Eligibility => narrow(eligibility(p), { allergens: c?.avoid_allergens, diet: c?.diet });
 
-function describeCart(p: Profile, cart: Pick<CartRow, 'rev' | 'avoid_allergens' | 'veg_only'> | undefined, lines: Line[]) {
+function describeCart(p: Profile, cart: CartRow | undefined, lines: Line[]) {
+  const who = withCart(p, cart);
   const total = lines.reduce((s, l) => s + l.price * l.quantity, 0);
   const first = lines[0];
   const e = first && eta(Math.max(...lines.map((l) => l.prep_minutes)), haversineKm(originOf(p), { lat: first.r_lat, lng: first.r_lng }));
   const warnings: string[] = [];
   if (first && first.city !== p.city) warnings.push(`${first.restaurant_name} is in ${first.city}, but the delivery address is in ${p.city}. This cart cannot be ordered.`);
-  for (const l of lines) warnings.push(...checkDish(l, withCart(p, cart)).cautions);
+  for (const l of lines) warnings.push(...checkDish(l, who).cautions);
   if (p.budget && total > p.budget) warnings.push(`The total is above the usual budget of ₹${p.budget}.`);
   return {
     restaurant: first ? { restaurant_id: first.restaurant_id, name: first.restaurant_name } : undefined,
     items: lines.map((l) => ({
       dish_id: l.id, name: l.name, quantity: l.quantity, unit_price: l.price, line_total: l.price * l.quantity,
       veg_type: l.veg_type, spice_level: l.spice_level, allergens: l.allergens,
+      // Not empty when a rule arrived after the dish did. Such a cart cannot be previewed or placed.
+      blocked_reasons: checkDish(l, who).blocked.map((b) => b.message),
     })),
     total,
     eta: e ? { minutes: e.minutes, prep_minutes: e.prep_minutes, travel_minutes: e.travel_minutes, distance_km: e.distance_km } : undefined,
@@ -118,6 +125,37 @@ export async function viewCart(db: Sql, userId: string): Promise<CartView> {
   return describeCart(p, cart, await cartLines(db, userId));
 }
 
+/** What the user said about this order, wherever they said it. */
+export interface CartRules {
+  /** Added to what is already there. Nothing here can remove one. */
+  avoidAllergens?: string[];
+  /** The stricter diet wins. null drops it again, which Genie does only after the user agrees. */
+  diet?: Diet | null;
+  /** A number replaces the old limit, null removes it, undefined leaves it alone. */
+  maxTotal?: number | null;
+  maxEtaMinutes?: number | null;
+}
+/**
+ * Rules belong to the whole cart, not to the next dish, and they are saved even if whatever the
+ * caller does next is refused. Any change bumps the revision, so every earlier preview is void.
+ */
+export function setCartRules(db: Db, userId: string, rules: CartRules): Promise<CartView> {
+  return db.tx(async (q) => {
+    const cart = await lockCart(q, userId);
+    const p = await getProfile(q, userId);
+    const avoid = narrow({ diet: 'nonveg', allergens: [], otherAllergies: [] }, { allergens: [...cart.avoid_allergens, ...(rules.avoidAllergens ?? [])] });
+    const diet = rules.diet === null ? 'nonveg' : stricter(cart.diet ?? 'nonveg', rules.diet);
+    const limit = (now: number | null, said: number | null | undefined) => (said === undefined ? now : said === null ? null : Math.max(1, Math.floor(said)));
+    const next = [[...avoid.allergens, ...avoid.otherAllergies], diet === 'nonveg' ? null : diet, limit(cart.max_total, rules.maxTotal), limit(cart.max_eta_minutes, rules.maxEtaMinutes)];
+    const changed = JSON.stringify(next) !== JSON.stringify([cart.avoid_allergens, cart.diet, cart.max_total, cart.max_eta_minutes]);
+    const [row] = changed
+      ? await q.query<CartRow>('UPDATE carts SET rev = rev + 1, avoid_allergens = $2, diet = $3, max_total = $4, max_eta_minutes = $5 WHERE user_id = $1 RETURNING *', [userId, ...next])
+      : [cart];
+    return describeCart(p, row, await cartLines(q, userId));
+  });
+}
+const CLEAR_RULES = `avoid_allergens = '{}', diet = NULL, max_total = NULL, max_eta_minutes = NULL`;
+
 export interface AddInput {
   dishId: string;
   quantity?: number;
@@ -127,7 +165,7 @@ export interface AddInput {
   /** Empty the cart first if it belongs to another restaurant. */
   replaceCart?: boolean;
   avoidAllergens?: string[];
-  vegOnly?: boolean;
+  diet?: Diet;
 }
 export async function addToCart(db: Db, userId: string, input: AddInput): Promise<CartView> {
   const mode = input.mode ?? 'add';
@@ -135,6 +173,7 @@ export async function addToCart(db: Db, userId: string, input: AddInput): Promis
   if (!Number.isInteger(quantity) || quantity < (mode === 'set' ? 0 : 1) || quantity > MAX_QUANTITY) {
     throw new Refusal('INVALID_QUANTITY', `Quantity must be a whole number from 1 to ${MAX_QUANTITY} (0 with mode "set" removes the dish)`);
   }
+  if (input.avoidAllergens?.length || input.diet) await setCartRules(db, userId, { avoidAllergens: input.avoidAllergens, diet: input.diet });
   return db.tx(async (q) => {
     const cart = await lockCart(q, userId);
     const p = await getProfile(q, userId);
@@ -144,13 +183,8 @@ export async function addToCart(db: Db, userId: string, input: AddInput): Promis
     );
     if (!dish) throw new Refusal('DISH_NOT_FOUND', `There is no dish ${input.dishId}. Use get_menu or search_restaurants to find valid ids.`);
 
-    const extra = narrow({ diet: p.diet, allergens: [], otherAllergies: [] }, { allergens: [...cart.avoid_allergens, ...(input.avoidAllergens ?? [])], vegOnly: cart.veg_only || input.vegOnly });
-    const avoid = [...extra.allergens, ...extra.otherAllergies];
-    const vegOnly = Boolean(extra.vegOnly);
-
     if (!(mode === 'set' && quantity === 0)) {
-      const who = withCart(p, { avoid_allergens: avoid, veg_only: vegOnly });
-      assertAllowed(dish, who);
+      assertAllowed(dish, withCart(p, cart));
       if (!dish.is_open) throw new Refusal('RESTAURANT_CLOSED', `${dish.restaurant_name} is closed and cannot take orders right now.`, { restaurant_id: dish.restaurant_id });
       if (cart.restaurant_id && cart.restaurant_id !== dish.restaurant_id) {
         if (!input.replaceCart) {
@@ -180,8 +214,7 @@ export async function addToCart(db: Db, userId: string, input: AddInput): Promis
     const lines = await cartLines(q, userId);
     const empty = lines.length === 0;
     const [updated] = await q.query<CartRow>(
-      `UPDATE carts SET rev = rev + 1, restaurant_id = CASE WHEN $2 THEN NULL ELSE restaurant_id END, avoid_allergens = $3, veg_only = $4 WHERE user_id = $1 RETURNING *`,
-      [userId, empty, empty ? [] : avoid, empty ? false : vegOnly],
+      `UPDATE carts SET rev = rev + 1 ${empty ? `, restaurant_id = NULL, ${CLEAR_RULES}` : ''} WHERE user_id = $1 RETURNING *`, [userId],
     );
     return describeCart(p, updated, lines);
   });
@@ -206,33 +239,37 @@ export const ACK_REASONS = {
 type AckReason = keyof typeof ACK_REASONS;
 
 /** Every rule, against live data. Used by preview and again, unchanged, by place_order. */
-function assertOrderable(p: Profile, cart: CartRow, lines: Line[]) {
+function assertOrderable(p: Profile, cart: CartRow, lines: Line[]): CartView {
   const first = lines[0];
   if (!first) throw new Refusal('CART_EMPTY', 'The cart is empty. Add a dish first.');
   const who = withCart(p, cart);
   for (const l of lines) assertAllowed(l, who);
   if (!first.is_open) throw new Refusal('RESTAURANT_CLOSED', `${first.restaurant_name} is closed and cannot take orders right now.`, { restaurant_id: first.restaurant_id });
   if (first.city !== p.city) throw new Refusal('OUTSIDE_DELIVERY_AREA', `${first.restaurant_name} is in ${first.city} and cannot deliver to ${p.city}.`);
+  const view = describeCart(p, cart, lines);
+  if (cart.max_total !== null && view.total > cart.max_total) {
+    throw new Refusal('OVER_LIMIT', `The cart is ₹${view.total}, above the limit of ₹${cart.max_total}. Change the cart, or ask the user before raising the limit.`, { total: view.total, max_total: cart.max_total });
+  }
+  const exactEta = view.eta!.prep_minutes + view.eta!.travel_minutes;
+  if (cart.max_eta_minutes !== null && exactEta > cart.max_eta_minutes + 0.05) {
+    throw new Refusal('TOO_SLOW', `This would take about ${view.eta!.minutes} minutes, more than the ${cart.max_eta_minutes} asked for. Change the cart, or ask the user before raising the limit.`, { eta_minutes: view.eta!.minutes, max_eta_minutes: cart.max_eta_minutes });
+  }
+  return view;
 }
 
-export function previewOrder(db: Db, userId: string, limits: { maxTotal?: number; maxEtaMinutes?: number } = {}) {
+/** The limits of the latest preview are the limits of the cart: leaving one out removes it. */
+export async function previewOrder(db: Db, userId: string, rules: { maxTotal?: number; maxEtaMinutes?: number; avoidAllergens?: string[]; diet?: Diet } = {}) {
+  await setCartRules(db, userId, { ...rules, maxTotal: rules.maxTotal ?? null, maxEtaMinutes: rules.maxEtaMinutes ?? null });
   return db.tx(async (q) => {
     const cart = await lockCart(q, userId);
     const p = await getProfile(q, userId);
     const lines = await cartLines(q, userId);
-    assertOrderable(p, cart, lines);
-    const view = describeCart(p, cart, lines);
-    if (limits.maxTotal !== undefined && view.total > limits.maxTotal) {
-      throw new Refusal('OVER_LIMIT', `The cart is ₹${view.total}, above the limit of ₹${limits.maxTotal}. Change the cart, or ask the user before raising the limit.`, { total: view.total, max_total: limits.maxTotal });
-    }
-    const exactEta = view.eta!.prep_minutes + view.eta!.travel_minutes;
-    if (limits.maxEtaMinutes !== undefined && exactEta > limits.maxEtaMinutes + 0.05) {
-      throw new Refusal('TOO_SLOW', `This would take about ${view.eta!.minutes} minutes, more than the ${limits.maxEtaMinutes} asked for.`, { eta_minutes: view.eta!.minutes, max_eta_minutes: limits.maxEtaMinutes });
-    }
+    const view = assertOrderable(p, cart, lines);
     const reasons: AckReason[] = [];
     if (view.total > HIGH_VALUE_RUPEES) reasons.push('HIGH_VALUE');
     if (p.budget && view.total > p.budget) reasons.push('OVER_BUDGET');
-    if (lines.some((l) => checkDish(l, withCart(p, cart)).cautions.length)) reasons.push('UNVERIFIED_ALLERGEN');
+    const who = withCart(p, cart);
+    if (lines.some((l) => checkDish(l, who).cautions.length)) reasons.push('UNVERIFIED_ALLERGEN');
 
     const id = secret('cnf');
     const [row] = await q.query<{ expires_at: Date }>(
@@ -240,18 +277,17 @@ export function previewOrder(db: Db, userId: string, limits: { maxTotal?: number
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10, clock_timestamp() + make_interval(secs => $11)) RETURNING expires_at`,
       [sha256(id), userId, cart.rev, p.version, cart.restaurant_id, JSON.stringify(view.items), view.total, deliverTo(p), view.eta!.minutes, reasons, CONFIRMATION_TTL_SECONDS],
     );
-    const who = withCart(p, cart);
     return {
       confirmation_id: id,
       expires_at: new Date(row!.expires_at).toISOString(),
       ...view,
       deliver_to: deliverTo(p),
       checks: [
-        ...(who.diet === 'nonveg' && !who.vegOnly ? [] : [`Fits your diet (${who.vegOnly && who.diet !== 'jain' ? 'veg' : who.diet})`]),
+        ...(who.diet === 'nonveg' ? [] : [`Fits your diet (${who.diet === 'jain' ? 'Jain' : who.diet})`]),
         ...[...who.allergens, ...who.otherAllergies].map((a) => reasons.includes('UNVERIFIED_ALLERGEN') ? `Not tagged as containing ${a.replace('_', ' ')}` : `No ${a.replace('_', ' ')}`),
         `${view.restaurant!.name} is open`,
-        ...(limits.maxTotal !== undefined ? [`Within your ₹${limits.maxTotal} limit`] : []),
-        ...(limits.maxEtaMinutes !== undefined ? [`Arrives within ${limits.maxEtaMinutes} minutes`] : []),
+        ...(cart.max_total !== null ? [`Within your ₹${cart.max_total} limit`] : []),
+        ...(cart.max_eta_minutes !== null ? [`Arrives within ${cart.max_eta_minutes} minutes`] : []),
       ],
       needs_extra_confirmation: reasons.length > 0,
       extra_confirmation_reasons: reasons.map((r) => ACK_REASONS[r](view.total, p.budget)),
@@ -322,7 +358,7 @@ export async function placeOrder(db: Db, userId: string, confirmationId: string,
     );
     for (const l of lines) await q.query('INSERT INTO order_items (order_id, dish_id, name, quantity, unit_price) VALUES ($1,$2,$3,$4,$5)', [orderId, l.id, l.name, l.quantity, l.price]);
     await q.query('DELETE FROM cart_items WHERE user_id = $1', [userId]);
-    await q.query(`UPDATE carts SET rev = rev + 1, restaurant_id = NULL, avoid_allergens = '{}', veg_only = false WHERE user_id = $1`, [userId]);
+    await q.query(`UPDATE carts SET rev = rev + 1, restaurant_id = NULL, ${CLEAR_RULES} WHERE user_id = $1`, [userId]);
     return loadOrder(q, userId, orderId);
   });
   if (result instanceof Refusal) throw result;

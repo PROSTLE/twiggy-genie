@@ -1,22 +1,35 @@
 import { describe, expect, it } from 'vitest';
 import { cityCentre, search } from '../src/core/catalogue';
 import { withoutNames } from '../src/server/genie/rules';
-import { quantityIn, dropsLimit, isExplicitNo, isExplicitYes, limitsIn, restrictionsIn, wantsCancelOrder } from '../src/core/language';
+import { asksToReplaceCart, cancelIntent, dropsLimit, isExplicitNo, isExplicitYes, isYesTo, limitsIn, onlyStatesAllergy, quantityIn, questionIn, restrictionsIn } from '../src/core/language';
 
 describe('restrictions stated in a message', () => {
   it.each([
-    ['order something spicy, no peanuts, I am vegetarian', ['peanut'], true],
-    ['chinese food, I am allergic to soy', ['soy'], false],
-    ['I am allergic to prawns and eggs', ['egg', 'shellfish'], false],
-    ['a vegetarian dinner without dairy under 350', ['dairy'], true],
-    ['jain food, gluten free', ['gluten'], false],
-    ['bina peanut wala kuch spicy', ['peanut'], false],
-    ['mujhe peanut se allergy hai', ['peanut'], false],
-    ['allergic to jackfruit', ['jackfruit'], false],
-    ['no problem, chicken biryani', [], false],
-    ['non-veg please', [], false],
-    ['no nuts please', ['peanut', 'tree_nut'], false],
-  ])('%s', (text, allergens, vegOnly) => expect(restrictionsIn(text)).toEqual({ allergens, vegOnly }));
+    ['order something spicy, no peanuts, I am vegetarian', ['peanut'], 'veg'],
+    ['chinese food, I am allergic to soy', ['soy']],
+    ['I am allergic to prawns and eggs', ['egg', 'shellfish']],
+    ['a vegetarian dinner without dairy under 350', ['dairy'], 'veg'],
+    ['jain food, gluten free', ['gluten'], 'jain'],
+    ['get me a light jain lunch', [], 'jain'],
+    ['vegan lunch please', ['dairy'], 'veg'],
+    ['bina peanut wala kuch spicy', ['peanut']],
+    ['mujhe peanut se allergy hai', ['peanut']],
+    ['मुझे मूंगफली से एलर्जी है', ['peanut']],
+    ['बिना दूध के कुछ', ['dairy']],
+    ['जैन खाना चाहिए', [], 'jain'],
+    ['allergic to jackfruit', ['jackfruit']],
+    ['dal without onion and garlic', ['garlic', 'onion']],
+    ['I am not allergic to peanuts', []],
+    ['no problem, chicken biryani', []],
+    ['non-veg please', []],
+    ['one veg biryani and one chicken biryani', []],
+    ['I am vegetarian, does it have chicken?', [], 'veg'],
+    ['no nuts please', ['peanut', 'tree_nut']],
+  ] as [string, string[], string?][])('%s', (text, allergens, diet) => expect(restrictionsIn(text)).toEqual({ allergens, ...(diet ? { diet } : {}) }));
+  it('tells a statement from a request', () => {
+    expect(['I am allergic to peanuts', 'oh wait, my son has a nut allergy', 'मुझे मूंगफली से एलर्जी है'].map(onlyStatesAllergy)).toEqual([true, true, true]);
+    expect(['chinese food, I am allergic to soy', 'I am allergic to soy, get me a dosa', 'is this ok for a nut allergy?', 'no peanuts'].map(onlyStatesAllergy)).toEqual([false, false, false, false]);
+  });
 
   it('applies a restriction written inside a search query', () => {
     const r = search({ city: 'Bengaluru', origin: cityCentre.Bengaluru!, who: { diet: 'nonveg', allergens: [], otherAllergies: [] }, query: 'street food, no peanuts', limit: 20 });
@@ -40,12 +53,41 @@ describe('limits', () => {
 });
 
 describe('yes and no', () => {
-  it.each(['yes', 'Yes!', 'yes please', 'y', 'haan', 'haan ji', 'haan, order kar do', 'ok place it', 'place the order', 'confirm', 'go ahead', 'Yes, place order', 'kar do', 'sure, go ahead', 'theek hai', 'ok', 'yes, place the order now', '👍'])(
+  it.each(['yes', 'Yes!', 'yes please', 'y', 'haan', 'haan ji', 'haan, order kar do', 'ok place it', 'place the order', 'confirm', 'go ahead', 'Yes, place order', 'kar do', 'sure, go ahead', 'theek hai', 'ok', 'yes, place the order now', '👍', 'हाँ', 'जी हाँ', 'हां, ऑर्डर कर दो', 'ठीक है'])(
     'yes: %s', (t) => expect(isExplicitYes(t)).toBe(true));
-  it.each(['yes but make it two', 'maybe', 'no', 'ok what about dessert', 'yes and add a coke', 'is it spicy?', 'order biryani', 'make it two', 'do kar do', 'order', 'yes if it is under 200', '', 'not yes', 'yesterday', 'change it', 'please', 'great, thanks'])(
+  it.each(['yes but make it two', 'maybe', 'no', 'ok what about dessert', 'yes and add a coke', 'is it spicy?', 'order biryani', 'make it two', 'do kar do', 'order', 'yes if it is under 200', '', 'not yes', 'yesterday', 'change it', 'please', 'great, thanks', 'नहीं', 'हाँ लेकिन दो कर दो'])(
     'not a yes: %s', (t) => expect(isExplicitYes(t)).toBe(false));
-  it.each(['no', 'nope', 'no thanks', 'nahi', 'rehne do', 'cancel', "don't place it"])('no: %s', (t) => expect(isExplicitNo(t)).toBe(true));
-  it('separates cancelling an order from saying no', () => expect(['cancel my order', 'no', 'order cancel kar do'].map(wantsCancelOrder)).toEqual([true, false, true]));
+  it.each(['no', 'nope', 'no thanks', 'nahi', 'rehne do', 'cancel', "don't place it", 'No, keep my original cart', 'No, keep it veg', 'No, keep it', 'नहीं', 'रहने दो'])('no: %s', (t) => expect(isExplicitNo(t)).toBe(true));
+  it.each(['no, get me a dosa instead', 'no peanuts', 'no, keep it and add a lassi', 'no veg today, chicken'])('not just a no: %s', (t) => expect(isExplicitNo(t)).toBe(false));
+  it('a yes can repeat the verb it was asked about, and no other', () => {
+    expect(['yes', 'Yes, replace it', 'ok replace my cart', 'haan'].map((t) => isYesTo(t, 'replace'))).toEqual([true, true, true, true]);
+    expect(['Yes, place order', 'No, keep my cart', 'yes but keep the dosa', "don't replace it", 'yes, cancel it'].map((t) => isYesTo(t, 'replace'))).toEqual([false, false, false, false, false]);
+    expect(isYesTo('Yes, include non-veg', 'include')).toBe(true);
+  });
+});
+
+describe('cancelling', () => {
+  it.each(['cancel my order', 'cancel it', 'Please cancel the order', 'order cancel kar do', 'mera order cancel karo', 'can you cancel it?', 'could you please cancel my order?', 'I want to cancel my order', 'cancel order TW-1A2B3C4D5E6F', 'actually, cancel it please', 'ऑर्डर कैंसल कर दो'])(
+    'a request: %s', (t) => expect(cancelIntent(t)).toBe('request'));
+  it.each(["don't cancel my order", 'do not cancel', 'please dont cancel it', 'cancel mat karo', 'cancel nahi karna', 'I never said cancel', 'ऑर्डर कैंसल मत करो'])(
+    'a refusal: %s', (t) => expect(cancelIntent(t)).toBe('refusal'));
+  it.each(['Can I cancel my order?', 'how do I cancel', 'what if I cancel now?', 'is it too late to cancel?', 'cancel both orders', 'was my order cancelled?', 'cancel the dosa and add an idli', 'cancel my order?', 'if I cancel, do I get a refund'])(
+    'only a question: %s', (t) => expect(cancelIntent(t)).toBe('question'));
+  it('ignores everything else', () => expect(['no', 'masala dosa', 'where is my order'].map(cancelIntent)).toEqual([null, null, null]));
+});
+
+describe('what a reply asked', () => {
+  it.each([
+    ['I picked Masala Dosa.', 'none'], ['', 'none'], ['Shall I place it?', 'place'], ['Great pick. Should I place the order for you?', 'place'], ['Order kar doon?', 'place'], ['Shall I place it? Here you go.', 'none'],
+    ['Would you like to add a lassi?', 'other'], ['Shall I place it? Or would you like a lassi?', 'other'], ['Should I order a lassi too?', 'other'], ['Should I place it with extra chutney?', 'other'], ['Kya aur kuch chahiye?', 'other'],
+  ])('%s -> %s', (text, kind) => expect(questionIn(text)).toBe(kind));
+});
+
+describe('replacing a cart', () => {
+  it('takes a plain request', () => {
+    expect(['replace my cart', 'actually get me a burger instead', 'clear the cart and get idli'].map(asksToReplaceCart)).toEqual([true, true, true]);
+    expect(['No, keep my original cart', "don't replace it", 'can I replace it?', 'ok', 'yes', 'mysore dosa from Chaat Hub 1'].map(asksToReplaceCart)).toEqual([false, false, false, false, false, false]);
+  });
 });
 
 describe('quantities', () => {

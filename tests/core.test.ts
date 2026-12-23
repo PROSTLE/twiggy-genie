@@ -63,10 +63,10 @@ describe('diet and allergen rules', () => {
     expect(normalizeDiet('vegan')).toBeNull();
   });
   it('can only narrow a profile, never widen it', () => {
-    const n = narrow(who('jain', 'peanut'), { allergens: ['soy'], vegOnly: false });
+    const n = narrow(who('jain', 'peanut'), { allergens: ['soy'], diet: 'veg' });
     expect(n.diet).toBe('jain');
     expect(n.allergens).toEqual(['peanut', 'soy']);
-    expect(checkDish(dishes.find((d) => d.veg_type === 'nonveg')!, narrow(who('nonveg'), { vegOnly: true })).ok).toBe(false);
+    expect(checkDish(dishes.find((d) => d.veg_type === 'nonveg')!, narrow(who('nonveg'), { diet: 'veg' })).ok).toBe(false);
   });
 });
 

@@ -1,4 +1,4 @@
-import { searchRestaurants } from '@/server/commerce';
+import { dietOf, searchRestaurants } from '@/server/commerce';
 import { json, userRoute } from '@/server/http';
 
 const number = (v: string | null) => (v !== null && v !== '' && Number.isFinite(Number(v)) ? Number(v) : undefined);
@@ -9,7 +9,7 @@ export const GET = userRoute(async ({ db, userId, req }) => {
   return json(await searchRestaurants(db, userId, {
     query: q.get('query')?.slice(0, 200) ?? undefined,
     cuisine: q.get('cuisine')?.slice(0, 60) ?? undefined,
-    vegOnly: q.get('veg') === 'true',
+    diet: dietOf(q.get('veg') === 'true', q.get('jain') === 'true'),
     avoidAllergens: q.getAll('avoid').slice(0, 20),
     maxPrice: number(q.get('max_price')),
     minRating: number(q.get('min_rating')),

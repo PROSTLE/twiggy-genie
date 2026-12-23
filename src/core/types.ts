@@ -41,6 +41,4 @@ export interface Eligibility {
   allergens: string[];
   /** Words we could not map to a known allergen, e.g. "jackfruit". */
   otherAllergies: string[];
-  /** Chat can narrow a diet ("veg only today"), never widen it. */
-  vegOnly?: boolean;
 }

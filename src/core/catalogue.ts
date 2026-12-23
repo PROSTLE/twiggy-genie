@@ -6,9 +6,9 @@
 import dishesJson from '../../data/dishes.json';
 import restaurantsJson from '../../data/restaurants.json';
 import { eta, haversineKm, type Eta } from './eta';
-import { checkDish, narrow } from './guardrails';
+import { checkDish, narrow, stricter } from './guardrails';
 import { restrictionsIn } from './language';
-import type { Dish, Eligibility, Point, Restaurant } from './types';
+import type { Diet, Dish, Eligibility, Point, Restaurant } from './types';
 
 export const restaurants = restaurantsJson as Restaurant[];
 export const dishes = dishesJson as Dish[];
@@ -90,7 +90,8 @@ export type DishView = ReturnType<typeof dishView>;
 const STOP = new Set(('a am an and any anything are arrive arrives at be bhai chahiye can day deliver delivered delivery dinner do eat food foods for from fast get give good ' +
   'hai have hungry i in indian is it item items karo kuch kuchh ka ke ki lao light like lunch breakfast make me meal meals mein menu min mins minute minutes mujhe my near nearby nice of on one or ' +
   'order please plz quick quickly recommend recommended restaurant restaurants show snack snacks some something suggest than that the their there they to today tonight under ' +
-  'up us want wants we whatever which with within dish dishes place places best top open now khana khaana accha badhiya two three four five people person office home allergic allergy please thanks m s t ve ll mangao manga mangwao bhook bhookh lagi hu hoon chalo yummy tasty delicious surprise really very log logon liye halka sa wala wali koi mangwana hello hey hi').split(' '));
+  'up us want wants we whatever which with within dish dishes place places best top open now khana khaana accha badhiya two three four five people person office home allergic allergy please thanks m s t ve ll mangao manga mangwao bhook bhookh lagi hu hoon chalo yummy tasty delicious surprise really very log logon liye halka sa wala wali koi mangwana hello hey hi ' +
+  'instead need actually yes yeah haan must keep below change swap replace remove too also just bit cheaper else another other said wait usual cart allergies safe not non only mangwa bhejo dedo dikhao batao fine choose you whatever').split(' '));
 const RESPELL: Record<string, string> = {
   biriyani: 'biryani', briyani: 'biryani', biryanis: 'biryani', panner: 'paneer', panir: 'paneer', idly: 'idli', dosai: 'dosa', wada: 'vada', vadas: 'vada',
   prawns: 'prawn', shrimp: 'prawn', shrimps: 'prawn', eggs: 'egg', anda: 'egg', aaloo: 'aloo', daal: 'dal', chole: 'chole', murgh: 'chicken', machli: 'fish', crabs: 'crab',
@@ -100,11 +101,13 @@ const CUISINE_WORDS: [RegExp, string][] = [
   [/\b(indo[ -]?chinese|chinese)\b/g, 'Chinese'], [/\b(desserts?|sweets?|meetha|mithai)\b/g, 'Desserts'], [/\b(sea[ -]?food)\b/g, 'Seafood'], [/\b(healthy|diet food)\b/g, 'Healthy'],
 ];
 const singular = (w: string) => (w.length > 4 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w);
-const tokenize = (s: string) => s.toLowerCase().normalize('NFKC').replace(/[^\p{L}\p{N} ]/gu, ' ').split(/\s+/).filter(Boolean);
+const tokenize = (s: string) => s.toLowerCase().normalize('NFKC').replace(/[^\p{L}\p{M}\p{N} ]/gu, ' ').split(/\s+/).filter(Boolean);
 const nameTokens = (s: string) => new Set(tokenize(s).map((w) => RESPELL[w] ?? singular(w)));
 
 const dishTokens = new Map(dishes.map((d) => [d.id, nameTokens(d.name)]));
 const VOCAB = new Set([...dishTokens.values()].flatMap((s) => [...s]));
+/** A word from some dish name, so the user is naming food. */
+export const isMenuWord = (w: string) => VOCAB.has(w);
 /** Words that only appear in restaurant names: House, Junction, Express... */
 const NAME_ONLY = new Set(restaurants.flatMap((r) => [...nameTokens(r.name)]).filter((w) => !VOCAB.has(w) && !/^\d+$/.test(w)));
 
@@ -135,7 +138,7 @@ export interface ParsedQuery {
   cuisine?: string;
   minSpice?: number;
   maxSpice?: number;
-  vegOnly?: boolean;
+  diet?: Diet;
   /** Restrictions stated inside the query, e.g. "noodles, no peanuts". */
   avoid: string[];
 }
@@ -145,9 +148,9 @@ export function parseQuery(query: string): ParsedQuery {
   const out: ParsedQuery = { terms: [], avoid: stated.allergens };
   if (/\b(not|non|less|no) (too )?(spicy|spice|teekha)\b|\bmild\b/.test(q)) out.maxSpice = 2;
   else if (/\b(spicy|spiciest|teekha|tikha|hot and spicy)\b/.test(q)) out.minSpice = 3;
-  if (stated.vegOnly) out.vegOnly = true;
+  if (stated.diet) out.diet = stated.diet;
   q = q.replace(/\b(not|non|less|no|too|very|extra|medium) (too )?(spicy|spice|teekha)\b|\b(mild|spicy|spiciest|teekha|tikha|hot)\b/g, ' ')
-    .replace(/\bnon[ -]?veg(etarian)?\b|\b(veg|vegetarian|veggie|shakahari|jain|eggetarian)\b/g, ' ')
+    .replace(/\bnon[ -]?veg(etarian)?\b|\b(veg|vegetarian|veggie|shakahari|jain|vegan|eggetarian)\b/g, ' ')
     .replace(/\b(allergic to|allergy to)\s+[\p{L}]+((\s*,|\s+and|\s+or)\s+[\p{L}]+)*|\b[\p{L}]+ allergy\b/gu, ' ')
     .replace(/\b(no|without|bina|free of|minus)\s+[\p{L}]+(\s+(wala|wali|ke))?|\b[\p{L}]+[ -]free\b/gu, ' ')
     .replace(/(under|below|less than|upto|up to|max|within|around|₹|rs\.?|inr)\s*(₹|rs\.?)?\s*\d+/g, ' ')
@@ -166,7 +169,8 @@ export interface SearchInput {
   who: Eligibility;
   query?: string;
   cuisine?: string;
-  vegOnly?: boolean;
+  /** Tightens the saved diet for this search. It can never loosen it. */
+  diet?: Diet;
   avoidAllergens?: string[];
   maxPrice?: number;
   minRating?: number;
@@ -191,7 +195,7 @@ export function search(input: SearchInput) {
   const cuisine = normalizeCuisine(input.cuisine) ?? parsed.cuisine;
   const minSpice = input.minSpice ?? parsed.minSpice;
   const maxSpice = input.maxSpice ?? parsed.maxSpice;
-  const who = narrow(input.who, { allergens: [...(input.avoidAllergens ?? []), ...parsed.avoid], vegOnly: input.vegOnly || parsed.vegOnly });
+  const who = narrow(input.who, { allergens: [...(input.avoidAllergens ?? []), ...parsed.avoid], diet: stricter(input.diet ?? 'nonveg', parsed.diet) });
   const { terms } = parsed;
 
   const local = restaurants.filter((r) => r.city === input.city);
@@ -286,7 +290,7 @@ export function search(input: SearchInput) {
   return {
     city: input.city,
     applied: {
-      ...(terms.length ? { terms } : {}), ...(cuisine ? { cuisine } : {}), diet: who.vegOnly && who.diet !== 'jain' ? ('veg' as const) : who.diet,
+      ...(terms.length ? { terms } : {}), ...(cuisine ? { cuisine } : {}), diet: who.diet,
       avoid_allergens: [...who.allergens, ...who.otherAllergies],
       ...(input.maxPrice !== undefined ? { max_price: input.maxPrice } : {}), ...(input.maxEtaMinutes !== undefined ? { max_eta_minutes: input.maxEtaMinutes } : {}),
       ...(minSpice !== undefined ? { min_spice: minSpice } : {}), ...(maxSpice !== undefined ? { max_spice: maxSpice } : {}),

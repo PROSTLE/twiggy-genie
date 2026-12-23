@@ -29,15 +29,15 @@ export function normalizeDiet(input: unknown): Diet | null {
 }
 
 const SYNONYMS: Record<string, string[]> = {
-  dairy: ['milk', 'lactose', 'lactose intolerant', 'casein', 'whey', 'paneer', 'cheese', 'ghee', 'butter', 'curd', 'dahi', 'yogurt', 'yoghurt', 'cream', 'doodh'],
-  gluten: ['wheat', 'maida', 'atta', 'celiac', 'coeliac', 'barley', 'rye', 'semolina', 'rava', 'sooji', 'suji'],
-  soy: ['soya', 'soybean', 'soyabean', 'tofu', 'soy sauce'],
-  peanut: ['groundnut', 'moongphali', 'mungfali'],
-  tree_nut: ['treenut', 'cashew', 'kaju', 'almond', 'badam', 'walnut', 'akhrot', 'pistachio', 'pista', 'hazelnut', 'pecan'],
-  egg: ['anda'],
-  shellfish: ['crustacean', 'prawn', 'shrimp', 'crab', 'lobster', 'jhinga'],
-  fish: ['machli', 'machhi'],
-  sesame: ['til', 'gingelly'],
+  dairy: ['milk', 'lactose', 'lactose intolerant', 'casein', 'whey', 'paneer', 'cheese', 'ghee', 'butter', 'curd', 'dahi', 'yogurt', 'yoghurt', 'cream', 'doodh', 'दूध', 'पनीर', 'घी', 'दही'],
+  gluten: ['wheat', 'maida', 'atta', 'celiac', 'coeliac', 'barley', 'rye', 'semolina', 'rava', 'sooji', 'suji', 'गेहूं', 'गेहूँ', 'मैदा'],
+  soy: ['soya', 'soybean', 'soyabean', 'tofu', 'soy sauce', 'सोया'],
+  peanut: ['groundnut', 'moongphali', 'mungfali', 'मूंगफली', 'मूँगफली'],
+  tree_nut: ['treenut', 'cashew', 'kaju', 'almond', 'badam', 'walnut', 'akhrot', 'pistachio', 'pista', 'hazelnut', 'pecan', 'काजू', 'बादाम', 'पिस्ता', 'अखरोट'],
+  egg: ['anda', 'अंडा', 'अंडे'],
+  shellfish: ['crustacean', 'prawn', 'shrimp', 'crab', 'lobster', 'jhinga', 'झींगा'],
+  fish: ['machli', 'machhi', 'मछली'],
+  sesame: ['til', 'gingelly', 'तिल'],
   mustard: ['sarson'],
   sulphite: ['sulfite'],
 };
@@ -54,7 +54,7 @@ export function normalizeAllergens(input: unknown): { allergens: string[]; other
   const allergens = new Set<string>();
   const other = new Set<string>();
   for (const raw of list.slice(0, 30)) {
-    const word = String(raw).toLowerCase().replace(/[_-]/g, ' ').replace(/[^\p{L} ]/gu, '')
+    const word = String(raw).toLowerCase().replace(/[_-]/g, ' ').replace(/[^\p{L}\p{M} ]/gu, '')
       .replace(/\b(allergy|allergic|allergies|to|free)\b/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
     if (!word || word === 'none' || word === 'no' || word === 'nil') continue;
     const hit = ALIAS.get(word) ?? ALIAS.get(word.replace(/s$/, '')) ?? ALIAS.get(word.replace(/es$/, ''));
@@ -107,7 +107,7 @@ export const labelOf = (allergen: string) => allergen.replace('_', ' ');
 export function checkDish(dish: Dish, who: Eligibility): Verdict {
   const blocked: Reason[] = [];
   const cautions: string[] = [];
-  const diet: Diet = who.vegOnly && (who.diet === 'nonveg' || who.diet === 'eggetarian') ? 'veg' : who.diet;
+  const { diet } = who;
 
   const hasMeat = dish.veg_type === 'nonveg' || MEAT.test(dish.name);
   const hasEgg = dish.veg_type === 'egg' || EGG.test(dish.name);
@@ -139,14 +139,19 @@ export function checkDish(dish: Dish, who: Eligibility): Verdict {
   return { ok: blocked.length === 0, blocked, cautions };
 }
 
+/** Loosest to strictest. Everything a stricter diet allows, a looser one allows too. */
+const STRICTNESS: Diet[] = ['nonveg', 'eggetarian', 'veg', 'jain'];
+export const stricter = (a: Diet, b: Diet | null | undefined): Diet => (b && STRICTNESS.indexOf(b) > STRICTNESS.indexOf(a) ? b : a);
+/** The diet someone needs to eat what this text names: "chicken biryani" needs nonveg. Null if it names no meat or egg. */
+export const dietFor = (text: string): Diet | null => (MEAT.test(text) || /\bnon[ -]?veg/i.test(text) ? 'nonveg' : EGG.test(text) ? 'eggetarian' : null);
+
 /** Combine the saved profile with restrictions stated later. The result is never looser than the profile. */
-export function narrow(base: Eligibility, extra: { allergens?: unknown; vegOnly?: boolean }): Eligibility {
+export function narrow(base: Eligibility, extra: { allergens?: unknown; diet?: Diet | null }): Eligibility {
   const add = normalizeAllergens(extra.allergens ?? []);
   return {
-    diet: base.diet,
+    diet: stricter(base.diet, extra.diet),
     allergens: [...new Set([...base.allergens, ...add.allergens])].sort(),
     otherAllergies: [...new Set([...base.otherAllergies, ...add.otherAllergies])].sort(),
-    vegOnly: Boolean(base.vegOnly || extra.vegOnly),
   };
 }
 
