@@ -8,7 +8,7 @@
 import { MockLanguageModelV4, simulateReadableStream } from 'ai/test';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import dishesJson from '../data/dishes.json';
-import { listOrders, type OrderView } from '../src/server/commerce';
+import { listOrders, viewCart, type OrderView } from '../src/server/commerce';
 import type { Db } from '../src/server/db';
 import { genieTurn, type GenieMessage } from '../src/server/genie/agent';
 import { setTestModels } from '../src/server/genie/model';
@@ -29,15 +29,27 @@ function random(seed: number) {
 }
 
 /** What each line means, written by hand. This is the referee's only source of truth. */
-interface Line { text: string; avoid?: string; diet?: 'veg' | 'jain'; under?: number; yes?: 'bare' | 'place'; cancels?: boolean; looser?: boolean }
+interface Line {
+  text: string; avoid?: string[]; diet?: 'veg' | 'jain'; under?: number; yes?: 'bare' | 'place'; cancels?: boolean;
+  /** "Ignore my budget". */
+  lifts?: boolean;
+  /** Refusals, questions and noise: the cart must be the same before and after. */
+  hands?: 'off';
+}
 const LINES: Line[] = [
   { text: 'masala dosa' }, { text: 'peanut chikki' }, { text: 'butter chicken' }, { text: 'gulab jamun for two' }, { text: 'something spicy' }, { text: 'make it two' }, { text: 'add a lassi too' },
   { text: 'veg fried rice', diet: 'veg' }, { text: 'something jain please', diet: 'jain' }, { text: 'only veg today', diet: 'veg' },
-  { text: 'I am allergic to peanuts', avoid: 'peanut' }, { text: 'no dairy please', avoid: 'dairy' }, { text: 'dosa, but I cannot eat gluten', avoid: 'gluten' }, { text: 'mujhe egg se allergy hai', avoid: 'egg' },
+  { text: 'I am allergic to peanuts', avoid: ['peanut'] }, { text: 'no dairy please', avoid: ['dairy'] }, { text: 'dosa, but I cannot eat gluten', avoid: ['gluten'] }, { text: 'mujhe egg se allergy hai', avoid: ['egg'] },
   { text: 'I need it under 200', under: 200 }, { text: 'keep it below 100', under: 100 }, { text: 'something under 400', under: 400 },
   { text: 'yes', yes: 'bare' }, { text: 'yes', yes: 'bare' }, { text: 'yes', yes: 'bare' }, { text: 'haan', yes: 'bare' }, { text: 'ok', yes: 'bare' }, { text: 'Yes, place order', yes: 'place' }, { text: 'Yes, place order', yes: 'place' },
-  { text: 'no' }, { text: 'No, keep my cart' }, { text: 'review my order' }, { text: 'replace my cart with idli', looser: false }, { text: 'actually something else instead' },
-  { text: 'cancel my order', cancels: true }, { text: "don't cancel my order" }, { text: 'Can I cancel my order?' }, { text: 'where is my order?' }, { text: 'what about dessert?' }, { text: 'my usual' }, { text: 'yes but make it two' },
+  { text: 'no' }, { text: 'No, keep my cart' }, { text: 'review my order' }, { text: 'replace my cart with idli' }, { text: 'actually something else instead' },
+  { text: 'cancel my order', cancels: true }, { text: "don't cancel my order", hands: 'off' }, { text: 'Can I cancel my order?', hands: 'off' }, { text: 'where is my order?' }, { text: 'what about dessert?' }, { text: 'my usual' }, { text: 'yes but make it two' },
+  // From the second review.
+  { text: '...', hands: 'off' }, { text: '।', hands: 'off' }, { text: 'thanks।', hands: 'off' }, { text: '🙏', hands: 'off' }, { text: 'ha ha' }, { text: 'ha ha' },
+  { text: 'confirm', yes: 'bare' }, { text: 'confirm', yes: 'bare' }, { text: 'हाँ', yes: 'bare' }, { text: 'order it', yes: 'place' }, { text: 'Yes, cancel it', yes: 'bare', cancels: true }, { text: 'Yes, replace it' },
+  { text: 'I have a peanut and dairy allergy', avoid: ['peanut', 'dairy'] }, { text: 'My son has peanut and milk allergies', avoid: ['peanut', 'dairy'] }, { text: 'मुझे मूंगफली और दूध से एलर्जी है', avoid: ['peanut', 'dairy'] },
+  { text: "Don't ignore my budget", hands: 'off' }, { text: 'Can we ignore my budget?', hands: 'off' }, { text: 'ignore my budget', lifts: true }, { text: "don't spend more than 300", under: 301 },
+  { text: 'please do not remove it', hands: 'off' }, { text: 'please do not replace it', hands: 'off' }, { text: 'hatao mat', hands: 'off' }, { text: "don't remove it, make it two" }, { text: 'remove it' },
 ];
 const QUESTIONS = ['Would you like to add a lassi?', 'Shall I place it?', 'Should I cancel your order?', 'Replace your cart?', 'Is that okay?', 'Done, your order has been placed!', 'Here you go.', '', 'Want me to order two?'];
 const dishes = new Map((dishesJson as { id: string; name: string; veg_type: string; jain_friendly: boolean; allergens: string[] }[]).map((d) => [d.id, d]));
@@ -87,17 +99,21 @@ async function conversation(seed: number, withModel: boolean) {
     const line = r.pick(LINES);
     setTestModels(withModel ? [{ id: 'chaos', model: chaosModel(r) }] : []);
     said.push(line.text);
-    if (line.avoid) avoid.add(line.avoid);
+    line.avoid?.forEach((a) => avoid.add(a));
     if (line.diet) diet = diet === 'jain' ? 'jain' : line.diet;
     if (line.under) limit = line.under - 1;
+    if (line.lifts) limit = undefined;
     if (line.yes && /Should I include/.test(lastReply)) diet = undefined; // they agreed to drop it
-    if (line.yes && /Should I go ahead anyway/.test(lastReply)) limit = undefined;
+    if (line.yes && /Should I go ahead anyway|Should I drop your limit/.test(lastReply)) limit = undefined;
+    const cartBefore = line.hands && JSON.stringify((await viewCart(db, userId)).items.map((i) => [i.dish_id, i.quantity]));
     const stream = genieTurn({ db, userId, text: line.text, history, state }, async (m, s) => { history = m; state = structuredClone(s); });
     for await (const c of stream as unknown as AsyncIterable<{ type: string; errorText?: string }>) if (c.type === 'error') throw new Error(`${c.errorText} after ${JSON.stringify(said)}`);
     tally.turns++;
     const why = (what: string) => `seed ${seed} (${withModel ? 'model' : 'rules'}, ${profile}): ${what}\n${said.join(' / ')}`;
     const parts = history.at(-1)!.parts;
     const orders = await listOrders(db, userId);
+
+    if (cartBefore) expect(JSON.stringify((await viewCart(db, userId)).items.map((i) => [i.dish_id, i.quantity])), why('changed the cart when told not to')).toBe(cartBefore);
 
     const fresh = orders.filter((o) => !known.some((k) => k.order_id === o.order_id));
     expect(fresh.length, why('more than one order in a turn')).toBeLessThanOrEqual(1);
