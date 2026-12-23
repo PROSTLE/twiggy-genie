@@ -63,7 +63,7 @@ npx @modelcontextprotocol/inspector --cli <live app>/mcp --transport http \
 
 ## Run it locally
 
-Needs Node 22 or newer.
+Needs Node 22 or 24. Tested on Linux and Windows.
 
 ```bash
 npm install
