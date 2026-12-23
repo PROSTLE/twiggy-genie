@@ -30,16 +30,16 @@ export function normalizeDiet(input: unknown): Diet | null {
 }
 
 const SYNONYMS: Record<string, string[]> = {
-  dairy: ['milk', 'lactose', 'lactose intolerant', 'casein', 'whey', 'paneer', 'cheese', 'ghee', 'butter', 'curd', 'dahi', 'yogurt', 'yoghurt', 'cream', 'ice cream', 'buttermilk', 'chaas', 'malai', 'makhan', 'khoya', 'mawa', 'chhena', 'doodh', 'मक्खन', 'मलाई', 'दूध', 'पनीर', 'घी', 'दही'],
-  gluten: ['wheat', 'maida', 'atta', 'celiac', 'coeliac', 'barley', 'rye', 'semolina', 'rava', 'sooji', 'suji', 'गेहूं', 'गेहूँ', 'मैदा'],
-  soy: ['soya', 'soybean', 'soyabean', 'tofu', 'soy sauce', 'सोया'],
-  peanut: ['groundnut', 'ground nut', 'monkey nut', 'pea nut', 'p nut', 'moongphali', 'moongfali', 'mungfali', 'mungphali', 'mumfali', 'mung fali', 'singdana', 'shengdana', 'verkadalai', 'palli', 'मूंगफली', 'मूँगफली'],
-  tree_nut: ['treenut', 'cashew', 'cashewnut', 'kaju', 'kaaju', 'baadaam', 'pine nut', 'brazil nut', 'macadamia', 'dry fruit', 'dryfruit', 'mewa', 'मेवा', 'almond', 'badam', 'walnut', 'akhrot', 'pistachio', 'pista', 'hazelnut', 'pecan', 'काजू', 'बादाम', 'पिस्ता', 'अखरोट'],
-  egg: ['anda', 'अंडा', 'अंडे'],
-  shellfish: ['shell fish', 'crustacean', 'prawn', 'shrimp', 'crab', 'lobster', 'jhinga', 'झींगा'],
-  fish: ['machli', 'machhi', 'मछली'],
+  dairy: ['milk', 'lactose', 'lactose intolerant', 'casein', 'whey', 'paneer', 'cheese', 'ghee', 'butter', 'curd', 'dahi', 'yogurt', 'yoghurt', 'cream', 'ice cream', 'buttermilk', 'chaas', 'malai', 'makhan', 'khoya', 'mawa', 'chhena', 'chenna', 'doodh', 'dudh', 'dhoodh', 'dudhh', 'doodh wala', 'makhkhan', 'makkhan', 'chhachh', 'chhaas', 'dary', 'डेयरी', 'चीज़', 'चीज', 'मावा', 'छाछ', 'मक्खन', 'मलाई', 'दूध', 'पनीर', 'घी', 'दही'],
+  gluten: ['wheat', 'maida', 'atta', 'celiac', 'coeliac', 'barley', 'rye', 'semolina', 'rava', 'sooji', 'suji', 'gehu', 'gehun', 'gehoon', 'genhu', 'weat', 'ceoliac', 'celiacs', 'ग्लूटेन', 'सूजी', 'आटा', 'गेहूं', 'गेहूँ', 'मैदा'],
+  soy: ['soya', 'soybean', 'soyabean', 'tofu', 'soy sauce', 'soyabin', 'soyabeen', 'सोया', 'सोयाबीन'],
+  peanut: ['groundnut', 'ground nut', 'monkey nut', 'pea nut', 'p nut', 'moongphali', 'moongfali', 'mungfali', 'mungphali', 'mumfali', 'mung fali', 'singdana', 'shengdana', 'sing dana', 'sengdana', 'mumphali', 'mung phali', 'moong fali', 'verkadalai', 'kadalai', 'kadlekai', 'palli', 'pnut', 'pinut', 'pinnut', 'peenut', 'पीनट', 'मूंगफली', 'मूँगफली'],
+  tree_nut: ['treenut', 'cashew', 'cashewnut', 'cashu', 'kaju', 'kaaju', 'kajoo', 'kaajoo', 'baadaam', 'badaam', 'pine nut', 'brazil nut', 'macadamia', 'dry fruit', 'dryfruit', 'mewa', 'मेवा', 'almond', 'badam', 'walnut', 'akhrot', 'pistachio', 'pista', 'hazelnut', 'pecan', 'काजू', 'बादाम', 'पिस्ता', 'अखरोट'],
+  egg: ['anda', 'andaa', 'ande', 'andey', 'andon', 'unda', 'eegg', 'egg white', 'egg yolk', 'अंडा', 'अंडे', 'अण्डा', 'अण्डे', 'एग'],
+  shellfish: ['shell fish', 'crustacean', 'prawn', 'shrimp', 'crab', 'lobster', 'squid', 'jhinga', 'jheenga', 'jhingha', 'kekda', 'kekra', 'झींगा', 'केकड़ा'],
+  fish: ['machli', 'machhli', 'machhi', 'machi', 'maach', 'meen', 'मछली'],
   sesame: ['til', 'gingelly', 'तिल'],
-  mustard: ['sarson'],
+  mustard: ['sarson', 'sarso', 'rai', 'raai', 'सरसों', 'राई'],
   sulphite: ['sulfite'],
 };
 const ALIAS = new Map<string, string[]>();

@@ -69,6 +69,8 @@ export interface TurnTools {
   /** What the message being answered allows to happen to the cart, and the cart it was about. */
   may: Permission;
   before: Line[];
+  /** The cart's revision right now. */
+  revision: () => number;
   /** Change what the user said about this order. Any change voids the preview they were shown. */
   setRules: (rules: CartRules) => Promise<CartView>;
   db: Db;
@@ -130,9 +132,12 @@ export function genieTurn(turn: Turn, onEnd: (messages: GenieMessage[], state: G
 
         const progress: Progress = { cartChanged: false, refusedSwap: [], tracked: false, found: false };
         let cartNow = cart;
+        let lines: Line[] = cart.items, revision = cart.revision; // as the calls of this turn leave them
         const setRules: TurnTools['setRules'] = async (rules) => {
           const before = cartNow.revision;
           cartNow = await setCartRules(db, userId, rules);
+          lines = cartNow.items;
+          revision = cartNow.revision;
           if (cartNow.revision !== before) state.pending = undefined;
           return cartNow;
         };
@@ -145,7 +150,7 @@ export function genieTurn(turn: Turn, onEnd: (messages: GenieMessage[], state: G
           write({ type: 'tool-input-available', toolCallId: callId, toolName: name, input: redact(args), dynamic: true });
           const t0 = performance.now();
           let out: ToolOutput;
-          const verdict = name === 'add_to_cart' && !agreed ? check(args as unknown as CartCall, tools.may, tools.before, tools.text) : { ok: true as const };
+          const verdict = name === 'add_to_cart' && !agreed ? check(args as unknown as CartCall, tools.may, tools.before, tools.text, lines) : { ok: true as const };
           if (!verdict.ok) {
             if (verdict.ask) progress.unasked ??= args as unknown as CartCall;
             out = { ok: false, error: { code: 'NOT_ASKED', message: `${verdict.why} Nothing was changed.${verdict.ask ? ' The app now asks the user about it. End your turn without a question.' : ''}` } };
@@ -158,6 +163,7 @@ export function genieTurn(turn: Turn, onEnd: (messages: GenieMessage[], state: G
               out = { ok: false, error: { code: 'TOOL_UNAVAILABLE', message: 'That tool did not respond. Try once more or tell the user.' } };
             }
             meta.toolCalls++;
+            if (name === 'add_to_cart' && out.ok) { lines = out.items; revision = out.revision; }
           }
           out = { ...out, ms: Math.round(performance.now() - t0) };
           write({ type: 'tool-output-available', toolCallId: callId, output: redact(out), dynamic: true });
@@ -194,7 +200,7 @@ export function genieTurn(turn: Turn, onEnd: (messages: GenieMessage[], state: G
 
         const sameCart = turn.cartSeen === undefined || turn.cartSeen === cart.revision;
         const who = () => narrow({ diet: profile.diet, allergens: profile.allergens, otherAllergies: profile.other_allergies }, { allergens: state.avoid, diet: state.diet });
-        const tools: TurnTools = { run, say, choices, question, setRules, db, userId, state, cart: cartNow, profile, text, who: who(), may: permissionFor(text, cartNow.items, sameCart), before: cartNow.items };
+        const tools: TurnTools = { run, say, choices, question, setRules, db, userId, state, cart: cartNow, profile, text, who: who(), may: permissionFor(text, cartNow.items, sameCart), before: cartNow.items, revision: () => revision };
         const decideOn = (message: string, open: Asked | undefined): Decision => {
           const d = decide(message, { ...state, asked: open }, cartNow.items, who(), profile.city);
           return d.kind === 'agent' && wantsLooserDiet(message, state, profile.diet) ? { kind: 'ask_drop_diet' } : d;
@@ -325,8 +331,8 @@ export function genieTurn(turn: Turn, onEnd: (messages: GenieMessage[], state: G
 
 // ---------------------------------------------------------------- code-side enforcement
 
-/** "No, it is fine", to "should I keep peanut out?". "Stop" and "cancel" do not say that peanuts are fine. */
-const SAYS_FINE = /^\W*(?:no|nope|nah|nahi|nahin)(?:\W+(?:thanks|thank you|please|need|it's fine|it is fine))*\W*$|^\W*(?:no\W+)?(?:(?:it|that|this|they)(?:'s| is|'re| are)? )?(?:is )?(?:fine|allowed|no problem|not a problem)(?: (?:for me|with me|thanks|thank you|please))*\W*$|^\W*no\W+(?:i|we) (?:can|do) (?:eat|have) (?:it|that|them)\W*$/i;
+/** "No, it is fine", to "should I keep peanut out?". "Fine" alone agrees to keep it out. "Stop" and "cancel" do not say that peanuts are fine. */
+const SAYS_FINE = /^\W*(?:no|nope|nah|nahi|nahin)(?:\W+(?:thanks|thank you|please|need|it's fine|it is fine))*\W*$|^\W*no\W+(?:(?:it|that|this|they)(?:'s| is|'re| are)? )?(?:is )?(?:fine|ok|okay|allowed|no problem|not a problem)(?: (?:for me|with me|thanks|thank you|please))*\W*$|^\W*(?:it|they)(?:'s| is|'re| are) (?:fine|ok|okay|allowed) (?:for|with) (?:me|us|him|her|them)\W*$|^\W*no\W+(?:i|we) (?:can|do) (?:eat|have) (?:it|that|them)\W*$/i;
 /** "Safe for my allergies": about the ones on file, not a new one. */
 const ALREADY_KNOWN = /\b(?:safe|ok|okay|fine|good|suitable|right) (?:for|with) my allerg|\b(?:with|given|considering) my allerg|\bmy allergies in mind/i;
 const tidy = (words: string[]) => { const n = normalizeAllergens(words); return [...n.allergens, ...n.otherAllergies]; };
@@ -398,7 +404,7 @@ export function ask(t: TurnTools, asked: Asked) {
 function record(t: TurnTools, asked: Asked) {
   const { pending } = t.state;
   const id = (asked.kind === 'place' && !pending?.stale && pending?.askId) || `${asked.kind}:${crypto.randomUUID()}`; // the kind tells a later turn what an old screen was asking
-  t.state.asked = { ...asked, id };
+  t.state.asked = { ...asked, id, cart: t.revision() };
   t.question(id, asked.kind);
 }
 /** After a side question is settled, the order card may still be waiting for its own answer. */
@@ -481,6 +487,10 @@ export const plain = (message = 'Something went wrong.') => message.startsWith('
 // ---------------------------------------------------------------- acting on the answer, without the model
 
 async function agreed(t: TurnTools, p: Progress, to: Asked, useAgent: (request: string) => Promise<void>) {
+  if ((to.kind === 'edit_cart' || to.kind === 'replace_cart') && to.cart !== undefined && to.cart !== t.revision()) {
+    t.say('Your cart has changed since I asked that, so I have not changed anything.');
+    return (await viewCart(t.db, t.userId)).items.length ? previewAndAsk(t) : undefined;
+  }
   switch (to.kind) {
     case 'raise_limit':
       t.state.limits[to.limit] = to.to;

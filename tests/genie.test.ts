@@ -224,7 +224,7 @@ describe('with a model in the loop', () => {
     setTestModels([]);
     await c.send('peanut chikki');
     setTestModels([scripted('m', [{ call: ['search_restaurants', { query: 'dosa', avoid_allergens: ['peanut'] }] }, { text: 'Theek hai.' }])]);
-    await c.send('kadalai ottukollathu'); // Tamil, which our patterns do not cover
+    await c.send('எனக்கு வேர்க்கடலை ஒத்துக்காது'); // Tamil, which our patterns do not cover
     setTestModels([]);
     const r = await c.send('Yes, place order');
     expect(await listOrders(db, u)).toHaveLength(0);

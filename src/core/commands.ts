@@ -10,8 +10,8 @@
  * rest of the message must not cast doubt on it either ("he said, remove the dosa"). When a message
  * mentions a change but is not such a command, Genie asks before it does anything.
  */
-import { assent, clausesOf, isAnswer, isInfoQuestion, isYesToSomething, read } from './consent';
-import { doubtfulIn, HARM, numbersIn, onlyStatesLimit, onlyStatesRule, quantityIn } from './language';
+import { assent, clausesOf, isAnswer, isInfoQuestion, isNeutral, isYesToSomething, read } from './consent';
+import { doubtfulIn, HARM, isPlainOrder, numbersIn, onlyStatesAllergy, onlyStatesLimit, onlyStatesRule, quantityIn } from './language';
 import { isMenuWord, nameTokens, RESPELL, singular } from './menu-words';
 
 export interface Line { dish_id: string; name: string; quantity: number }
@@ -41,32 +41,41 @@ const LEAD = new RegExp(`^(?:(?:please|pls|plz|ok|okay|yes|yeah|haan|nope|hey|hi
 const ASK = /^(?:(?:can|could|will|would) you (?:(?:please|just|also|kindly) )*|(?:i|we) (?:want|need|wanna|would like)(?: you)? to |i'd like (?:you )?to |go ahead and )(?:please )?/;
 /** Words that turn a sentence into a condition, a report, a wish or a refusal. A command has none of them. */
 const NOT_A_COMMAND = /(?<![\p{L}\p{N}])(?:if|whether|unless|would|should|might|may|could|wonder\w*|suppose|imagine|when|once|after|before|until|did|was|were|had|has|is|are|will|am|does|not|don't|dont|never|nobody|\p{L}+n't|why|how|who|which|think|prefer|rather|wish|hope|nahi|nahin|mat|नहीं|मत)(?![\p{L}\p{N}])/u;
-/** The same doubts, in the sentence next to a command: "when it is late, remove it", "remove it. Wait, no". */
-const DOUBT = /(?<![\p{L}\p{N}])(?:if|whether|unless|when|once|after|before|until|in case|agar|jab|said|says|say|told|tells|asked|asks|thinks?|thought|wants|wanted|suppose|imagine|might|would|should|maybe|perhaps|wait|no|nope|not|never|keep|leave|kidding|joking|mistake|\p{L}+n't|dont|nahi|mat)(?![\p{L}\p{N}])/u;
-/** "…, I don't want it any more" is a reason, not a doubt. */
-const REASON = /^\W*(?:because )?(?:i|we) (?:don't|dont|do not|no longer) (?:want|need|like) (?:it|this|that|them)\b/;
+/** "I'm full", "too expensive", "I don't want it any more", "sorry, my bad": why they want it, and nothing that takes it back. */
+const REASONS = set("i i'm im we we're he she it it's its that that's is am are was too very so really much many food full hungry not don't dont do no longer want need like this them any more anymore enough already expensive costly mehnga mehenga mehnga spicy heavy oily unhealthy my bad sorry changed mind by a the hai bahut zyada bhook nahi pet bhar gaya for me us again ordered wrong mistake because coz cause since as oops") ;
+const GIVES_REASON = /\b(?:full|hungry|much|many|enough|already|expensive|costly|mehn?e?n?ga|spicy|heavy|oily|unhealthy|mind|bad|sorry|mistake|wrong|bhook|bhar|(?:don't|dont|do not|no longer) (?:want|need|like) (?:it|this|that|them))\b/;
+const isReason = (c: string) => GIVES_REASON.test(c) && wordsOf(c).every((w) => REASONS.has(w));
+/** Before a command, these mean nothing: "wait, remove the dosa". After one they take it back. */
+const OPENER = /^\W*(?:(?:wait|sorry|oh|oops|hey|hi|hello|genie|actually|hmm+|so|and|also|ok|okay|yes|yeah|no|nope|please|bhai|yaar)\W*)+$/;
 /** Words that can surround the name of a dish without changing what is meant. */
-const FILLER = set('the a an my that this those these it them all both of cart order basket everything please now too also thanks thank you dish dishes item items then again completely entirely one bhai yaar ko se isko usko ise use wala wali इसे इसको यह वो उसे को');
+const FILLER = set('the a an my that this those these it them all both of cart order basket everything please now too also thanks thank you dish dishes item items then again completely entirely one bhai yaar ko isko usko ise use wala wali इसे इसको यह वो उसे को');
 const EVERYTHING = /\b(?:everything|all|both|cart|basket|order)\b/;
 /** Part of a dish, not the dish: "remove the butter" is not about removing the butter chicken. */
 const PART = set('masala sambar butter lemon jeera egg fruit pav');
-const EDIT_WORD = /(?<![\p{L}\p{N}])(?:remov\w*|delet\w*|drop\w*|take (?:\w+ ){0,3}(?:out|off|away)|get rid of|scrap|minus|hata\w*|nikal\w*|swap\w*|replac\w*|chang\w*|switch\w*|exchang\w*|badal\w*|clear|empty|instead|make (?:it|the|my|that|them)|cancel|double|reduce|decrease|increase|less|fewer|more|only|just|don't want|हटा\S*|बदल\S*|निकाल\S*)(?![\p{L}\p{N}])/u;
+const EDIT_WORD = /(?<![\p{L}\p{N}])(?:remov\w*|delet\w*|drop\w*|take (?:\w+ ){0,3}(?:out|off|away)|get rid of|scrap|minus|hata\w*|nikal\w*|rehne do|swap\w*|replac\w*|chang\w*|switch\w*|exchang\w*|badal\w*|clear|empty|instead|make (?:it|the|my|that|them)|cancel|double|reduce|decrease|increase|less|fewer|more|only|just|don't want|हटा\S*|बदल\S*|निकाल\S*)(?![\p{L}\p{N}])/u;
 /** A clause with one of these is about food that is already in the cart, so it can never add a second portion by mistake. */
-const TAKES_AWAY = /(?<![\p{L}\p{N}])(?:remov\w*|delet\w*|drop\w*|take (?:\w+ ){0,3}(?:out|off|away)|get rid of|scrap|minus|hata\w*|nikal\w*|no more(?! than)|cancel\w*|(?:clear|empty) (?:it|out|the|my|all|everything)|हटा\S*|निकाल\S*)(?![\p{L}\p{N}])/u;
+const TAKES_AWAY = /(?<![\p{L}\p{N}])(?:remov\w*|delet\w*|drop\w*|take (?:\w+ ){0,3}(?:out|off|away)|get rid of|scrap|minus|hata\w*|nikal\w*|no more(?! than)|rehne do|cancel\w*|(?:clear|empty) (?:it|out|the|my|all|everything)|हटा\S*|निकाल\S*)(?![\p{L}\p{N}])/u;
 const ABOUT_CART = /(?<![\p{L}\p{N}])(?:swap\w*|replac\w*|chang\w*|switch\w*|exchang\w*|badal\w*|make (?:it|that|them|the|my)|double|reduce|decrease|less|fewer|बदल\S*)(?![\p{L}\p{N}])/u;
 const FOOD = /\b(?:something|anything|food|meal|dish|dessert|sweet|chinese|indian|seafood|snack|lunch|dinner|breakfast)\b|\b(?:get|give|bring) (?:me|us) (?:a|an|some|the)? ?\w+/;
 
 /** A wish for food says so somehow. "Speak Hindi instead" and "my stomach feels empty" do not, so they add nothing. */
-const WISH = /\b(?:want|wants|get|give|bring|order|add|need|like|love|craving|have|try|pick|choose|suggest|recommend|surprise|please|send|make|feed|hungry|starving|usual|same|one|ones|whatever|any|fine|ok|okay|sure|chalega|something|anything|food|meal|dish|dessert|desserts|sweet|chinese|indian|seafood|healthy|street|snacks?|lunch|dinner|breakfast|brunch|spicy|mild|light|cheap\w*|fast\w*|best|popular|kuch|khana|nashta|bhook|bhookh|chahiye|mangao|manga|mangwa\w*|lao|bhejo|dedo|ek|aur|bhi)\b|[^\x00-\x7f’‘₹]/;
+const WISH = /\b(?:want|wants|get|give|bring|order|add|need|like|love|craving|have|try|pick|choose|suggest|recommend|surprise|please|send|make|feed|hungry|starving|usual|same|one|ones|whatever|any|sure|chalega|something|anything|food|meal|dish|dessert|desserts|sweet|chinese|indian|seafood|healthy|street|snacks?|lunch|dinner|breakfast|brunch|spicy|mild|light|cheap\w*|fast\w*|best|popular|kuch|khana|nashta|bhook|bhookh|chahiye|mangao|manga|mangwa\w*|lao|bhejo|dedo|ek|aur|bhi)\b|[^\x00-\x7f’‘₹]/;
 const PAST = /\b(?:last (?:time|week|month|order)|yesterday|ago|ordered|was|were|had)\b/;
 /** "The dosa is cold" says something about food and asks for none. */
-const STATEMENT = /(?<!\b(?:what|which|there|it) )\b(?:is|are|isn't|aren't|looks?|tastes?|seems?|came|arrived|costs?)\b(?! there\b)/, REQUEST = /\b(?:want|get|give|bring|order|add|need|like|love|craving|have|pick|choose|please|send|find|show|suggest|recommend|hungry|starving|chahiye)\b/;
+const STATEMENT = /(?<!\b(?:what|which|there|it) )\b(?:is|are|isn't|aren't|looks?|tastes?|seems?|came|arrived|costs?|stays?)\b(?! there\b)/, REQUEST = /\b(?:want|get|give|bring|order|add|need|like|love|craving|have|pick|choose|please|send|find|show|suggest|recommend|hungry|starving|chahiye)\b/;
+/** "Dosa nahi chahiye", "no dosa". */
+const DECLINES = /^\W*no (?!problem|worries|issue)|(?<![\p{L}\p{M}])(?:nahi|mat|नहीं|मत)(?![\p{L}\p{M}])/u;
+/** "I'm full" is two words and no dish. */
+const NOT_A_DISH = set("i i'm im you he she we they it it's this that me my is are am was be not no yes ok full done thanks sorry wait stop go come here there now later why how who what when where please hello hi hey good bad nice great cool lol haha hmm undo psych jk ruko hold on");
 /** `clause` is what is left of it once the foods they avoid are taken out. */
-const wishesForFood = (clause: string) => {
+function wishesForFood(clause: string, cart: Line[]): boolean {
   const words = wordsOf(clause);
-  if (!words.length || PAST.test(clause) || ((STATEMENT.test(clause) || /^\W*no (?!problem|worries|issue)/.test(clause)) && !REQUEST.test(clause)) || words.some((w) => HARM.test(w))) return false; // "peanuts make me sick"
-  return WISH.test(clause) || words.some((w) => isMenuWord(w)) || words.length <= 2; // "pad thai"
-};
+  if (!words.length || PAST.test(clause) || DECLINES.test(clause) || words.some((w) => HARM.test(w)) || (STATEMENT.test(clause) && !REQUEST.test(clause))) return false; // "peanuts make me sick"
+  const named = words.filter((w) => isMenuWord(w));
+  // A dish that is in the cart already is a wish for more of it only in plain words. "The dosa stays" and "dosa rehne do" are not.
+  if (named.length && named.every((w) => cart.some((l) => nameOf(l).has(token(w))))) return isPlainOrder(clause.replace(/ from .*$/, '')) && !/^\W*(?:only|just)\b/.test(clause);
+  return named.length > 0 || WISH.test(clause) || (words.length <= 2 && !words.some((w) => NOT_A_DISH.has(w))); // "pad thai"
+}
 
 const token = (w: string) => RESPELL[w] ?? singular(w);
 /** "Masala Dosa (Large)" is called masala dosa. Nobody means it by "a large one". */
@@ -114,11 +123,12 @@ function meant(phrase: string, cart: Cart, mustName = false): Meant[] | null {
 // ---------------------------------------------------------------- reading one command
 
 const REMOVE = [
-  /^(?:remove|delete|drop|take (?:out|off|away)|get rid of|scrap|hatao|nikalo)(?<what>(?: .+)?)$/, /^take(?<what> .+) (?:out|off|away|back)$/, /^(?<what>.+ )?(?:hata|nikal) (?:do|de|dijiye|dena)$/, /^(?<what>.+ )(?:hatao|nikalo)$/,
+  /^(?:remove|delete|drop|take (?:out|off|away)|get rid of|scrap|hatao|nikalo)(?<what>(?: .+)?)$/, /^take(?<what> .+) (?:out|off|away)$/, /^(?<what>.+ )?(?:hata|nikal) (?:do|de|dijiye|dena)$/, /^(?<what>.+ )(?:hatao|nikalo)$/,
   /^(?<what>.+ )?(?:हटा दो|हटाओ|हटा दीजिए|निकाल दो)$/u,
+  /^(?:get|take)(?<what> .+) out of (?:my|the) (?:cart|order|basket)$/, /^(?:lose|ditch)(?<what> .+)$/,
 ];
 /** These must name the dish. "Cancel it" is about the order, and "I don't want it" about the card. */
-const REMOVE_NAMED = [/^(?:i|we) (?:don't|dont|do not|no longer) (?:want|need)(?<what> .+?)(?: any ?more| now)*$/, /^cancel(?<what> .+)$/];
+const REMOVE_NAMED = [/^take(?<what> .+) back$/, /^(?:i|we) (?:don't|dont|do not|no longer) (?:want|need)(?<what> .+?)(?: any ?more| now)*$/, /^cancel(?<what> .+)$/, /^(?<what>.+) (?:nahi|नहीं) (?:chahiye|chaiye|चाहिए)(?: ab)?$/u, /^(?<what>.+) cancel (?:kar do|karo|kr do|kardo)$/];
 const CLEAR = /^(?:clear|empty)(?: out)?(?: (?:the|my))? (?:cart|basket|order|everything)$|^(?:start (?:over|fresh|again)|(?:a )?new cart)$/;
 const EXCHANGE = /^(?:swap|replace|change|switch|exchange)(?<what>(?: .+?)?)(?: (?:for|with|to|by|into) (?<other>.+))?$/;
 const EXCHANGE_HINDI = /^(?<what>.+ )?(?:badal|change|replace) (?:do|de|dijiye|kar do|karo)$/;
@@ -126,15 +136,15 @@ const EXCHANGE_HINDI = /^(?<what>.+ )?(?:badal|change|replace) (?:do|de|dijiye|k
 const SPICE = set('make it that this them the my a an bit little much less more not non too very so i we said want wanted need please milder mild spicier spicy spice hot hotter teekha tikha teekhi oily kam zyada karo kar do one dish');
 const SPICY = /\b(?:spicy|spicier|spice|mild|milder|hot|hotter|teekha|tikha|teekhi|oily)\b/;
 /** The only words a sentence about quantity may have, besides the name of a dish in the cart and a number. */
-const QUANTITY = set('make set double increase reduce decrease change it that this them those these the my a to by for of more another extra only just less fewer minus half plate plates portion portions piece pieces x times quantity want need i we get give me us please add too also total in cart one aur ek kar do karo bhi de then ok okay bhai yaar dozen');
-const COUNTS = /\b(?:make|set|double|increase|reduce|decrease|change|more|another|extra|only|just|less|fewer|minus|half|of (?:it|them|these|those)|kar|aur)\b/;
+const QUANTITY = set('make set double increase reduce decrease change it that this them those these the my a to by for of more another extra only just less fewer minus half plate plates portion portions piece pieces x times quantity want need i we get give me us please add too also total in cart one aur ek kar do karo kam bhi de then ok okay bhai yaar dozen');
+const COUNTS = /\b(?:make|set|double|increase|reduce|decrease|change|more|another|extra|only|just|less|fewer|minus|half|of (?:it|them|these|those)|kar|kam|aur)\b/;
 
 function newQuantity(said: string, now: number): number | null {
   const n = quantityIn(said);
   const next = /\b(?:more|another|extra|aur|add)\b/.test(said) || (/\bincrease\b/.test(said) && !/\bto\b/.test(said)) ? now + (n ?? 1)
     : /\bdouble\b/.test(said) ? now * 2
       : /\bhalf\b(?! a dozen)/.test(said) ? now / 2
-        : /\b(?:less|fewer|minus)\b/.test(said) || (/\b(?:reduce|decrease)\b/.test(said) && !/\bto\b/.test(said)) ? now - (n ?? 1)
+        : /\b(?:less|fewer|minus|kam)\b/.test(said) || (/\b(?:reduce|decrease)\b/.test(said) && !/\bto\b/.test(said)) ? now - (n ?? 1)
           : n;
   return next !== undefined && Number.isInteger(next) && next >= 1 ? next : null;
 }
@@ -164,10 +174,16 @@ function readCommand(raw: string, cart: Cart, p: Permission): boolean {
     found?.forEach(({ line }) => p.swap.add(line.dish_id));
     return found !== null;
   }
-  const counted = said.replace(/ not (?:a )?\w+$/, ''); // "make it 3 not 2"
+  // "make it 3 not 2", "3 dosas instead of 2"
+  const counted = said.replace(/ not (?:a )?\w+$/, '').replace(new RegExp(`^(.*\\b${NUMBER}\\b.*) instead of ${NUMBER}$`), 'make $1');
   if (NOT_A_COMMAND.test(counted)) return false;
 
-  if (CLEAR.test(said)) { cart.lines.forEach((l) => p.remove.add(l.dish_id)); p.empty = true; return true; }
+  if (CLEAR.test(said)) {
+    if (!cart.current && cart.lines.length) return false; // this screen shows another cart
+    cart.lines.forEach((l) => p.remove.add(l.dish_id));
+    p.empty = true;
+    return true;
+  }
   if (COUNTS.test(counted) && wordsOf(counted).every((w) => QUANTITY.has(w) || inCart(w) || numbersIn(w).size > 0)) {
     const found = meant(wordsOf(counted).filter(inCart).join(' ') || 'it', cart);
     const next = found?.length === 1 ? newQuantity(counted, found[0]!.line.quantity) : null;
@@ -189,7 +205,9 @@ function readCommand(raw: string, cart: Cart, p: Permission): boolean {
     return false; // the other half of the sentence asks for food
   }
   if (/\binstead\b/.test(said) && !/^(?:keep|leave)\b/.test(said) && (FOOD.test(said) || wordsOf(said).some(isMenuWord))) {
-    const of = said.match(/instead of (.+)$/)?.[1], found = meant(of ?? 'it', cart);
+    const of = said.match(/instead of (.+)$/)?.[1];
+    if (of && new RegExp(`^${NUMBER}$`).test(of)) return false; // "for 3 people instead of 2"
+    const found = meant(of ?? 'it', cart);
     if (found?.length === 1) p.swap.add(found[0]!.line.dish_id);
     if (!of || found?.length === cart.lines.length) p.empty = true;
   }
@@ -212,14 +230,17 @@ export function permissionFor(message: string, lines: Line[], current = true): P
     if ((TAKES_AWAY.test(clause) || ((lines.length || !current) && ABOUT_CART.test(clause))) && !exchanged) continue;
     if (lines.length > 1 && /^\W*(?:only|just)\b/.test(clause) && meant(wordsOf(clause).filter((w) => !/^(?:only|just)$/.test(w)).join(' '), cart, true)) continue; // "only the idli" takes the others away
     // Not a command about what is already there, so it may be a wish for food. A clause that only states a rule is not.
-    if (wishesForFood(doubtfulIn(clause).rest) && !onlyStatesLimit(clause) && !/^\W*(?:keep|leave)\b/.test(clause)) p.add = true;
+    if (wishesForFood(doubtfulIn(clause).rest, lines) && !onlyStatesLimit(clause) && !/^\W*(?:keep|leave)\b/.test(clause)) p.add = true;
   }
   if (onlyStatesRule(message)) p.add = false; // "peanut allergy. also a dairy one"
 
-  // One doubtful sentence is enough to ask first: "when it is late, remove it", "remove it. Wait, no".
-  const parts = clausesOf(message).flatMap((c) => c.split(VERB_NEXT)).filter((c) => /[\p{L}\p{N}?]/u.test(c));
+  // A command counts only if this file understands everything around it: "when it is late, remove it",
+  // "remove it, jk" and "tomorrow, remove it" are questions, although nobody wrote a rule about tomorrow.
+  const parts = clausesOf(message).flatMap((c) => c.split(VERB_NEXT)).flatMap((c) => c.split(/ (?=(?:because|coz|since) )/)).filter((c) => /[\p{L}\p{N}?]/u.test(c));
   const isCommand = (c: string) => { const q: Permission = { add: false, remove: new Set(), swap: new Set(), quantity: new Map(), empty: false, unclear: false }; readCommand(c, cart, q); return q.empty || q.remove.size + q.swap.size + q.quantity.size > 0; };
-  const doubt = refused.has('edit') || parts.some((c, i) => !isCommand(c) && !REASON.test(c) && !(i === 0 && isAnswer(c)) && (c.includes('?') || isInfoQuestion(c) || DOUBT.test(c)));
+  const understood = (c: string, i: number) => isCommand(c) || (i === 0 && OPENER.test(c)) || assent(c) !== null || isNeutral(c) || isReason(c) ||
+    onlyStatesRule(c) || onlyStatesAllergy(c) || onlyStatesLimit(c) || (isPlainOrder(c) && (FOOD.test(c) || wordsOf(c).some(isMenuWord)) && wishesForFood(c, lines) && !c.includes('?') && !isInfoQuestion(c));
+  const doubt = refused.has('edit') || parts.some((c, i) => !understood(c, i));
   if (doubt) {
     if (lines.length && parts.some((c) => TAKES_AWAY.test(c))) p.add = false;
     p.remove.clear(); p.swap.clear(); p.empty = false;
@@ -238,8 +259,11 @@ export const asksToReplaceCart = (message: string) => permissionFor(message, [])
 const MAX_GUESS = 4;
 export interface CartCall { dish_id: string; quantity?: number; mode?: string; replace_dish_id?: string }
 export type Verdict = { ok: true } | { ok: false; /** Worth asking the user about. */ ask: boolean; why: string };
-/** Compares one add_to_cart call with the permission. `cart` is the cart as it was when the message arrived. */
-export function check(call: CartCall, p: Permission, cart: Line[], message: string): Verdict {
+/**
+ * Compares one add_to_cart call with the permission. `cart` is the cart as it was when the message arrived, and
+ * `now` as the earlier calls of this turn left it: "one more" is one more in total, not one more per call.
+ */
+export function check(call: CartCall, p: Permission, cart: Line[], message: string, now: Line[] = cart): Verdict {
   const line = cart.find((l) => l.dish_id === call.dish_id);
   const outgoing = call.replace_dish_id && call.replace_dish_id !== call.dish_id ? cart.find((l) => l.dish_id === call.replace_dish_id) : undefined;
   const quantity = Number(call.quantity ?? 1);
@@ -247,22 +271,24 @@ export function check(call: CartCall, p: Permission, cart: Line[], message: stri
 
   if (outgoing) {
     if (!p.swap.has(outgoing.dish_id)) return no(`The user did not ask to replace ${outgoing.name}.`);
+    if (quantity < 1) return no('A swap needs the dish that comes in.', false);
     if (!line && quantity === outgoing.quantity) return { ok: true };
   }
   if (call.mode === 'set' && quantity === 0) {
     if (!line) return { ok: true }; // nothing to take away
     return p.remove.has(line.dish_id) ? { ok: true } : no(`The user did not ask to remove ${line.name}.`);
   }
+  const numbers = numbersIn(message);
+  const next = call.mode === 'set' ? quantity : (now.find((l) => l.dish_id === call.dish_id)?.quantity ?? 0) + quantity;
   if (line) {
-    const next = call.mode === 'set' ? quantity : line.quantity + quantity;
     if (next === line.quantity || p.quantity.get(line.dish_id) === next) return { ok: true };
     // "Masala dosa" again: one more of what was named. Never fewer.
     const named = Boolean(outgoing) || [...nameTokens(message)].some((w) => nameTokens(line.name).has(w));
-    if (p.add && named && next > line.quantity && (quantity === 1 || numbersIn(message).has(quantity))) return { ok: true };
+    const more = next - line.quantity;
+    if (p.add && named && more > 0 && (more === 1 || numbers.has(more))) return { ok: true };
     return no(`The user did not ask for ${next} x ${line.name}.`);
   }
   if (!p.add && !outgoing) return no('The user did not ask for food in this message.', false);
-  const numbers = numbersIn(message);
-  if (quantity > 1 && (numbers.size ? !numbers.has(quantity) : quantity > MAX_GUESS)) return no(`The user did not ask for ${quantity}. Use quantity 1, or the number they said.`, false);
+  if (next > 1 && (numbers.size ? !numbers.has(next) : next > MAX_GUESS)) return no(`The user did not ask for ${next}. Use quantity 1, or the number they said.`, false);
   return { ok: true };
 }

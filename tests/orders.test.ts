@@ -62,12 +62,25 @@ describe('rules stated after a preview', () => {
     expect(await codeOf(addToCart(db, u, { dishId: second!.id, quantity: 1, replaceDishId: first!.id }))).toBe('INVALID_QUANTITY');
     expect(await viewCart(db, u)).toEqual(before);
   });
-  it('repeating a rule changes nothing, and rules end with the cart', async () => {
+  it('repeating a rule changes nothing', async () => {
     const u = await user(db, 'veg');
     await addToCart(db, u, { dishId: 'D0001', avoidAllergens: ['peanut'] });
     const { revision } = await viewCart(db, u);
     expect((await setCartRules(db, u, { avoidAllergens: ['Peanuts'], diet: undefined })).revision).toBe(revision);
-    await addToCart(db, u, { dishId: 'D0001', quantity: 0, mode: 'set' });
+  });
+  it('rules outlive an emptied cart, end with the order, and are forgotten after three hours without one', async () => {
+    const u = await user(db, 'veg');
+    const say = () => addToCart(db, u, { dishId: 'D0001', avoidAllergens: ['peanut'] });
+    const empty = () => addToCart(db, u, { dishId: 'D0001', quantity: 0, mode: 'set' });
+    await say(); await empty();
+    expect(await codeOf(addToCart(db, u, { dishId: 'D0164' }))).toBe('ALLERGEN_BLOCKED');
+    await db.query(`UPDATE carts SET rules_at = rules_at - interval '4 hours' WHERE user_id = $1`, [u]);
+    expect(await codeOf(addToCart(db, u, { dishId: 'D0164' }))).toBe('OK');
+    await addToCart(db, u, { dishId: 'D0164', quantity: 0, mode: 'set' });
+    await say();
+    await db.query(`UPDATE carts SET rules_at = rules_at - interval '4 hours' WHERE user_id = $1`, [u]); // but never while there is food in the cart
+    expect(await codeOf(addToCart(db, u, { dishId: 'D0164', replaceCart: true }))).toBe('ALLERGEN_BLOCKED');
+    await placeOrder(db, u, (await previewOrder(db, u)).confirmation_id);
     expect(await codeOf(addToCart(db, u, { dishId: 'D0164' }))).toBe('OK');
   });
 });
@@ -95,7 +108,7 @@ describe('cart guardrails', () => {
     expect(await codeOf(addToCart(db, egg, { dishId: 'D1353' }))).toBe('OK');
     expect(await codeOf(addToCart(db, egg, { dishId: inCity('Bengaluru', (d) => d.veg_type === 'nonveg').id }))).toBe('DIET_BLOCKED');
   });
-  it('remembers an allergy stated while ordering, until the cart is emptied', async () => {
+  it('remembers an allergy stated while ordering', async () => {
     const u = await user(db, 'veg');
     await addToCart(db, u, { dishId: 'D2114', avoidAllergens: ['dairy'] });
     const sameKitchen = dishes.filter((d) => d.restaurant_id === 'R085');
@@ -103,8 +116,8 @@ describe('cart guardrails', () => {
     if (dairy) expect(await codeOf(addToCart(db, u, { dishId: dairy.id }))).toBe('ALLERGEN_BLOCKED');
     const anyDairy = inCity('Bengaluru', (d) => d.veg_type === 'veg' && d.allergens.includes('dairy'));
     expect(await codeOf(addToCart(db, u, { dishId: anyDairy.id, replaceCart: true }))).toBe('ALLERGEN_BLOCKED');
-    await addToCart(db, u, { dishId: 'D2114', mode: 'set', quantity: 0 });
-    expect(await codeOf(addToCart(db, u, { dishId: anyDairy.id }))).toBe('OK');
+    await addToCart(db, u, { dishId: 'D2114', mode: 'set', quantity: 0 }); // an emptied cart is still the same meal
+    expect(await codeOf(addToCart(db, u, { dishId: anyDairy.id }))).toBe('ALLERGEN_BLOCKED');
   });
   it('keeps one restaurant per cart unless told to replace it', async () => {
     const u = await user(db, 'veg');

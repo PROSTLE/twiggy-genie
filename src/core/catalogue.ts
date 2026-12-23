@@ -209,7 +209,8 @@ export function search(input: SearchInput) {
     matchedBy = 'dish';
     pool = local.flatMap((r) => getMenu(r.id)).filter(matchesTerms);
     if (!pool.length) {
-      const named = local.filter((r) => terms.every((t) => nameTokens(r.name).has(t)));
+      // "Biryani" where nobody sells it is not a request for Biryani Express, which sells desserts.
+      const named = terms.every((t) => VOCAB.has(t)) ? [] : local.filter((r) => terms.every((t) => nameTokens(r.name).has(t)));
       if (named.length) { matchedBy = 'restaurant'; pool = named.flatMap((r) => getMenu(r.id)); }
     }
   } else {

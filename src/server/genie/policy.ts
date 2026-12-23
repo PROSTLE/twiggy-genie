@@ -43,6 +43,8 @@ export type Asked = {
   id?: string;
   /** This question is not the one on the user's screen, so nothing they say can be an answer to it. */
   stale?: true;
+  /** The revision of the cart it was asked about. A yes to "remove it?" is not a yes to what another screen has made of the cart since. */
+  cart?: number;
   question: string;
   options?: string[];
 } & (

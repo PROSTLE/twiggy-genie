@@ -9,7 +9,7 @@ export const RESPELL: Record<string, string> = {
   नूडल्स: 'noodle', गुलाब: 'gulab', जामुन: 'jamun', रसमलाई: 'rasmalai', चिक्की: 'chikki', मूंगफली: 'peanut', मूँगफली: 'peanut', खिचड़ी: 'khichdi', थाली: 'thali', सलाद: 'salad', ब्राउनी: 'brownie', केकड़ा: 'crab', झींगा: 'prawn',
   prawns: 'prawn', shrimp: 'prawn', shrimps: 'prawn', eggs: 'egg', anda: 'egg', aaloo: 'aloo', daal: 'dal', chole: 'chole', murgh: 'chicken', machli: 'fish', crabs: 'crab',
 };
-export const singular = (w: string) => (w.length > 4 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w);
+export const singular = (w: string) => (w.endsWith('oes') ? w.slice(0, -2) : w.endsWith('berries') ? `${w.slice(0, -3)}y` : w.length > 4 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w);
 export const tokenize = (s: string) => s.toLowerCase().normalize('NFKC').replace(/[^\p{L}\p{M}\p{N} ]/gu, ' ').split(/\s+/).filter(Boolean);
 export const nameTokens = (s: string) => new Set(tokenize(s).map((w) => RESPELL[w] ?? singular(w)));
 

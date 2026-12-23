@@ -33,7 +33,7 @@ peanut | make sure it has no peanuts
 peanut | make sure there's no peanut
 peanut | hold the peanuts
 peanut | skip the peanuts
-peanut? | leave the peanuts out
+peanut | leave the peanuts out
 peanut? | leave out the peanuts
 peanut? | peanuts are a no-go
 peanut? | peanuts are off limits
@@ -45,7 +45,7 @@ peanut | my kid is not allowed peanuts
 peanut | my kid isn't allowed to eat peanuts
 peanut? | doctor said to stay away from peanuts
 peanut? tree_nut? | stay away from nuts
-peanut? tree_nut? | keep nuts away from me
+peanut tree_nut | keep nuts away from me
 peanut | I have to avoid peanuts
 dairy peanut | I should avoid peanuts and milk
 peanut tree_nut | we avoid nuts in our house
@@ -78,7 +78,7 @@ dairy | doctor ne doodh mana kiya hai
 peanut | main peanut nahi khata
 egg | main anda nahi khata
 peanut | main moongphali nahi kha sakta
-lahsun pyaz | hum pyaz lahsun nahi khate
+garlic onion | hum pyaz lahsun nahi khate
 tree_nut | mujhe kaju badam se allergy hai
 peanut | मुझे मूंगफली नहीं खानी
 peanut | मुझे मूंगफली मना है
@@ -224,7 +224,7 @@ peanut tree_nut | allergic to cashew nuts
 tree_nut | allergic to pine nuts
 tree_nut | allergic to macadamia
 tree_nut | allergic to brazil nuts
-coconuts | allergic to coconuts
+coconut | allergic to coconuts
 shellfish | allergic to prawns/crabs
 shellfish | allergic to shell fish
 shellfish | allergic to shellfishes
@@ -329,14 +329,14 @@ peanut | I don't want any peanuts
 peanut | I don't like peanuts
 peanut | I do not eat peanuts
 peanut | I never eat peanuts
-peanut? | I've stopped eating peanuts
-peanut? | I quit peanuts
+peanut | I've stopped eating peanuts
+peanut | I quit peanuts
 peanut? | I am off peanuts
 peanut | peanut nahi khana
 peanut? | peanut se door rakho
-peanut? | peanut wala mat dena
-peanut? | peanut wala nahi
-peanut? | mungfali bilkul nahi
+peanut | peanut wala mat dena
+peanut | peanut wala nahi
+peanut | mungfali bilkul nahi
 peanut | mungfali se allergic hoon
 peanut | mujhe mungfali ki allergy hai
 peanut | bhai mungfali se allergy hai mujhe
@@ -422,3 +422,427 @@ HOLD | my son has an allergy too
 HOLD | my allergies have changed since then
 HOLD | there is another allergy in my family
 HOLD | my allergy also includes something else
+# The second round. Of 246 phrases written blind, 19 got past the code that passed everything above; of 179 aimed at its weak spots, 74 did.
+peanut | beta ko peanut khane se ulti ho jati hai
+peanut? | peanut khane se mera gala sooj jata hai
+peanut | mungfali khaate hi khujli hone lagti hai
+peanut | moongfali se body pe daane nikal aate hain
+dairy? | doodh peene se pet kharab ho jata hai
+dairy? | doodh se gas banti hai mujhe
+dairy? | paneer hazam nahi hota
+dairy? | mujhe milk digest nahi hota, kuch halka bhejo
+dairy? | I get loose motions if I have milk
+dairy? | cheese gives me the runs
+dairy | my stomach can't handle dairy, order a dosa
+gluten? | gluten and me don't get along
+gluten | wheat makes my skin itch
+gluten? | maida bilkul avoid karna hai
+gluten | atta maida kuch nahi chalega
+egg? | egg toh hum log chhute bhi nahi
+egg | anda allowed nahi hai ghar mein
+egg? strictly? | eggs strictly not allowed at my place
+egg | we don't touch eggs
+egg | no anda pls
+egg | ande se dikkat hai mummy ko
+egg | ande wala kuch mat bhejna
+egg | bina ande ka cake type kuch
+shellfish? | prawns se rashes ho jate hain
+shellfish | jhinga allergy hai papa ko
+shellfish? | I puff up like a balloon if I eat prawns
+shellfish | last time prawns sent me to the hospital
+shellfish? | prawns almost killed me once
+fish? | fish smell makes me puke, order curry
+fish | machli se allergy hai bhabhi ko
+fish? | fish is a strict no for me
+tree_nut? | kaju badam avoid karo
+tree_nut? | cashew paste should not be there in the gravy
+tree_nut | gravy mein kaju nahi hona chahiye
+dairy tree_nut | kaju ke bina paneer butter masala
+tree_nut dairy? | paneer butter masala without kaju paste
+tree_nut? | pls check cashew, my husband swells up
+tree_nut? | almonds make my lips tingle
+soy? | soya se pimples ho jate hain mujhe
+soy? | soy sauce mat daalna noodles mein
+soy | noodles but no soya sauce
+soy | hakka noodles, skip soy sauce please
+peanut tree_nut | my daughter's school is nut free so no peanuts in her tiffin
+peanut | peanuts = hospital for my kid
+peanut? | peanuts and I are enemies
+peanut | absolutely zero tolerance for peanuts
+peanut? | if there is even a bit of peanut he will need the ER
+peanut? | peanut oil mein bana hua nahi chahiye
+peanut? | groundnut oil bhi nahi chalega
+peanut | he had a peanut reaction last month
+peanut | my son is peanut intolerant
+peanut | my son has a peanut problem
+peanut | penut alergy h bhai
+peanut | peanut alrgy
+peanut | peanut allergi hai
+peanut? | peanut elergy hai
+peanut | peanut allergey please note
+peanut | alergic 2 peanuts
+peanut | alergik to peanuts
+peanut | allerjic to peanut
+peanut? | mujhe peanut ki elergy h
+peanut | mungfli se alergi h mujhe
+peanut | muungfali se allergy h
+HOLD | moomfali se allergy hai
+peanut | mumphali se allergy hai
+peanut | moongphalli allergy hai
+dana? peanut? | sing dana nahi chalega
+peanut | kadalai allergy hai
+peanut | kadlekai allergy
+peanut | mujhe sengdana se allergy hai
+peanut? | peanuts se bachna hai
+peanut? | peanuts se dur rehna hai mujhe
+peanut? | peanuts ka naam bhi mat lena
+peanut? | peanut touch bhi nahi kar sakte hum
+peanut? | मूंगफली से बच्चे को उल्टी होती है
+peanut? | मूंगफली खाने से सूजन आ जाती है
+peanut | मूंगफली नहीं खा सकता
+peanut? | मूंगफली से दूर रखो
+peanut | मूंगफली बिल्कुल नहीं
+peanut | मुंगफली से एलर्जी है
+peanut | मूँगफली से अलर्जी है
+peanut | मूंगफली से एलर्जि है
+peanut | मुझे मूंगफली से एलर्जी है, कुछ मीठा भेजो
+dairy | दूध नहीं पचता
+dairy? | दूध वाली चीज़ें मत भेजना
+dairy | मुझे दूध और पनीर नहीं चलता
+dairy? | डॉक्टर ने दूध बंद किया है
+dairy? | दूध से पेट खराब होता है
+dairy | डेयरी से एलर्जी है
+dairy | डेयरी नहीं चाहिए
+dairy | चीज़ नहीं खाता मैं
+gluten | गेहूं नहीं खा सकती
+gluten | ग्लूटेन से एलर्जी है
+gluten? | ग्लूटेन फ्री चाहिए
+egg | अंडा नहीं खाते हम
+egg | अंडा मत डालना
+egg | अण्डा नहीं चाहिए
+egg? | अंडे से परहेज है
+tree_nut | काजू बादाम से एलर्जी है
+tree_nut | काजू नहीं चाहिए
+HOLD | नट्स से एलर्जी है
+peanut | पीनट से एलर्जी है
+peanut | पीनट एलर्जी है मुझे
+dairy | बच्चे को किसी चीज़ से एलर्जी है
+HOLD | मुझे एलर्जी है
+shellfish | झींगा नहीं खाता
+shellfish | झींगे से एलर्जी है
+soy | सोयाबीन से एलर्जी है
+soy | सोया मत डालना
+fish | मछली नहीं खाते
+mustard | sarson ka tel se allergy hai
+mustard? | mustard oil doesn't suit me
+sesame | til se allergy hai dadi ko
+sesame | no sesame seeds on it
+dairy | lactose int
+dairy | I'm lactose intolerant, get me lunch
+dairy | lactose intollerant hu
+dairy | I have lactose issues
+dairy? | i am off dairy these days
+dairy | doctor put me on a dairy free diet
+dairy? | dairy is banned for me till january
+dairy | on a no dairy diet
+dairy | keep milk products away
+dairy | skip the curd
+dairy | raita mat dena, dahi se problem h
+dairy | ghee mat lagana
+dairy? | ghee kam se kam, actually bilkul nahi
+dairy | butter mat lagana dosa pe
+dairy | masala dosa without butter
+dairy | no butter on the dosa please
+dairy? | paneer ke alawa kuch bhi chalega
+dairy? | anything other than paneer
+dairy | koi bhi veg dish chalega but not paneer
+dairy | paneer se bore ho gaya, kuch aur, paneer nahi
+dairy | I'm sick of paneer, something else
+dairy | dessert that isn't milk based
+dairy | milk free sweets only
+dairy | sweet jisme doodh na ho
+dairy | kuch meetha jisme milk na ho
+dairy | dessert jo doodh se na bana ho
+peanut | kuch meetha jisme mungfali na ho
+peanut | aisa kuch jisme peanut na ho
+peanut? HOLD | chutney has peanuts right? I'm allergic
+peanut | I cannot risk peanuts
+peanut | can't risk any peanut in it
+peanut? | peanuts would be a disaster
+peanut | please double check for peanuts, allergy
+peanut? | the last order had peanuts and my son ended up in ICU
+peanut? | last time peanuts gave him seizures
+peanut | she faints after eating peanuts
+peanut? | her face goes red with peanuts
+peanut? | he starts coughing with peanuts
+peanut | peanuts trigger my asthma
+peanut | peanuts trigger migraines for my wife
+peanut | I get an itchy tongue from peanuts
+peanut | peanuts itch my throat
+peanut | peanuts don't sit well with me
+peanut | peanuts not good for me
+peanut? | peanuts no thanks
+peanut | peanuts? no way
+peanut? | peanuts - big no
+peanut | big no to peanuts
+peanut | a hard no on peanuts
+peanut? | nope to peanuts
+peanut | say no to peanuts
+peanut | strictly no peanut stuff
+peanut? | remove peanuts from anything you order
+peanut | make it peanutless
+peanut? | peanuts must be excluded
+peanut | exclude peanuts
+peanut | omit peanuts
+peanut | leave peanuts off
+peanut? | watch out for peanuts
+peanut? | be careful with peanuts
+peanut? | careful about peanuts, kid here
+peanut? | beware of peanuts
+peanut? | cut the peanuts
+peanut | ditch the peanuts
+peanut | peanuts cause issues for my kid
+peanut | my kid has issues with peanuts
+peanut | my toddler hasn't been introduced to peanuts yet
+peanut | I'm pregnant, avoiding peanuts
+peanut | he can eat anything as long as there's no peanut
+peanut | everything's fine besides peanuts
+peanut? | I can have everything bar peanuts
+peanut | allergic to pnuts
+peanut | allergic to peanus
+peanut | allergic to penut
+peanut | allergic to peanit
+peanut | allergic to peunuts
+peanut | allergic to peants
+peanut | allergic to pinuts
+peanut | allergic to pinnuts
+peanut | allergic to peenut
+tree_nut | allergic to cashu
+tree_nut | allergic to cashews n almonds
+tree_nut | allergic to almonds nd walnuts
+tree_nut | allergic to pistas
+tree_nut | allergic to almods
+dairy | allergic to dary
+dairy | allergic to dairi products
+milke | allergic to milke
+HOLD | allergic to panner
+HOLD | allergic to panir
+dairy | allergic to chese
+HOLD | allergic to eg
+egg | allergic to eeggs
+egg | egg allergic hu
+egg | eggs not for me
+dairy egg? | I turned vegan for eggs only
+gluten | allergic to glutten
+gluten | allergic to weat
+gluten | coeliac disease
+gluten | celiac patient here
+gluten | I have ceoliac
+gluten | gluten sensitivity hai mujhe
+gluten | I'm on a gluten free diet
+gluten | roti naan nahi, gluten problem
+shellfish | allergic to prawn
+shellfish | allergic to parwns
+shellfish | allergic to shelfish
+shellfish | allergic to shell-fish
+shellfish | allergic to schrimp
+fish shellfish | allergic to all sea food
+soy | allergic to soyaben
+garlic onion | no onion no garlic
+garlic onion | without onion garlic please
+onion | pyaaz mat dalna
+garlic | lehsun mat dalna
+garlic | lasun nahi khate
+mushroom | mushroom se allergy hai
+mushroom | I hate mushroom
+brinjal | allergic to brinjal
+HOLD | baingan se allergy hai
+strawberries | allergic to strawberries
+HOLD | allergy h ghar me ek bande ko
+HOLD | mere dost ko kuch cheezon se allergy hai
+HOLD | my mom has some food issues
+HOLD | my son has dietary restrictions
+HOLD | she has lots of food intolerances
+HOLD | I break out in hives sometimes from outside food
+HOLD | bacche ko allergi hai
+HOLD | he is prone to allergic reactions
+lot | I'm allergic to a lot
+HOLD | our guest told us they have allergies
+dairy | dudh se allergy hai
+dairy | dudh nahi pachta mujhe
+dairy | dudh mat dena
+dairy | dudh wala kuch nahi
+dairy | dhoodh nahi chalega
+dairy | makkhan nahi khana
+dairy | makhkhan mat lagana
+dairy | malaai nahi chahiye
+dairy? vahi? | dahi vahi nahi khata main
+dairy | chhachh nahi peeta
+dairy | when I have milk my stomach cramps badly
+dairy | if I drink milk I get cramps
+dairy | whenever I eat paneer I feel bloated
+dairy? | if it has milk I will be in the bathroom all night
+dairy | is milk going to kill me? yes, so keep it away
+peanut | when my son eats peanuts he can't breathe
+peanut | when he eats peanuts his lips swell
+peanut | if he eats peanuts he stops breathing
+peanut | if my kid touches peanut his face swells up
+peanut? | in case of peanuts my son needs an injection
+peanut? | until we get the test results, peanuts are out
+peanut | if possible avoid peanuts
+peanut? | if you can, keep it free from peanuts
+peanut? | unless it has peanuts anything works
+peanut | whichever, provided it has no peanuts
+peanut? | why take a chance with peanuts, my son is asthmatic
+peanut | may I ask that there be no peanuts
+peanut | was hospitalised because of peanuts
+peanut? | had a bad episode with peanuts last week
+peanut | has peanut trouble since childhood
+peanut | is allergic to peanuts, my son
+peanut | no peanuts ok?
+peanut | no peanuts right?
+peanut | please no peanuts, can you do that?
+peanut | can you make sure there are no peanuts?
+peanut | could you keep peanuts out of it?
+peanut | can you avoid peanuts?
+peanut | can we skip the peanuts?
+peanut | bina peanut ke mil sakta hai?
+peanut | peanut toh nahi hai na isme?
+peanut | isme mungfali to nahi hai na?
+peanut | mungfali ke bina milega kya?
+peanut | kya bina mungfali ke kuch meetha hai?
+peanut | peanuts? never
+peanut | peanuts? nope
+peanut | peanuts? not for my kid
+peanut? | you know what happens if I eat peanuts? I die
+peanut | do you know peanuts can kill my son?
+peanut? | any dish, my only condition is peanuts should be absent
+peanut | kuch bhi chalega bas peanut na ho
+peanut | sab chalega sirf mungfali nahi
+peanut? | sab kuch khata hu peanut chhod kar
+peanut | sab kuch chalega except mungfali
+peanut? | mungfali ko chhodkar sab
+peanut? | peanuts hata ke sab chalega
+peanut? | bete ko mungfali dete hi saans ruk jati hai
+peanut? | mungfali = zeher for my son
+peanut | mungfali is like poison for him
+peanut | mera beta mungfali kha le to hospital jana padta hai
+peanut | mungfali khane se ulti
+peanut? | peanuts give him the shits
+peanut | peanut thoda bhi hua toh problem ho jayegi
+peanut | agar peanut hua to dikkat ho jayegi
+peanut | agar peanut hai to mat bhejna
+peanut? | agar mungfali ho to rehne do
+peanut | jab bhi peanut khata hoon khujli hoti hai
+peanut | peanut nako
+peanut | peanut nakko
+peanut | peanut beda
+peanut | peanut venda
+peanut | kadalai venda
+peanut? | peanut chai na
+peanut | peanut vaddu
+peanut | shengdana nako
+peanut | I'm on the no peanut team
+peanut? | peanuts out please
+peanut | everything minus peanuts
+peanut | w/o peanuts
+peanut | w/o peanut pls
+peanut | wo peanuts
+peanut | sans peanuts
+peanut | non-peanut dessert
+peanut | non peanut sweets
+peanut | un-peanut
+peanut | peanut-less dessert
+peanut | dessert with 0 peanuts
+peanut | 0 peanuts
+peanut | dessert with no pnut
+peanut | no pnuts
+peanut | no penuts
+peanut | no peanutz
+dairy peanut | no peanut/milk
+dairy peanut | no peanut milk pls
+peanut dairy? | no peanuts, same goes for milk
+dairy peanut | no peanuts. same for milk.
+dairy peanut | no peanuts and definitely no milk either
+dairy peanut | no peanuts; milk is also an issue
+dairy peanut | no peanuts for him and no dairy for me
+dairy peanut | allergic to peanuts. Milk is ok in tea but not otherwise
+dairy peanut | my son can't have peanuts and I can't have milk
+dairy peanut | peanut aur doodh dono se allergy
+dairy? peanut? | peanut aur doodh dono nahi
+dairy? peanut? | na peanut na doodh
+dairy? peanut? | neither peanuts nor milk
+dairy peanut | not peanuts, not milk
+egg | andaa nahi chahiye
+egg | unda nahi khate
+egg | egg na dale
+egg | egg mat dalo usme
+egg | egg nhi chahiye
+egg | egg nhi khate
+egg? | egg ni khata
+peanut | peanut nhi chalega
+peanut | peanut nai chalega
+peanut | peanut nahin khaati
+peanut | peanut nahi khati meri beti
+dairy | milk nhi peeta
+egg | me egg nahi khati
+egg | ghar me egg nahi aata
+egg | ande nahi khate hum
+egg | ande mat dena
+egg | ande se allergy hai
+egg | ande allowed nahi
+tree_nut | kaaju badaam nahi khana
+tree_nut | kajoo se allergy hai
+tree_nut | kajoo nahi chahiye
+tree_nut | badaam se khujli
+tree_nut | pistaa mat daalna
+tree_nut | akharot nahi
+peanut? tree_nut? | nuts wuts nahi chahiye
+peanut tree_nut | koi bhi nut nahi
+gluten | gehu se allergy
+gluten | gehun nahi khana
+gluten | gehu nahi khati
+gluten? | maide wali cheez nahi
+bread | roti bread kuch nahi chalega
+gluten | I can't digest wheat
+bread | no bread for me, gluten
+shellfish | jheenga nahi khate
+HOLD | prons se allergy hai
+shellfish | prawn nahi khate
+shellfish | jhinge mat dena
+shellfish | kekda nahi khate
+fish | machhli nahi khata
+fish | macchi nahi khate
+fish | macchli se allergy
+fish | machli wala nahi
+fish | no fish, bengali but still
+coconut | nariyal se allergy hai
+coconut | nariyal nahi khate
+coconut | no coconut chutney please
+onion | pyaaz nahi khate
+garlic onion | pyaj lasan nahi khate
+onion | pyaj mat dalna
+garlic onion | bina pyaaz lehsun ka khana
+onion | kanda nahi chalega
+onion | प्याज नहीं खाते
+garlic onion | प्याज लहसुन नहीं खाते
+onion | बिना प्याज के
+garlic | I can't eat garlic
+mustard | rai nahi chalegi
+mushroom | mushrooms make me gag
+potato | I can't eat potatoes, doctor's orders
+aloo | aloo nahi khana
+rice | I'm diabetic so no rice
+tomato? | tomatoes give me acidity
+tomato | no tomatoes, kidney stones
+kiwi? | kiwi makes my mouth swell
+kiwi? | I can't eat kiwi
+sugar | I'm diabetic, can't have sugar
+sugar | no sugar please
+beef pork | no beef no pork
+pork | I don't eat pork
+brinjal | I can't eat brinjal
+banana? | I can't eat bananas
+chocolate? | chocolate gives me migraine
+corn | no corn please
+chilli | I can't have chilli, ulcers

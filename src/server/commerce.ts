@@ -149,9 +149,11 @@ async function saveRules(q: Sql, cart: CartRow, rules: CartRules): Promise<CartR
   const limit = (now: number | null, said: number | null | undefined) => (said === undefined ? now : said === null ? null : Math.max(1, Math.floor(said)));
   const next = [[...avoid.allergens, ...avoid.otherAllergies], diet === 'nonveg' ? null : diet, limit(cart.max_total, rules.maxTotal), limit(cart.max_eta_minutes, rules.maxEtaMinutes), rules.allergyUnclear ?? cart.allergy_unclear];
   if (JSON.stringify(next) === JSON.stringify([cart.avoid_allergens, cart.diet, cart.max_total, cart.max_eta_minutes, cart.allergy_unclear])) return cart;
-  const [row] = await q.query<CartRow>('UPDATE carts SET rev = rev + 1, avoid_allergens = $2, diet = $3, max_total = $4, max_eta_minutes = $5, allergy_unclear = $6 WHERE user_id = $1 RETURNING *', [cart.user_id, ...next]);
+  const [row] = await q.query<CartRow>('UPDATE carts SET rev = rev + 1, avoid_allergens = $2, diet = $3, max_total = $4, max_eta_minutes = $5, allergy_unclear = $6, rules_at = clock_timestamp() WHERE user_id = $1 RETURNING *', [cart.user_id, ...next]);
   return row!;
 }
+/** What was said about one order ends with that order. An allergy nobody has named yet does not. */
+const CLEAR_RULES = `avoid_allergens = '{}', diet = NULL, max_total = NULL, max_eta_minutes = NULL`;
 /**
  * One operation on a cart, in one transaction, under one lock: save the rules that came with it,
  * then act. Two transactions would leave a gap in which another request can change the rules this
@@ -160,6 +162,10 @@ async function saveRules(q: Sql, cart: CartRow, rules: CartRules): Promise<CartR
  */
 async function onCart<T>(db: Db, userId: string, rules: CartRules, act: (q: Sql, cart: CartRow, p: Profile) => Promise<T>): Promise<T> {
   const done = await db.tx(async (q) => {
+    await lockCart(q, userId);
+    // Rules outlive an emptied cart, so that another chat still knows about them. They do not outlive the meal.
+    await q.query(`UPDATE carts SET rev = rev + 1, ${CLEAR_RULES} WHERE user_id = $1 AND rules_at < clock_timestamp() - interval '3 hours'
+      AND (avoid_allergens <> '{}' OR diet IS NOT NULL OR max_total IS NOT NULL OR max_eta_minutes IS NOT NULL) AND NOT EXISTS (SELECT 1 FROM cart_items WHERE user_id = $1)`, [userId]);
     const locked = await lockCart(q, userId);
     const cart = await saveRules(q, locked, rules);
     const p = await getProfile(q, userId);
@@ -177,8 +183,6 @@ async function onCart<T>(db: Db, userId: string, rules: CartRules, act: (q: Sql,
 }
 export const setCartRules = (db: Db, userId: string, rules: CartRules): Promise<CartView> =>
   onCart(db, userId, rules, async (q, cart, p) => describeCart(p, cart, await cartLines(q, userId)));
-/** What was said about one order ends with that order. An allergy nobody has named yet does not. */
-const CLEAR_RULES = `avoid_allergens = '{}', diet = NULL, max_total = NULL, max_eta_minutes = NULL`;
 
 export interface AddInput {
   dishId: string;
@@ -235,7 +239,7 @@ export function addToCart(db: Db, userId: string, input: AddInput): Promise<Cart
     const lines = await cartLines(q, userId);
     const empty = lines.length === 0;
     const [updated] = await q.query<CartRow>(
-      `UPDATE carts SET rev = rev + 1 ${empty ? `, restaurant_id = NULL, ${CLEAR_RULES}` : ''} WHERE user_id = $1 RETURNING *`, [userId],
+      `UPDATE carts SET rev = rev + 1 ${empty ? ', restaurant_id = NULL' : ''} WHERE user_id = $1 RETURNING *`, [userId],
     );
     return describeCart(p, updated, lines);
   });

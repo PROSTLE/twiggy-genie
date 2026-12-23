@@ -98,7 +98,7 @@ export async function runRules(t: TurnTools, usual: Usual) {
   const quantity = quantityIn(withoutNames(wants));
   // "Make it spicy", "I said not spicy!": about the dish in the cart, unless it asks for "something spicy".
   const spice = q.terms.length || q.cuisine || /\b(something|anything|else)\b/.test(wants) ? 0 : q.minSpice !== undefined ? 1 : q.maxSpice !== undefined ? -1 : 0;
-  const wantsSwap = spice !== 0 || /\b(swap|replace|change|instead|badal)\b/.test(wants);
+  const wantsSwap = spice !== 0 || /\b(swap|replace|change|badal)\b/.test(wants) || (/\binstead\b/.test(wants) && (q.terms.some(isMenuWord) || Boolean(q.cuisine) || /\b(something|anything|else)\b/.test(wants)));
   // "Chicken biryani instead" names its replacement, so it is a new search, not a pick from the same menu.
   const namesAnother = q.terms.some((w) => isMenuWord(w) && !line?.name.toLowerCase().includes(w));
   const outgoing = wantsSwap ? named ?? only : undefined;
@@ -139,6 +139,8 @@ export async function runRules(t: TurnTools, usual: Usual) {
     return say(`I can't switch off your rules (${[...new Set(rules)].join(', ')}), even if you say it is fine. Would you like something else?`);
   }
 
+  if (/\b(halal|kosher)\b/.test(text)) return say('The menus do not say whether a dish is halal or kosher, so I cannot promise it. Vegetarian dishes are marked. Would you like one of those?');
+
   // ---- a new request
   // Only plain wishes are searched for. "Not that one" and "I don't like dosa" name what they do not want.
   const isNot = /\b(not|never|\w+n't|dont|nahi|nahin|mat)\b/;
@@ -150,17 +152,18 @@ export async function runRules(t: TurnTools, usual: Usual) {
   // Without a clue, the best rated dish in the city would be a random pick, not an answer.
   const clue = about.terms.length > 0 || about.cuisine || about.minSpice !== undefined || about.maxSpice !== undefined || facts.diet || facts.allergens.length || facts.maxTotal || facts.maxEtaMinutes ||
     /\b(something|anything|whatever|choice|favou?rite|food|khana|kuch|lunch|dinner|breakfast|brunch|snacks?|nashta|hungry|bhook|light|filling|healthy|cheap|cheapest|fast|fastest|quick|quickly|choose|recommend|suggest|surprise|best|popular|fine)\b/.test(wish);
-  if (!wants) {
-    // "Do you have dosa?", "is there any dosa nearby": show what there is, and add nothing.
+  // "Do you have dosa?", "curd rice hai?", "show me chinese options": show what there is, and add nothing.
+  const looks = !wants || /\b(show|list|options|choices|dikhao)\b/.test(wants) || (/\?\s*$/.test(t.text) && !/\b(get|have|order|want|give|bring|send|add|please|like)\b/.test(wants));
+  if (looks) {
     const asked = parseQuery(text);
-    if ((asked.terms.some(isMenuWord) || asked.cuisine) && !named) {
-      const s = await run('search_restaurants', { query: [...asked.terms.filter(isMenuWord), asked.cuisine ?? ''].join(' ').trim(), limit: 5 });
+    if ((asked.terms.some(isMenuWord) || asked.cuisine) && !(named && !wants)) {
+      const s = await run('search_restaurants', { query: [...asked.terms.filter(isMenuWord), asked.cuisine ?? ''].join(' ').trim(), ...(asked.minSpice ? { min_spice: asked.minSpice } : {}), ...(asked.maxSpice ? { max_spice: asked.maxSpice } : {}), limit: 5 });
       const found = s.ok ? offersIn(s).slice(0, 3).map(({ dish: d, restaurant: r }) => `${d.name} from ${r.name} (${rupees(d.price)})`) : [];
-      if (found.length && s.total_matching_dishes) return say(`Yes: ${found.join(', ')}. Which one would you like?`);
+      if (found.length && s.total_matching_dishes) return say(`${wants && !t.text.includes('?') ? 'Here you go' : 'Yes'}: ${found.join(', ')}. Which one would you like?`);
       return say(s.ok ? explainNothing(s, t) : plain(s.error?.message));
     }
     if (/\b(good|best|nice|popular|recommend|suggest|eat|have|menu|options?)\b/.test(text) && !cart.items.length) return ask(t, { kind: 'clarification', question: 'What are you in the mood for?', options: moodOptions(t.who, t.profile.city) });
-    if (/\?/.test(text)) return say('I can find dishes, change your cart, and place or track orders. What would you like to eat?');
+    if (!wants && /\?/.test(text)) return say('I can find dishes, change your cart, and place or track orders. What would you like to eat?');
   }
   if (!wish || !clue) {
     return ask(t, { kind: 'clarification', question: wish ? 'I did not catch that. Which dish or cuisine would you like?' : 'Okay. What would you like instead?', options: moodOptions(t.who, t.profile.city) });
