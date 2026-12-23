@@ -112,9 +112,15 @@ describe('limits change only when told to', () => {
     '"%s" sets %i', (t, maxTotal) => expect(limitChange(t, now)).toEqual({ set: { maxTotal } }));
   it.each(["don't raise my budget to 600", "I didn't say 600", 'my budget was 600 yesterday', 'my budget is not 600', 'I wish I had 600', 'if I had a budget of 600', '600 is too much', 'spend 600 if needed', 'maybe 600', 'at least 600', "don't ignore the budget"])(
     'a no, a maybe or the past changes nothing: "%s"', (t) => expect(limitChange(t, now)).toEqual({ set: {} }));
+  it('a price nobody explained is a maximum, and can only tighten', () => {
+    expect(limitChange('masala dosa for 250', {})).toEqual({ set: { maxTotal: 250 } });
+    expect(limitChange('masala dosa for 250', now)).toEqual({ set: { maxTotal: 250 } });
+    expect(limitChange('masala dosa for 600', now)).toEqual({ set: {} });
+  });
   it('asks before it loosens anything it is not sure about', () => {
     expect(limitChange('the dosa place is under 600', now)).toEqual({ set: {}, ask: { limit: 'maxTotal', to: 599 } });
     expect(limitChange("my friend's budget is 600", now)).toEqual({ set: {}, ask: { limit: 'maxTotal', to: 600 } });
+    for (const t of ['last time I ordered something under 600', 'she wanted food under 600', 'I might get a dosa under 600']) expect(limitChange(t, now), t).toEqual({ set: {}, ask: { limit: 'maxTotal', to: 599 } });
     expect(limitChange('last time I spent under 600', now)).toEqual({ set: {}, ask: { limit: 'maxTotal', to: 599 } });
     expect(limitChange('the other place has it under 600', now)).toEqual({ set: {}, ask: { limit: 'maxTotal', to: 599 } });
     expect(limitChange('it takes 60 minutes to deliver', now)).toEqual({ set: {}, ask: { limit: 'maxEtaMinutes', to: 60 } });

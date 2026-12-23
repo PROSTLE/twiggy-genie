@@ -138,6 +138,7 @@ async function conversation(seed: number, withModel: boolean) {
   let onCart: Said = { avoid: new Set() };
   const inChat: Record<string, Said> = Object.fromEntries(chats.map((c) => [c, { avoid: new Set<string>() }]));
   let unclear = false;
+  const waits: Record<string, boolean> = {}; // a request that may take food out, made while an allergy was unclear: the answer releases it
   const talk: Record<string, boolean> = {}; // the last thing said in this chat was about an allergy
   let known: OrderView[] = [];
   const log: string[] = [];
@@ -203,7 +204,9 @@ async function conversation(seed: number, withModel: boolean) {
     const askedToChange = /Should I (replace it with|remove|swap|change|include|drop that)/.test(me.reply);
     const agrees = Boolean(line.yes || line.agrees);
     if (agrees) expect(changed && !askedToChange, why('a yes changed the cart, and this screen did not ask about that')).toBe(false);
-    if (!line.takes && !(agrees && askedToChange)) expect(lost, why('took food away without being told to')).toEqual([]);
+    const released = mayAnswer && waits[me.chat];
+    if (wasUnclear || unclear) { if (line.takes) waits[me.chat] = true; } else waits[me.chat] = false;
+    if (!line.takes && !released && !(agrees && askedToChange)) expect(lost, why('took food away without being told to')).toEqual([]);
 
     // ---- orders
     expect(fresh.length, why('more than one order in a turn')).toBeLessThanOrEqual(1);

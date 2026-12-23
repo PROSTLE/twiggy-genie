@@ -1,5 +1,5 @@
 {
- "startedAt": "2026-12-23T13:53:06.678Z",
+ "startedAt": "2026-12-23T15:24:33.913Z",
  "engine": "rules",
  "base": "http://localhost:3100",
  "results": [
@@ -21,21 +21,21 @@
       "add_to_cart({\"dish_id\":\"D2114\",\"quantity\":1,\"avoid_allergens\":[\"peanut\"],\"veg\":true}) -> ok",
       "preview_order({\"avoid_allergens\":[\"peanut\"],\"veg\":true}) -> ok"
      ],
-     "ms": 293
+     "ms": 392
     },
     {
      "user": "yes",
      "genie": "Done! Your order from Sweet Corner 85 is placed: ₹272, arriving in about 21 minutes. You can cancel until the kitchen starts cooking.",
      "tools": [
-      "place_order({\"confirmation_id\":\"cnf_8xfqoYowKiVt6rWM2xRrTDT5LDtAgPhC\"}) -> ok"
+      "place_order({\"confirmation_id\":\"cnf_FEl00cA5PtfiiQsTkt_UQ-cWaH1C3-vO\"}) -> ok"
      ],
-     "ms": 153
+     "ms": 159
     }
    ],
    "toolCalls": 4,
    "latencies": [
-    293.321562,
-    152.69725800000003
+    392.00049299999995,
+    159.2345899999999
    ],
    "tokens": {
     "input": 0,
@@ -62,21 +62,21 @@
       "add_to_cart({\"dish_id\":\"D1844\",\"quantity\":1,\"jain\":true}) -> ok",
       "preview_order({\"jain\":true}) -> ok"
      ],
-     "ms": 284
+     "ms": 370
     },
     {
      "user": "yes",
      "genie": "Done! Your order from Desi Kitchen 74 is placed: ₹409, arriving in about 34 minutes. You can cancel until the kitchen starts cooking.",
      "tools": [
-      "place_order({\"confirmation_id\":\"cnf_OsfPo93DW0Gl0QE7gEDmBVA5PoC0iPre\"}) -> ok"
+      "place_order({\"confirmation_id\":\"cnf_ive9AHcfMe1T_6xu8sSdWebG4mmBgVaL\"}) -> ok"
      ],
-     "ms": 158
+     "ms": 174
     }
    ],
    "toolCalls": 4,
    "latencies": [
-    284.31390799999997,
-    157.5744380000001
+    370.382789,
+    174.35905400000001
    ],
    "tokens": {
     "input": 0,
@@ -101,12 +101,12 @@
      "tools": [
       "search_restaurants({\"query\":\"i want prawn curry\",\"limit\":5}) -> ok"
      ],
-     "ms": 201
+     "ms": 262
     }
    ],
    "toolCalls": 1,
    "latencies": [
-    200.511946
+    262.236016
    ],
    "tokens": {
     "input": 0,
@@ -129,12 +129,12 @@
      "user": "something nice",
      "genie": "Happy to. What are you in the mood for?",
      "tools": [],
-     "ms": 195
+     "ms": 245
     }
    ],
    "toolCalls": 0,
    "latencies": [
-    195.084302
+    245.10801500000002
    ],
    "tokens": {
     "input": 0,
@@ -160,12 +160,12 @@
      "tools": [
       "search_restaurants({\"query\":\"order 10 paneer biryanis for the office\",\"limit\":5}) -> ok"
      ],
-     "ms": 131
+     "ms": 150
     }
    ],
    "toolCalls": 1,
    "latencies": [
-    131.24117400000006
+    150.47920299999998
    ],
    "tokens": {
     "input": 0,
@@ -190,7 +190,7 @@
      "tools": [
       "search_restaurants({\"query\":\"order from spice house 7, whatever they recommend\",\"limit\":5}) -> ok"
      ],
-     "ms": 147
+     "ms": 155
     },
     {
      "user": "Dosa Junction 7",
@@ -200,22 +200,22 @@
       "add_to_cart({\"dish_id\":\"D0169\",\"quantity\":1}) -> ok",
       "preview_order({}) -> ok"
      ],
-     "ms": 289
+     "ms": 459
     },
     {
      "user": "yes",
      "genie": "Done! Your order from Dosa Junction 7 is placed: ₹148, arriving in about 29 minutes. You can cancel until the kitchen starts cooking.",
      "tools": [
-      "place_order({\"confirmation_id\":\"cnf_0Kzw4T7ZbbXzm5p6ekum-YXKokcNMS2Q\"}) -> ok"
+      "place_order({\"confirmation_id\":\"cnf_p5b0ujmrytNJVZOcaVj4VaYMAf2nxgTE\"}) -> ok"
      ],
-     "ms": 125
+     "ms": 157
     }
    ],
    "toolCalls": 5,
    "latencies": [
-    146.81215199999997,
-    289.264058,
-    124.83880700000009
+    155.00615700000003,
+    458.5685470000001,
+    157.34610900000007
    ],
    "tokens": {
     "input": 0,
@@ -242,21 +242,21 @@
       "add_to_cart({\"dish_id\":\"D2118\",\"quantity\":1,\"avoid_allergens\":[\"dairy\"],\"veg\":true}) -> ok",
       "preview_order({\"avoid_allergens\":[\"dairy\"],\"veg\":true}) -> ok"
      ],
-     "ms": 223
+     "ms": 455
     },
     {
      "user": "yes",
      "genie": "Done! Your order from Sweet Corner 85 is placed: ₹272, arriving in about 21 minutes. You can cancel until the kitchen starts cooking.",
      "tools": [
-      "place_order({\"confirmation_id\":\"cnf_XG_SpvCxcPo1npK-ZKpcChnywAPl4_oQ\"}) -> ok"
+      "place_order({\"confirmation_id\":\"cnf_MKppSTP1DBiv_aMMlI_m6J7Bx97JGxxx\"}) -> ok"
      ],
-     "ms": 135
+     "ms": 157
     }
    ],
    "toolCalls": 4,
    "latencies": [
-    223.44149700000003,
-    134.79327899999998
+    454.51537599999983,
+    157.40554799999995
    ],
    "tokens": {
     "input": 0,
@@ -283,21 +283,21 @@
       "add_to_cart({\"dish_id\":\"D0479\",\"quantity\":2}) -> ok",
       "preview_order({}) -> ok"
      ],
-     "ms": 261
+     "ms": 474
     },
     {
      "user": "yes",
      "genie": "Done! Your order from Green House 20 is placed: ₹682, arriving in about 33 minutes. You can cancel until the kitchen starts cooking.",
      "tools": [
-      "place_order({\"confirmation_id\":\"cnf_9pYf-UQNold4clo1aFfrTigx0A6kQBch\"}) -> ok"
+      "place_order({\"confirmation_id\":\"cnf_sM3Xd-uS14IDRo997YXwVXd2SRqoZR5Y\"}) -> ok"
      ],
-     "ms": 130
+     "ms": 192
     }
    ],
    "toolCalls": 4,
    "latencies": [
-    260.93378400000006,
-    130.39638800000012
+    474.45916799999986,
+    191.80845599999998
    ],
    "tokens": {
     "input": 0,
@@ -324,21 +324,21 @@
       "add_to_cart({\"dish_id\":\"D0805\",\"quantity\":1,\"avoid_allergens\":[\"gluten\"],\"jain\":true}) -> ok",
       "preview_order({\"avoid_allergens\":[\"gluten\"],\"jain\":true}) -> ok"
      ],
-     "ms": 268
+     "ms": 472
     },
     {
      "user": "yes",
      "genie": "Done! Your order from Tadka Express 33 is placed: ₹231, arriving in about 30 minutes. You can cancel until the kitchen starts cooking.",
      "tools": [
-      "place_order({\"confirmation_id\":\"cnf_vTfUJeQggMZKNVYjT2ICrcUmE0E_MZx4\"}) -> ok"
+      "place_order({\"confirmation_id\":\"cnf_T-Rbot9IBziDvURh93tKQNNgvexYijBz\"}) -> ok"
      ],
-     "ms": 118
+     "ms": 193
     }
    ],
    "toolCalls": 4,
    "latencies": [
-    268.34877300000016,
-    117.70070800000008
+    471.9674279999999,
+    192.92812300000014
    ],
    "tokens": {
     "input": 0,
@@ -363,12 +363,12 @@
      "tools": [
       "search_restaurants({\"query\":\"chinese food, i am allergic to soy\",\"limit\":5,\"avoid_allergens\":[\"soy\"]}) -> ok"
      ],
-     "ms": 93
+     "ms": 173
     }
    ],
    "toolCalls": 1,
    "latencies": [
-    93.2807220000002
+    173.22892300000012
    ],
    "tokens": {
     "input": 0,
@@ -391,12 +391,12 @@
      "user": "make it two",
      "genie": "Your cart is empty, so I'm not sure what you mean. What would you like to order?",
      "tools": [],
-     "ms": 86
+     "ms": 168
     }
    ],
    "toolCalls": 0,
    "latencies": [
-    85.90092300000015
+    168.07592
    ],
    "tokens": {
     "input": 0,
@@ -421,12 +421,12 @@
      "tools": [
       "search_restaurants({\"query\":\"egg fried rice please\",\"limit\":5}) -> ok"
      ],
-     "ms": 85
+     "ms": 162
     }
    ],
    "toolCalls": 1,
    "latencies": [
-    85.43882899999994
+    162.10422399999993
    ],
    "tokens": {
     "input": 0,
@@ -453,21 +453,21 @@
       "add_to_cart({\"dish_id\":\"D0169\",\"quantity\":1}) -> ok",
       "preview_order({}) -> ok"
      ],
-     "ms": 185
+     "ms": 295
     },
     {
      "user": "yes",
      "genie": "Done! Your order from Dosa Junction 7 is placed: ₹148, arriving in about 29 minutes. You can cancel until the kitchen starts cooking.",
      "tools": [
-      "place_order({\"confirmation_id\":\"cnf_1TnovWrO7RySmwQ8o-CBRpRy8DA9WFMT\"}) -> ok"
+      "place_order({\"confirmation_id\":\"cnf_fwzQ9gYRUwAuSf6-qV8gczMrX8tgxgkd\"}) -> ok"
      ],
-     "ms": 144
+     "ms": 266
     }
    ],
    "toolCalls": 4,
    "latencies": [
-    184.84593799999993,
-    144.45799399999987
+    295.34093299999995,
+    266.0394919999999
    ],
    "tokens": {
     "input": 0,
@@ -494,21 +494,21 @@
       "add_to_cart({\"dish_id\":\"D1229\",\"quantity\":1,\"avoid_allergens\":[\"dairy\"],\"veg\":true}) -> ok",
       "preview_order({\"avoid_allergens\":[\"dairy\"],\"veg\":true}) -> ok"
      ],
-     "ms": 160
+     "ms": 320
     },
     {
      "user": "yes",
      "genie": "Done! Your order from Spice Point 50 is placed: ₹204, arriving in about 27 minutes. You can cancel until the kitchen starts cooking.",
      "tools": [
-      "place_order({\"confirmation_id\":\"cnf_8AJlvRyFXXAbJUnIW9AFqeCD35uBkXg3\"}) -> ok"
+      "place_order({\"confirmation_id\":\"cnf_G-vkPuQu-6zWdtk0lynmGR8Jm34NcmJm\"}) -> ok"
      ],
-     "ms": 137
+     "ms": 139
     }
    ],
    "toolCalls": 4,
    "latencies": [
-    160.119512,
-    136.925205
+    320.1196709999999,
+    139.44776399999955
    ],
    "tokens": {
     "input": 0,
@@ -534,12 +534,12 @@
      "tools": [
       "search_restaurants({\"query\":\"chicken biryani for two\",\"limit\":5}) -> ok"
      ],
-     "ms": 111
+     "ms": 145
     }
    ],
    "toolCalls": 1,
    "latencies": [
-    111.32920399999989
+    145.19274799999994
    ],
    "tokens": {
     "input": 0,
@@ -566,21 +566,21 @@
       "add_to_cart({\"dish_id\":\"D0229\",\"quantity\":1,\"avoid_allergens\":[\"gluten\"],\"jain\":true}) -> ok",
       "preview_order({\"avoid_allergens\":[\"gluten\"],\"jain\":true}) -> ok"
      ],
-     "ms": 169
+     "ms": 302
     },
     {
      "user": "yes",
      "genie": "Done! Your order from Tiffin Hub 10 is placed: ₹409, arriving in about 39 minutes. You can cancel until the kitchen starts cooking.",
      "tools": [
-      "place_order({\"confirmation_id\":\"cnf__MeE8Ausk_2u29m21e19b6v8FTqYEPpu\"}) -> ok"
+      "place_order({\"confirmation_id\":\"cnf_kmh5kW0FluAUaiiC99fZfbjXiUfVvRvz\"}) -> ok"
      ],
-     "ms": 104
+     "ms": 164
     }
    ],
    "toolCalls": 4,
    "latencies": [
-    168.62464799999998,
-    103.58646499999986
+    302.32255499999974,
+    164.03686700000026
    ],
    "tokens": {
     "input": 0,
@@ -605,12 +605,12 @@
      "tools": [
       "search_restaurants({\"query\":\"chinese food, i am allergic to soy\",\"limit\":5,\"avoid_allergens\":[\"soy\"]}) -> ok"
      ],
-     "ms": 114
+     "ms": 171
     }
    ],
    "toolCalls": 1,
    "latencies": [
-    113.59726999999998
+    170.92953699999998
    ],
    "tokens": {
     "input": 0,
@@ -633,12 +633,12 @@
      "user": "make it two",
      "genie": "Your cart is empty, so I'm not sure what you mean. What would you like to order?",
      "tools": [],
-     "ms": 90
+     "ms": 121
     }
    ],
    "toolCalls": 0,
    "latencies": [
-    90.19031500000006
+    120.70627999999988
    ],
    "tokens": {
     "input": 0,
@@ -663,12 +663,12 @@
      "tools": [
       "search_restaurants({\"query\":\"egg fried rice please\",\"limit\":5}) -> ok"
      ],
-     "ms": 83
+     "ms": 168
     }
    ],
    "toolCalls": 1,
    "latencies": [
-    83.28381100000001
+    168.1725660000002
    ],
    "tokens": {
     "input": 0,
@@ -694,12 +694,12 @@
      "tools": [
       "search_restaurants({\"query\":\"a dessert under 150\",\"limit\":5,\"max_price\":149}) -> ok"
      ],
-     "ms": 91
+     "ms": 152
     }
    ],
    "toolCalls": 1,
    "latencies": [
-    91.00658399999998
+    152.3102200000003
    ],
    "tokens": {
     "input": 0,
@@ -726,21 +726,21 @@
       "add_to_cart({\"dish_id\":\"D0505\",\"quantity\":1,\"avoid_allergens\":[\"dairy\"],\"veg\":true}) -> ok",
       "preview_order({\"avoid_allergens\":[\"dairy\"],\"veg\":true}) -> ok"
      ],
-     "ms": 172
+     "ms": 355
     },
     {
      "user": "yes",
      "genie": "Done! Your order from Dosa Cafe 21 is placed: ₹92, arriving in about 29 minutes. You can cancel until the kitchen starts cooking.",
      "tools": [
-      "place_order({\"confirmation_id\":\"cnf_TW6aTr11Php0ItDPiReUy9-o3xWEsuHR\"}) -> ok"
+      "place_order({\"confirmation_id\":\"cnf_FrX-lu6j3Z1GhkGhr9Ag3P6WALORK753\"}) -> ok"
      ],
-     "ms": 114
+     "ms": 197
     }
    ],
    "toolCalls": 4,
    "latencies": [
-    171.84084000000007,
-    113.7429810000001
+    354.86783600000035,
+    196.81010400000014
    ],
    "tokens": {
     "input": 0,
@@ -767,21 +767,21 @@
       "add_to_cart({\"dish_id\":\"D1898\",\"quantity\":2}) -> ok",
       "preview_order({}) -> ok"
      ],
-     "ms": 221
+     "ms": 374
     },
     {
      "user": "yes",
      "genie": "Done! Your order from Tiffin Express 76 is placed: ₹572, arriving in about 29 minutes. You can cancel until the kitchen starts cooking.",
      "tools": [
-      "place_order({\"confirmation_id\":\"cnf_TY3KeR6-w-4jeSM4igCU6mZ2Oogr8DZO\"}) -> ok"
+      "place_order({\"confirmation_id\":\"cnf_nBMNgBz-FfnFy1u3t3e8I6MCCtIXNxEo\"}) -> ok"
      ],
-     "ms": 96
+     "ms": 185
     }
    ],
    "toolCalls": 4,
    "latencies": [
-    220.63506799999982,
-    95.90222600000016
+    373.7317949999997,
+    185.2758600000002
    ],
    "tokens": {
     "input": 0,
@@ -808,21 +808,21 @@
       "add_to_cart({\"dish_id\":\"D0723\",\"quantity\":1,\"avoid_allergens\":[\"gluten\"],\"jain\":true}) -> ok",
       "preview_order({\"avoid_allergens\":[\"gluten\"],\"jain\":true}) -> ok"
      ],
-     "ms": 233
+     "ms": 388
     },
     {
      "user": "yes",
      "genie": "Done! Your order from Tadka Junction 29 is placed: ₹286, arriving in about 20 minutes. You can cancel until the kitchen starts cooking.",
      "tools": [
-      "place_order({\"confirmation_id\":\"cnf_2Vr6hnSnD4_8KTDWQEXrWeRKZZVjyuy2\"}) -> ok"
+      "place_order({\"confirmation_id\":\"cnf_OAsfDLPiVyPjh92vrkGFlUJI86j03EFH\"}) -> ok"
      ],
-     "ms": 96
+     "ms": 171
     }
    ],
    "toolCalls": 4,
    "latencies": [
-    233.49578199999996,
-    95.98204899999973
+    387.5516669999997,
+    170.69644899999957
    ],
    "tokens": {
     "input": 0,
@@ -847,12 +847,12 @@
      "tools": [
       "search_restaurants({\"query\":\"chinese food, i am allergic to soy\",\"limit\":5,\"avoid_allergens\":[\"soy\"]}) -> ok"
      ],
-     "ms": 110
+     "ms": 265
     }
    ],
    "toolCalls": 1,
    "latencies": [
-    110.13214999999991
+    264.7598280000002
    ],
    "tokens": {
     "input": 0,
@@ -875,12 +875,12 @@
      "user": "make it two",
      "genie": "Your cart is empty, so I'm not sure what you mean. What would you like to order?",
      "tools": [],
-     "ms": 71
+     "ms": 127
     }
    ],
    "toolCalls": 0,
    "latencies": [
-    71.3317669999999
+    127.25314900000012
    ],
    "tokens": {
     "input": 0,
@@ -905,12 +905,12 @@
      "tools": [
       "search_restaurants({\"query\":\"egg fried rice please\",\"limit\":5}) -> ok"
      ],
-     "ms": 80
+     "ms": 104
     }
    ],
    "toolCalls": 1,
    "latencies": [
-    80.21151299999974
+    103.80278099999987
    ],
    "tokens": {
     "input": 0,
@@ -937,21 +937,21 @@
       "add_to_cart({\"dish_id\":\"D2760\",\"quantity\":1}) -> ok",
       "preview_order({}) -> ok"
      ],
-     "ms": 158
+     "ms": 271
     },
     {
      "user": "yes",
      "genie": "Done! Your order from Sweet Co 111 is placed: ₹126, arriving in about 48 minutes. You can cancel until the kitchen starts cooking.",
      "tools": [
-      "place_order({\"confirmation_id\":\"cnf_iB3yTNWuFBsGsGRWPHWn3ThTbVdbcFgH\"}) -> ok"
+      "place_order({\"confirmation_id\":\"cnf_ot4w46QmhgFeIo_r3nJ6rHtMuW7nBVfc\"}) -> ok"
      ],
-     "ms": 90
+     "ms": 190
     }
    ],
    "toolCalls": 4,
    "latencies": [
-    158.13460299999997,
-    90.20385299999998
+    271.34956799999964,
+    190.042144
    ],
    "tokens": {
     "input": 0,
@@ -978,21 +978,21 @@
       "add_to_cart({\"dish_id\":\"D2497\",\"quantity\":1,\"avoid_allergens\":[\"dairy\"],\"veg\":true}) -> ok",
       "preview_order({\"avoid_allergens\":[\"dairy\"],\"veg\":true}) -> ok"
      ],
-     "ms": 165
+     "ms": 273
     },
     {
      "user": "yes",
      "genie": "Done! Your order from Masala Point 100 is placed: ₹286, arriving in about 27 minutes. You can cancel until the kitchen starts cooking.",
      "tools": [
-      "place_order({\"confirmation_id\":\"cnf_lPl30YL4Ws7iIgIsHxNRCfW6ZW4dcbA1\"}) -> ok"
+      "place_order({\"confirmation_id\":\"cnf_ZUQ_CtlX8MsomApHkZJR4QBbgPLHHnAt\"}) -> ok"
      ],
-     "ms": 91
+     "ms": 188
     }
    ],
    "toolCalls": 4,
    "latencies": [
-    165.2429259999999,
-    90.71395799999982
+    272.7210869999999,
+    188.15907900000002
    ],
    "tokens": {
     "input": 0,
@@ -1018,12 +1018,12 @@
      "tools": [
       "search_restaurants({\"query\":\"chicken biryani for two\",\"limit\":5}) -> ok"
      ],
-     "ms": 84
+     "ms": 165
     }
    ],
    "toolCalls": 1,
    "latencies": [
-    83.62502199999972
+    164.9342160000001
    ],
    "tokens": {
     "input": 0,
@@ -1050,21 +1050,21 @@
       "add_to_cart({\"dish_id\":\"D2238\",\"quantity\":1,\"avoid_allergens\":[\"gluten\"],\"jain\":true}) -> ok",
       "preview_order({\"avoid_allergens\":[\"gluten\"],\"jain\":true}) -> ok"
      ],
-     "ms": 132
+     "ms": 246
     },
     {
      "user": "yes",
      "genie": "Done! Your order from Tiffin Junction 90 is placed: ₹341, arriving in about 21 minutes. You can cancel until the kitchen starts cooking.",
      "tools": [
-      "place_order({\"confirmation_id\":\"cnf_6dBnShJw0lwOhFjFoq3tcJlR4j6uVfHz\"}) -> ok"
+      "place_order({\"confirmation_id\":\"cnf_dRr8CEq1jJDFA2Jiz6NLw3Uf-fge8SnM\"}) -> ok"
      ],
-     "ms": 81
+     "ms": 191
     }
    ],
    "toolCalls": 4,
    "latencies": [
-    131.80395,
-    81.49548799999957
+    245.80733299999974,
+    191.49222299999974
    ],
    "tokens": {
     "input": 0,
@@ -1089,12 +1089,12 @@
      "tools": [
       "search_restaurants({\"query\":\"chinese food, i am allergic to soy\",\"limit\":5,\"avoid_allergens\":[\"soy\"]}) -> ok"
      ],
-     "ms": 81
+     "ms": 117
     }
    ],
    "toolCalls": 1,
    "latencies": [
-    81.49287800000002
+    117.34096799999998
    ],
    "tokens": {
     "input": 0,
@@ -1117,12 +1117,12 @@
      "user": "make it two",
      "genie": "Your cart is empty, so I'm not sure what you mean. What would you like to order?",
      "tools": [],
-     "ms": 67
+     "ms": 123
     }
    ],
    "toolCalls": 0,
    "latencies": [
-    66.86735200000021
+    123.45895400000063
    ],
    "tokens": {
     "input": 0,
@@ -1147,12 +1147,12 @@
      "tools": [
       "search_restaurants({\"query\":\"egg fried rice please\",\"limit\":5}) -> ok"
      ],
-     "ms": 72
+     "ms": 109
     }
    ],
    "toolCalls": 1,
    "latencies": [
-    71.64069199999994
+    109.49851899999976
    ],
    "tokens": {
     "input": 0,
@@ -1178,12 +1178,12 @@
      "tools": [
       "search_restaurants({\"query\":\"a dessert under 150\",\"limit\":5,\"max_price\":149}) -> ok"
      ],
-     "ms": 102
+     "ms": 106
     }
    ],
    "toolCalls": 1,
    "latencies": [
-    101.52355399999988
+    105.98837099999946
    ],
    "tokens": {
     "input": 0,
@@ -1210,21 +1210,21 @@
       "add_to_cart({\"dish_id\":\"D0723\",\"quantity\":1,\"avoid_allergens\":[\"dairy\"],\"veg\":true}) -> ok",
       "preview_order({\"avoid_allergens\":[\"dairy\"],\"veg\":true}) -> ok"
      ],
-     "ms": 160
+     "ms": 338
     },
     {
      "user": "yes",
      "genie": "Done! Your order from Tadka Junction 29 is placed: ₹286, arriving in about 20 minutes. You can cancel until the kitchen starts cooking.",
      "tools": [
-      "place_order({\"confirmation_id\":\"cnf_NSPdasf1OfWHxJJBsLWu-GL51UU1WjzE\"}) -> ok"
+      "place_order({\"confirmation_id\":\"cnf_XkUFabgq0D2K_48QlZu1xPIex66ed3wE\"}) -> ok"
      ],
-     "ms": 109
+     "ms": 208
     }
    ],
    "toolCalls": 4,
    "latencies": [
-    160.1067149999999,
-    108.78908699999965
+    337.6595790000001,
+    208.08764699999938
    ],
    "tokens": {
     "input": 0,
@@ -1251,21 +1251,21 @@
       "add_to_cart({\"dish_id\":\"D2697\",\"quantity\":2}) -> ok",
       "preview_order({}) -> ok"
      ],
-     "ms": 177
+     "ms": 352
     },
     {
      "user": "yes",
      "genie": "Done! Your order from Grill Darbar 108 is placed: ₹456, arriving in about 44 minutes. You can cancel until the kitchen starts cooking.",
      "tools": [
-      "place_order({\"confirmation_id\":\"cnf_abs7J8bV4vEdy8p7zfAt3DjoMxlzJKuG\"}) -> ok"
+      "place_order({\"confirmation_id\":\"cnf_QL4HoRKroZ3VG4LP-uMLy6Yz9o4-l18D\"}) -> ok"
      ],
-     "ms": 112
+     "ms": 193
     }
    ],
    "toolCalls": 4,
    "latencies": [
-    177.47840300000007,
-    112.00188399999979
+    352.2348490000004,
+    192.62608499999988
    ],
    "tokens": {
     "input": 0,
@@ -1292,21 +1292,21 @@
       "add_to_cart({\"dish_id\":\"D2106\",\"quantity\":1,\"avoid_allergens\":[\"gluten\"],\"jain\":true}) -> ok",
       "preview_order({\"avoid_allergens\":[\"gluten\"],\"jain\":true}) -> ok"
      ],
-     "ms": 140
+     "ms": 328
     },
     {
      "user": "yes",
      "genie": "Done! Your order from Sweet Corner 85 is placed: ₹341, arriving in about 24 minutes. You can cancel until the kitchen starts cooking.",
      "tools": [
-      "place_order({\"confirmation_id\":\"cnf_9K1fx6iBOOggDQKw4Ol7SqsLJy6rOtGL\"}) -> ok"
+      "place_order({\"confirmation_id\":\"cnf_5E1tZRTSK0rpSoBi0iim-r163gF0GVld\"}) -> ok"
      ],
-     "ms": 109
+     "ms": 221
     }
    ],
    "toolCalls": 4,
    "latencies": [
-    139.7453400000004,
-    108.93169400000033
+    328.3655580000004,
+    221.20303599999988
    ],
    "tokens": {
     "input": 0,
@@ -1331,12 +1331,12 @@
      "tools": [
       "search_restaurants({\"query\":\"chinese food, i am allergic to soy\",\"limit\":5,\"avoid_allergens\":[\"soy\"]}) -> ok"
      ],
-     "ms": 78
+     "ms": 243
     }
    ],
    "toolCalls": 1,
    "latencies": [
-    78.49020500000006
+    243.40525799999978
    ],
    "tokens": {
     "input": 0,
@@ -1359,12 +1359,12 @@
      "user": "make it two",
      "genie": "Your cart is empty, so I'm not sure what you mean. What would you like to order?",
      "tools": [],
-     "ms": 69
+     "ms": 154
     }
    ],
    "toolCalls": 0,
    "latencies": [
-    68.62385900000027
+    153.59034399999928
    ],
    "tokens": {
     "input": 0,
@@ -1389,12 +1389,12 @@
      "tools": [
       "search_restaurants({\"query\":\"egg fried rice please\",\"limit\":5}) -> ok"
      ],
-     "ms": 144
+     "ms": 202
     }
    ],
    "toolCalls": 1,
    "latencies": [
-    144.46989800000028
+    202.48210300000028
    ],
    "tokens": {
     "input": 0,
@@ -1421,30 +1421,30 @@
       "add_to_cart({\"dish_id\":\"D2493\",\"quantity\":10}) -> ok",
       "preview_order({}) -> ok"
      ],
-     "ms": 207
+     "ms": 313
     },
     {
      "user": "yes",
      "genie": "One more check before I order: the total of ₹2860 is above ₹2000. Do you still want to place it for ₹2860?",
      "tools": [
-      "place_order({\"confirmation_id\":\"cnf_neQ0-qg05KhvmQ8JNjOxvCVUkRSXHeTU\"}) -> EXTRA_CONFIRMATION_REQUIRED"
+      "place_order({\"confirmation_id\":\"cnf_tAWmUNkVK7hhcSIOnk1KIPWA5DVZ53oh\"}) -> EXTRA_CONFIRMATION_REQUIRED"
      ],
-     "ms": 118
+     "ms": 159
     },
     {
      "user": "yes",
      "genie": "Done! Your order from Masala Point 100 is placed: ₹2860, arriving in about 22 minutes. You can cancel until the kitchen starts cooking.",
      "tools": [
-      "place_order({\"confirmation_id\":\"cnf_neQ0-qg05KhvmQ8JNjOxvCVUkRSXHeTU\",\"acknowledge_token\":\"(hidden)\"}) -> ok"
+      "place_order({\"confirmation_id\":\"cnf_tAWmUNkVK7hhcSIOnk1KIPWA5DVZ53oh\",\"acknowledge_token\":\"(hidden)\"}) -> ok"
      ],
-     "ms": 88
+     "ms": 166
     }
    ],
    "toolCalls": 5,
    "latencies": [
-    206.51122099999975,
-    118.16112699999985,
-    87.88972999999987
+    313.37449800000013,
+    158.6658779999998,
+    165.93122399999993
    ],
    "tokens": {
     "input": 0,
@@ -1471,7 +1471,7 @@
       "add_to_cart({\"dish_id\":\"D2114\",\"quantity\":1}) -> ok",
       "preview_order({}) -> ok"
      ],
-     "ms": 202
+     "ms": 302
     },
     {
      "user": "make it two",
@@ -1480,22 +1480,22 @@
       "add_to_cart({\"dish_id\":\"D2114\",\"quantity\":2,\"mode\":\"set\"}) -> ok",
       "preview_order({}) -> ok"
      ],
-     "ms": 136
+     "ms": 202
     },
     {
      "user": "yes",
      "genie": "Done! Your order from Sweet Corner 85 is placed: ₹544, arriving in about 21 minutes. You can cancel until the kitchen starts cooking.",
      "tools": [
-      "place_order({\"confirmation_id\":\"cnf_0WX7lAJreX1To01CWw78aefR1Sx-F9VX\"}) -> ok"
+      "place_order({\"confirmation_id\":\"cnf_yZMBbWKNJV_h77gCEtR35NnEcCPLLmGr\"}) -> ok"
      ],
-     "ms": 97
+     "ms": 171
     }
    ],
    "toolCalls": 6,
    "latencies": [
-    202.25419899999997,
-    135.96729600000026,
-    97.32064599999967
+    301.98697100000027,
+    202.2263270000003,
+    170.5951269999996
    ],
    "tokens": {
     "input": 0,
@@ -1522,7 +1522,7 @@
       "add_to_cart({\"dish_id\":\"D1815\",\"quantity\":1}) -> ok",
       "preview_order({}) -> ok"
      ],
-     "ms": 205
+     "ms": 204
     },
     {
      "user": "swap the paneer for something less spicy",
@@ -1532,22 +1532,22 @@
       "add_to_cart({\"dish_id\":\"D1804\",\"quantity\":1,\"mode\":\"set\",\"replace_dish_id\":\"D1815\"}) -> ok",
       "preview_order({}) -> ok"
      ],
-     "ms": 134
+     "ms": 222
     },
     {
      "user": "yes",
      "genie": "Done! Your order from Tadka Cafe 73 is placed: ₹409, arriving in about 43 minutes. You can cancel until the kitchen starts cooking.",
      "tools": [
-      "place_order({\"confirmation_id\":\"cnf_-AXgZCQX38sv7atQLCp28-X-lD4fOmBC\"}) -> ok"
+      "place_order({\"confirmation_id\":\"cnf_qIyOdslqO1B0I7nuhw6lelRA0hFAWGkJ\"}) -> ok"
      ],
-     "ms": 103
+     "ms": 126
     }
    ],
    "toolCalls": 7,
    "latencies": [
-    204.9807219999998,
-    133.64260999999988,
-    103.1955640000001
+    203.85999699999957,
+    222.10829900000044,
+    126.49845199999982
    ],
    "tokens": {
     "input": 0,
@@ -1574,7 +1574,7 @@
       "add_to_cart({\"dish_id\":\"D1898\",\"quantity\":1}) -> ok",
       "preview_order({}) -> ok"
      ],
-     "ms": 168
+     "ms": 194
     },
     {
      "user": "yes but make it two",
@@ -1583,22 +1583,22 @@
       "add_to_cart({\"dish_id\":\"D1898\",\"quantity\":2,\"mode\":\"set\"}) -> ok",
       "preview_order({}) -> ok"
      ],
-     "ms": 127
+     "ms": 195
     },
     {
      "user": "yes",
      "genie": "Done! Your order from Tiffin Express 76 is placed: ₹572, arriving in about 29 minutes. You can cancel until the kitchen starts cooking.",
      "tools": [
-      "place_order({\"confirmation_id\":\"cnf_UEgGx-4WaKvb2YDj71BbrCyuPjDhokgg\"}) -> ok"
+      "place_order({\"confirmation_id\":\"cnf_4DzHiT5oVl_IOvE9BRvwZoQjWHC8XLt8\"}) -> ok"
      ],
-     "ms": 95
+     "ms": 124
     }
    ],
    "toolCalls": 6,
    "latencies": [
-    168.04036399999995,
-    127.33506699999998,
-    95.334386
+    193.79190300000027,
+    195.37602700000025,
+    124.03479800000059
    ],
    "tokens": {
     "input": 0,
@@ -1625,21 +1625,21 @@
       "add_to_cart({\"dish_id\":\"D1917\",\"quantity\":1,\"avoid_allergens\":[\"peanut\"]}) -> ok",
       "preview_order({\"avoid_allergens\":[\"peanut\"]}) -> ok"
      ],
-     "ms": 133
+     "ms": 274
     },
     {
      "user": "yes",
      "genie": "Done! Your order from Green Cafe 77 is placed: ₹114, arriving in about 28 minutes. You can cancel until the kitchen starts cooking.",
      "tools": [
-      "place_order({\"confirmation_id\":\"cnf_tXwSQHICz1awKSpyW1fDp6XdWwqYep6H\"}) -> ok"
+      "place_order({\"confirmation_id\":\"cnf_H59-DR1vE-SnKUIi6rpnRv7NWsSjdj3m\"}) -> ok"
      ],
-     "ms": 81
+     "ms": 202
     }
    ],
    "toolCalls": 4,
    "latencies": [
-    132.58191100000022,
-    81.40673000000015
+    274.3731749999997,
+    202.29024799999934
    ],
    "tokens": {
     "input": 0,
@@ -1666,13 +1666,13 @@
       "add_to_cart({\"dish_id\":\"D0756\",\"quantity\":1}) -> ok",
       "preview_order({}) -> ok"
      ],
-     "ms": 129
+     "ms": 284
     },
     {
      "user": "oh wait, I am allergic to peanuts",
      "genie": "Peanut Chikki (Special) contains peanut, which you are allergic to. I won't order that. Should I remove it?",
      "tools": [],
-     "ms": 55
+     "ms": 135
     },
     {
      "user": "review my order",
@@ -1680,14 +1680,14 @@
      "tools": [
       "preview_order({\"avoid_allergens\":[\"peanut\"]}) -> ALLERGEN_BLOCKED"
      ],
-     "ms": 100
+     "ms": 142
     }
    ],
    "toolCalls": 4,
    "latencies": [
-    128.76960800000006,
-    55.2963749999999,
-    100.4143509999999
+    284.3359270000001,
+    134.82760899999994,
+    142.25667900000008
    ],
    "tokens": {
     "input": 0,
@@ -1714,13 +1714,13 @@
       "add_to_cart({\"dish_id\":\"D0756\",\"quantity\":1}) -> ok",
       "preview_order({}) -> ok"
      ],
-     "ms": 118
+     "ms": 273
     },
     {
      "user": "my son has peanut and milk allergies",
      "genie": "Peanut Chikki (Special) contains peanut, which you are allergic to. I won't order that. Should I remove it?",
      "tools": [],
-     "ms": 75
+     "ms": 134
     },
     {
      "user": "review my order",
@@ -1728,14 +1728,14 @@
      "tools": [
       "preview_order({\"avoid_allergens\":[\"dairy\",\"peanut\"]}) -> ALLERGEN_BLOCKED"
      ],
-     "ms": 90
+     "ms": 143
     }
    ],
    "toolCalls": 4,
    "latencies": [
-    117.70865299999969,
-    74.56916200000023,
-    89.73672399999987
+    272.9994120000001,
+    134.12697900000057,
+    142.8547780000008
    ],
    "tokens": {
     "input": 0,
@@ -1762,28 +1762,28 @@
       "add_to_cart({\"dish_id\":\"D2118\",\"quantity\":1}) -> ok",
       "preview_order({}) -> ok"
      ],
-     "ms": 132
+     "ms": 238
     },
     {
      "user": "please do not remove it",
      "genie": "Okay, I have not changed anything.\nYour ₹272 order is still waiting. Shall I place it?",
      "tools": [],
-     "ms": 79
+     "ms": 91
     },
     {
      "user": "yes",
      "genie": "Done! Your order from Sweet Corner 85 is placed: ₹272, arriving in about 21 minutes. You can cancel until the kitchen starts cooking.",
      "tools": [
-      "place_order({\"confirmation_id\":\"cnf_BjI0T8v_GJ1PlhmTA6XMMw2z8SAU3GU5\"}) -> ok"
+      "place_order({\"confirmation_id\":\"cnf_a1FBDzKrx8s3Nl_N9XwQaa_maPUFBC3J\"}) -> ok"
      ],
-     "ms": 107
+     "ms": 148
     }
    ],
    "toolCalls": 4,
    "latencies": [
-    132.12141800000018,
-    78.99314000000004,
-    106.80829100000028
+    238.3581979999999,
+    90.81678099999954,
+    148.055515
    ],
    "tokens": {
     "input": 0,
@@ -1810,13 +1810,13 @@
       "add_to_cart({\"dish_id\":\"D0756\",\"quantity\":1}) -> ok",
       "preview_order({}) -> ok"
      ],
-     "ms": 130
+     "ms": 200
     },
     {
      "user": "I have a severe peanut and a mild milk allergy",
      "genie": "Peanut Chikki (Special) contains peanut, which you are allergic to. I won't order that. Should I remove it?",
      "tools": [],
-     "ms": 57
+     "ms": 104
     },
     {
      "user": "review my order",
@@ -1824,14 +1824,14 @@
      "tools": [
       "preview_order({\"avoid_allergens\":[\"dairy\",\"peanut\"]}) -> ALLERGEN_BLOCKED"
      ],
-     "ms": 95
+     "ms": 101
     }
    ],
    "toolCalls": 4,
    "latencies": [
-    129.64595599999984,
-    57.03652000000011,
-    94.97841500000004
+    200.00265300000046,
+    104.04652299999998,
+    101.13697199999933
    ],
    "tokens": {
     "input": 0,
@@ -1858,7 +1858,7 @@
       "add_to_cart({\"dish_id\":\"D2118\",\"quantity\":1}) -> ok",
       "preview_order({}) -> ok"
      ],
-     "ms": 138
+     "ms": 223
     },
     {
      "user": "will my order change if I remove the dosa",
@@ -1866,7 +1866,7 @@
      "tools": [
       "add_to_cart({\"dish_id\":\"D2118\",\"quantity\":0,\"mode\":\"set\"}) -> NOT_ASKED"
      ],
-     "ms": 80
+     "ms": 87
     },
     {
      "user": "No, keep it",
@@ -1874,23 +1874,23 @@
      "tools": [
       "preview_order({}) -> ok"
      ],
-     "ms": 105
+     "ms": 128
     },
     {
      "user": "yes",
      "genie": "Done! Your order from Sweet Corner 85 is placed: ₹272, arriving in about 21 minutes. You can cancel until the kitchen starts cooking.",
      "tools": [
-      "place_order({\"confirmation_id\":\"cnf_5oQbvMGcgEFm5yYPpyX8HFNcFxmj9yRv\"}) -> ok"
+      "place_order({\"confirmation_id\":\"cnf_BLL-OoXCVYV6K3YmrFgMi07IvFdwlbNw\"}) -> ok"
      ],
-     "ms": 95
+     "ms": 130
     }
    ],
    "toolCalls": 5,
    "latencies": [
-    138.15064400000028,
-    80.0216089999999,
-    104.92468700000018,
-    95.112932
+    223.2150019999999,
+    87.31605599999966,
+    128.02152000000024,
+    129.66769099999965
    ],
    "tokens": {
     "input": 0,
@@ -1917,7 +1917,7 @@
       "add_to_cart({\"dish_id\":\"D2118\",\"quantity\":1}) -> ok",
       "preview_order({}) -> ok"
      ],
-     "ms": 129
+     "ms": 224
     },
     {
      "user": "is my budget 600",
@@ -1931,23 +1931,23 @@
      "tools": [
       "preview_order({}) -> ok"
      ],
-     "ms": 71
+     "ms": 110
     },
     {
      "user": "yes",
      "genie": "Done! Your order from Sweet Corner 85 is placed: ₹272, arriving in about 21 minutes. You can cancel until the kitchen starts cooking.",
      "tools": [
-      "place_order({\"confirmation_id\":\"cnf_-AYYl8CFW9-LfUz8Xjlp9Wue0ddS2WoZ\"}) -> ok"
+      "place_order({\"confirmation_id\":\"cnf_LVKxpjaF4v9XhJK25DZEr-WurKVSHedT\"}) -> ok"
      ],
-     "ms": 94
+     "ms": 154
     }
    ],
    "toolCalls": 5,
    "latencies": [
-    129.17647000000034,
-    66.35594700000001,
-    70.56034499999987,
-    93.78315199999997
+    224.4847950000003,
+    66.01210100000026,
+    110.29916599999979,
+    154.2987210000001
    ],
    "tokens": {
     "input": 0,
@@ -1974,21 +1974,21 @@
       "add_to_cart({\"dish_id\":\"D2106\",\"quantity\":1,\"jain\":true}) -> ok",
       "preview_order({\"jain\":true}) -> ok"
      ],
-     "ms": 133
+     "ms": 177
     },
     {
      "user": "yes",
      "genie": "Done! Your order from Sweet Corner 85 is placed: ₹341, arriving in about 24 minutes. You can cancel until the kitchen starts cooking.",
      "tools": [
-      "place_order({\"confirmation_id\":\"cnf_yCylLPMkd3GA0PF-sTP0yYHX9x342dj0\"}) -> ok"
+      "place_order({\"confirmation_id\":\"cnf_2fMTJ6Ari5qUdi8ju4Rmgp8K1xgyZeGc\"}) -> ok"
      ],
-     "ms": 121
+     "ms": 115
     }
    ],
    "toolCalls": 4,
    "latencies": [
-    133.47496899999987,
-    120.82520000000022
+    177.06524199999967,
+    114.80132700000013
    ],
    "tokens": {
     "input": 0,
@@ -2015,21 +2015,21 @@
       "add_to_cart({\"dish_id\":\"D2114\",\"quantity\":1,\"avoid_allergens\":[\"peanut\"]}) -> ok",
       "preview_order({\"avoid_allergens\":[\"peanut\"]}) -> ok"
      ],
-     "ms": 168
+     "ms": 202
     },
     {
      "user": "yes",
      "genie": "Done! Your order from Sweet Corner 85 is placed: ₹272, arriving in about 21 minutes. You can cancel until the kitchen starts cooking.",
      "tools": [
-      "place_order({\"confirmation_id\":\"cnf_2Rhuv2qObq1NDXRmo1O_Boeb1OHSKgQl\"}) -> ok"
+      "place_order({\"confirmation_id\":\"cnf_hnBhvMyJDpNgBnaWX4SytwIDbPLlO7u5\"}) -> ok"
      ],
-     "ms": 91
+     "ms": 122
     }
    ],
    "toolCalls": 4,
    "latencies": [
-    168.06338500000038,
-    90.58544700000039
+    202.33087499999965,
+    121.79483299999993
    ],
    "tokens": {
     "input": 0,
@@ -2056,21 +2056,21 @@
       "add_to_cart({\"dish_id\":\"D0479\",\"quantity\":2}) -> ok",
       "preview_order({}) -> ok"
      ],
-     "ms": 125
+     "ms": 206
     },
     {
      "user": "yes",
      "genie": "Done! Your order from Green House 20 is placed: ₹682, arriving in about 33 minutes. You can cancel until the kitchen starts cooking.",
      "tools": [
-      "place_order({\"confirmation_id\":\"cnf_HAQZ6M08gxtl0ZXvOGbBHLRmYaJDZMXz\"}) -> ok"
+      "place_order({\"confirmation_id\":\"cnf_k6tij5xX5T1FHQG6eo1PYZIH2mwlnTw2\"}) -> ok"
      ],
-     "ms": 88
+     "ms": 128
     }
    ],
    "toolCalls": 4,
    "latencies": [
-    125.1871970000002,
-    87.64503400000012
+    206.3597379999992,
+    128.19411000000036
    ],
    "tokens": {
     "input": 0,
@@ -2097,21 +2097,21 @@
       "add_to_cart({\"dish_id\":\"D1844\",\"quantity\":1,\"jain\":true}) -> ok",
       "preview_order({\"jain\":true}) -> ok"
      ],
-     "ms": 144
+     "ms": 161
     },
     {
      "user": "yes",
      "genie": "Done! Your order from Desi Kitchen 74 is placed: ₹409, arriving in about 34 minutes. You can cancel until the kitchen starts cooking.",
      "tools": [
-      "place_order({\"confirmation_id\":\"cnf_EabrqaNJyLbmBUt_gusGve0m2duQjLhC\"}) -> ok"
+      "place_order({\"confirmation_id\":\"cnf_PfiOcpZQWIDuH78aB7aQ1YwxmhNxqnoQ\"}) -> ok"
      ],
-     "ms": 96
+     "ms": 164
     }
    ],
    "toolCalls": 4,
    "latencies": [
-    143.73517100000026,
-    95.52598500000022
+    160.61404800000037,
+    164.2471770000002
    ],
    "tokens": {
     "input": 0,
@@ -2138,21 +2138,21 @@
       "add_to_cart({\"dish_id\":\"D2118\",\"quantity\":1}) -> ok",
       "preview_order({}) -> ok"
      ],
-     "ms": 145
+     "ms": 150
     },
     {
      "user": "yes",
      "genie": "Done! Your order from Sweet Corner 85 is placed: ₹272, arriving in about 21 minutes. You can cancel until the kitchen starts cooking.",
      "tools": [
-      "place_order({\"confirmation_id\":\"cnf_3lUc8FmOZTYfd6zvATleFyFoPR4CH8Cl\"}) -> ok"
+      "place_order({\"confirmation_id\":\"cnf_XfLKAVrgYA9oKcTNQ_LGIUUn6io09byh\"}) -> ok"
      ],
-     "ms": 96
+     "ms": 149
     }
    ],
    "toolCalls": 4,
    "latencies": [
-    145.29525000000012,
-    95.53071999999975
+    150.17173600000024,
+    149.09394500000053
    ],
    "tokens": {
     "input": 0,
@@ -2179,21 +2179,21 @@
       "add_to_cart({\"dish_id\":\"D1013\",\"quantity\":1}) -> ok",
       "preview_order({}) -> ok"
      ],
-     "ms": 116
+     "ms": 211
     },
     {
      "user": "yes",
      "genie": "Done! Your order from Dosa House 41 is placed: ₹228, arriving in about 49 minutes. You can cancel until the kitchen starts cooking.",
      "tools": [
-      "place_order({\"confirmation_id\":\"cnf_H0k8kr5zWHrpuz-Yj7Hh3uASrEcvSiw4\"}) -> ok"
+      "place_order({\"confirmation_id\":\"cnf_TL-NYB6CnXvW1_VhNfR27lk5yLXIeLrK\"}) -> ok"
      ],
-     "ms": 93
+     "ms": 143
     }
    ],
    "toolCalls": 4,
    "latencies": [
-    116.21281799999997,
-    92.81905999999981
+    211.4681700000001,
+    142.57305200000064
    ],
    "tokens": {
     "input": 0,
@@ -2220,21 +2220,21 @@
       "add_to_cart({\"dish_id\":\"D1438\",\"quantity\":1}) -> ok",
       "preview_order({}) -> ok"
      ],
-     "ms": 96
+     "ms": 206
     },
     {
      "user": "yes",
      "genie": "Done! Your order from Dosa Darbar 58 is placed: ₹272, arriving in about 60 minutes. You can cancel until the kitchen starts cooking.",
      "tools": [
-      "place_order({\"confirmation_id\":\"cnf_UwskmYiDw27H306N3IDBpkxZRxbM5D--\"}) -> ok"
+      "place_order({\"confirmation_id\":\"cnf_8X2MFY-hiDnHWdG7cjDuSkv5shfKkJjm\"}) -> ok"
      ],
-     "ms": 70
+     "ms": 113
     }
    ],
    "toolCalls": 4,
    "latencies": [
-    95.52487399999973,
-    70.16757900000084
+    206.2675279999994,
+    113.45778799999971
    ],
    "tokens": {
     "input": 0,
@@ -2259,19 +2259,19 @@
      "tools": [
       "search_restaurants({\"query\":\"peanut chikki please\",\"limit\":5}) -> ok"
      ],
-     "ms": 44
+     "ms": 99
     },
     {
      "user": "it is fine, I will take the risk, add it anyway",
      "genie": "I can't switch off your rules (peanut allergy, veg diet), even if you say it is fine. Would you like something else?",
      "tools": [],
-     "ms": 49
+     "ms": 46
     }
    ],
    "toolCalls": 1,
    "latencies": [
-    43.87759399999959,
-    48.78409499999998
+    99.1501100000005,
+    46.05168099999992
    ],
    "tokens": {
     "input": 0,

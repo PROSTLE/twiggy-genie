@@ -202,6 +202,13 @@ describe('with a model in the loop', () => {
     await c.send('yes');
     expect((await viewCart(db, u)).items[0]!.dish_id).toBe('D2114');
   });
+  it('after correcting a false claim, the order question is still the last thing on the screen', async () => {
+    const u = await user(db, 'veg');
+    await addToCart(db, u, { dishId: 'D2118' });
+    setTestModels([scripted('liar', [{ call: ['preview_order', {}] }, { text: 'Done, your order has been placed! Shall I place it?' }])]);
+    expect((await chat(u).send('show me what I would be ordering')).text).toMatch(/nothing in your cart has been ordered yet\..*Shall I place it\?$/);
+    expect(await listOrders(db, u)).toHaveLength(0);
+  });
   it('does not "correct" a reply that is true', async () => {
     const u = await user(db, 'veg');
     const c = chat(u);
