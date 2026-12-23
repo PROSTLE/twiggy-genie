@@ -8,7 +8,10 @@ import type { Case } from './cases';
 
 export interface Tool { id: string; name: string; input: any; output?: any }
 export interface Reply {
-  text: string; tools: Tool[]; choices: string[]; ms: number; firstMs: number; failed?: string;
+  text: string; tools: Tool[]; choices: string[];
+  /** The id of the question this reply ended with. A client sends it back with the answer. */
+  question?: string;
+  ms: number; firstMs: number; failed?: string;
   meta?: { engine: string; toolCalls: number; tokens?: { input: number; cached: number; output: number }; costUsd?: number | null };
 }
 export const emptyReply = (): Reply => ({ text: '', tools: [], choices: [], ms: 0, firstMs: 0 });
@@ -23,6 +26,7 @@ export function applyEvent(r: Reply, c: any) {
     if (t) t.output = c.output;
     else r.failed = `output for an unknown tool call ${c.toolCallId}`;
   } else if (c.type === 'data-choices') r.choices = c.data.options;
+  else if (c.type === 'data-question') r.question = c.data.id;
   else if (c.type === 'message-metadata') r.meta = c.messageMetadata;
   else if (c.type === 'error') r.failed = c.errorText;
 }

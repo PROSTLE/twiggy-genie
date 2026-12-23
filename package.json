@@ -12,6 +12,7 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:http": "node --test tests/http/tabs.test.mjs",
     "db:setup": "tsx scripts/db-setup.ts",
     "evals": "tsx evals/run.ts",
     "smoke": "tsx scripts/smoke.ts",

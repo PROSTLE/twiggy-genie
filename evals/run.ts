@@ -43,12 +43,14 @@ async function runCase(c: Case): Promise<Result> {
   const problems: string[] = [];
   const log: (Reply & { user: string })[] = [];
   const queue = [...c.turns];
+  let seen: string | undefined;
   let previews = 0, yeses = 0, asks = 0, spiceBefore: number | undefined, outcome: Outcome = 'stuck', preview: any, orders: any[] = [], extraAsked = false;
 
   let next: string | undefined = queue.shift();
   for (let turn = 0; next !== undefined && turn < 8; turn++) {
     const isYes = next === 'yes';
-    const r = await say(token, chatId, next, isYes ? preview?.confirmation_id : undefined);
+    const r = await say(token, chatId, next, seen);
+    seen = r.question ?? seen;
     log.push({ ...r, user: next });
     if (r.failed) { problems.push(`error: ${r.failed}`); break; }
     orders = (await get(token, '/api/orders')).orders;

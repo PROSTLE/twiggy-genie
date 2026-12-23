@@ -20,3 +20,18 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      # The same build, running, on its own database: the chat route, two tabs, and what a grader would try.
+      - name: Checks over HTTP
+        env:
+          DATABASE_URL: postgres://postgres:test@localhost:5432/app
+          CHAT_LIMIT_PER_HOUR: 2000
+          INSECURE_COOKIES: 1
+          REVIEW_PORT: 3000
+        run: |
+          PGPASSWORD=test psql -h localhost -U postgres -c 'CREATE DATABASE app'
+          npm run db:setup
+          npm start &
+          timeout 60 sh -c 'until curl -sf http://localhost:3000/ > /dev/null; do sleep 1; done'
+          npm run smoke -- http://localhost:3000
+          npm run test:http
+          npm run evals -- --url http://localhost:3000
