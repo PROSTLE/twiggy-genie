@@ -110,9 +110,19 @@ export function Genie(props: Props) {
     wasBusy.current = busy;
   }, [busy, last, speak]);
 
-  // Follow the conversation, unless the reader has scrolled up.
+  // Follow the conversation, unless the reader has scrolled up. The order card grows its buttons a moment
+  // after the text, so this watches the page itself and not only the messages.
   const near = useRef(true);
-  useEffect(() => { if (near.current) log.current?.scrollTo({ top: log.current.scrollHeight }); }, [messages, status]);
+  useEffect(() => {
+    const el = log.current;
+    if (!el) return;
+    const follow = () => { if (near.current) el.scrollTo({ top: el.scrollHeight }); };
+    const grows = new MutationObserver(follow), resizes = new ResizeObserver(follow);
+    grows.observe(el, { childList: true, subtree: true, characterData: true });
+    resizes.observe(el);
+    follow();
+    return () => { grows.disconnect(); resizes.disconnect(); };
+  }, []);
 
   const change = useCallback(() => box.current?.focus(), []);
   const setQuantity = async (dish_id: string, quantity: number) => {

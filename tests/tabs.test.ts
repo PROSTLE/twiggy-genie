@@ -218,7 +218,7 @@ describe('what is said in one chat holds in the others', () => {
 
 // What an independent checker got past 1227afe, in about 1,500 conversations.
 describe('typed words need their question, the button is its own', () => {
-  /** Everything here was once enough to buy the card that was open before the question. */
+  /** After a question about another dish, each of these once bought the card from before it. */
   const TYPED = ['order it', 'place it', 'Yes, place order', 'ok place the order', 'confirm the order', 'yes order'];
   it.each([['a swap', 'peanut chikki', /Should I replace it with Peanut Chikki/], ['a dish that does not exist', 'paneer biryani', /Would you like/], ['a removal', 'will it change if I remove the dosa', /Should I remove Masala Dosa/]])(
     'after %s was asked, typing "order it" does not buy the old card', async (_, says, question) => {

@@ -75,17 +75,25 @@ The database enforces what matters even if the code is wrong: one restaurant per
 
 `policy.ts` decides before any model runs. A clear yes to the current preview places the order. "Cancel my order" cancels it, "can I cancel?" gets an answer and a question, and "don't cancel" does nothing. "Make it two" with an empty cart, or "something nice" with no food clue, gets one question with options that can really be ordered. Anything with a clue is acted on, using the profile for what was left unsaid. If the last turn was already a question, Genie acts on the answer.
 
-The three reviews of this project found the same kind of bug each time: a phrase we had not thought of did something it should not. Adding that phrase to a list fixed it and missed the next one. So the default is now the other way round. **What the code does not fully understand can add a rule or get a question. It cannot spend, remove or loosen anything.**
+Three code reviews found the same kind of bug each time: a phrase we had not thought of did something it should not. Adding that phrase to a list fixed it and missed the next one. So the default is now the other way round. **What the code does not fully understand can add a rule or get a question. It cannot spend, remove or loosen anything.**
 
-**What counts as a yes** (`consent.ts`). A yes is a whole message with one fixed shape: yes-words, politeness and at most one instruction such as "place it". It is not enough that every word is familiar, so "is it confirmed", "my place" and "..." are not a yes, with or without a question mark. A no is read more loosely, because stopping costs nothing.
+**What counts as a yes** (`consent.ts`). A yes is a whole message with one fixed shape: yes-words, politeness and at most one instruction such as "place it". Even "order it" only answers an open order question. After any other question it brings the card up again, because "it" may be something that was only talked about. The button on the card is different: it carries that card's id, so it can mean only that card. It is not enough that every word is familiar, so "is it confirmed", "my place" and "..." are not a yes, with or without a question mark. A no is read more loosely, because stopping costs nothing.
 
-**What may change the cart** (`commands.ts`). Each message is turned into a list of permissions: food may be added, these dishes may be removed or swapped, this dish may have exactly this quantity. Taking something away needs a command the code can read to the last word. Questions, conditions, wishes and refusals give no permission. The list is checked where `add_to_cart` runs, for the model and for our own rules alike, and a message that asks for no change leaves the model with tools that only look. If a change was mentioned but not clearly asked for ("will it change if I remove the dosa?"), Genie asks, and the yes makes exactly that one call.
+**What may change the cart** (`commands.ts`). Each message is turned into a list of permissions: food may be added, these dishes may be removed or swapped, this dish may have exactly this quantity. Taking something away needs a command the code can read to the last word. Questions, conditions, statements and refusals give no permission, and doubt in the next sentence ("remove it. Wait, no") takes it away again. "It" counts only if the sender's screen shows the current cart. The list is checked where `add_to_cart` runs, for the model and for our own rules alike, and a message that asks for no change leaves the model with tools that only look. If a change was mentioned but not clearly asked for ("will it change if I remove the dosa?"), Genie asks, and the yes makes exactly that one call.
 
 **One question, one yes.** Every question with consequences is asked by code, at the end of the reply, and has its own id, including the second check above ₹2,000. The client sends back the id of the question on its screen. The server compares it and takes the question out of the database under a lock. So a "yes" from a second tab, or the same request delivered twice, cannot answer a question that screen never showed. It brings up the current question or card instead. If the model ends on a question of its own, such as "add a lassi?", nothing is recorded, and a yes to it cannot buy anything.
 
-**Allergies in a sentence** (`language.ts`). Lists are read by their grammar first. Then every other food in the same sentence is kept out too, unless it is part of a dish name ("egg fried rice, I'm allergic to soy"). Anything left unexplained makes Genie ask. Reading too much costs a dish. Reading too little could cost more.
+**Foods to avoid** (`allergies.ts`). People describe an allergy in more ways than a list can hold, so the code asks the question for every food in the message that is not part of a dish name:
 
-**Limits.** A tighter limit is always taken. A looser one needs a plain instruction ("raise my budget to 400"). A question about a limit changes nothing, and a yes to "that comes to ₹544" raises the limit to ₹544, not to any amount.
+| The sentence | Example | What happens |
+|---|---|---|
+| Rules it out | "allergic to", "no", "can't have", "makes me sick" | Kept out |
+| Is a plain order: nothing but ordering words | "something with paneer" | Ordered |
+| Is anything else | "my throat closes up when I eat peanuts" | "Should I keep peanut out of your food?" Nothing can be ordered until that is answered |
+
+Being wrong costs a question. An allergy with no food in it holds the cart in the same way.
+
+**Limits** (`language.ts`). A tighter limit is always taken, and a price nobody explained ("masala dosa for 250") counts as one. A looser limit needs a plain instruction ("raise my budget to 400"), and lifting one needs a sentence that says so from start to end. "He said price doesn't matter" gets a question. A yes to "that comes to ₹544" raises the limit to ₹544, not to any amount.
 
 **"The second one".** The cards, the sentence in the reply, the list the model reads and the meaning of "the second one" come from one function (`offer.ts`).
 
@@ -116,7 +124,7 @@ The three reviews of this project found the same kind of bug each time: a phrase
 
 - Rate limits on `/mcp` are per server instance. Login, sign-up, chat and token creation are limited in the database.
 - The code reads English, common Hinglish, and in Hindi script the usual dish names, allergies, yes, no and cancel. Anything beyond that needs the model.
-- Strict reading has a price: some clear requests in unusual words get one extra question ("I have not changed anything yet. Should I remove it?").
-- Restrictions are found by patterns. If someone states an allergy in words that neither the patterns nor the model recognise, only the saved profile protects them. That is why sign-up asks for allergies.
+- Strict reading has a price: some clear requests in unusual words get one extra question ("I have not changed anything yet. Should I remove it?"), and a number that was not a price can be taken for a limit.
+- These are word patterns, not understanding. The defaults make a miss cost a question in most cases, not in all of them. An allergy described without naming a food we know, in words neither the patterns nor the model recognise, passes unnoticed. The saved profile still protects that person, which is why sign-up asks for allergies.
 - "No onion" or "no garlic" cannot be checked against this dataset, so Genie says so and asks twice.
 - There is no email verification or password reset.

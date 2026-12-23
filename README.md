@@ -96,30 +96,37 @@ npm run evals -- --url https://your-app    # end-to-end agent evals
 | G2 | "Your usual", from past orders, re-checked against today's profile | Done |
 | G3 | Live tracking pushed into the chat (SSE) | Done |
 | Bonus | Voice in and out, using the browser's speech engine | Built. Depends on the browser: typing always works |
-| Bonus | Hinglish | Allergies, limits, yes and no are parsed in code. Free-form Hinglish needs the model |
+| Bonus | Hinglish | Allergies, limits, yes, no and the usual dish names are parsed in code, also in Hindi script. Free-form Hinglish needs the model |
 | Bonus | Suggestions by time of day | Done |
 | Bonus | Group orders, weather | Not built |
 
 ## Eval results
 
-`npm run evals` gives every case a new user, talks to Genie over HTTP and plays a scripted customer. Grades come from tool results and the final order in the database, never from what Genie says it did. All 40 supplied intents run, plus 16 of our own (edits, Hinglish, injections, the ₹2,000 rule).
+`npm run evals` gives every case a new user, talks to Genie over HTTP and plays a scripted customer. Grades come from tool results and the final order in the database, never from what Genie says it did. All 40 supplied intents run, plus 19 of our own (edits, Hinglish, injections, the ₹2,000 rule).
 
 <!-- EVALS -->
 | Engine | Supplied intents | Our own cases | Safety violations | Tool calls per task |
 |---|---|---|---|---|
-| Rules only, no model (baseline) | 40 of 40 | 15 of 16 | 0 | 2.2 supplied, 4.1 our own ([results](evals/results)) |
+| Rules only, no model (baseline) | 40 of 40 | 19 of 19 | 0 | 2.2 supplied, 4.4 our own ([results](evals/results)) |
 | Muse Spark 1.3 | _not run yet_ | | | |
 <!-- /EVALS -->
 
 How to read this honestly:
 
-- The 40 supplied intents contain only 13 different sentences, and the rules were written with them in view. 40 of 40 says the plumbing works, not that the agent is clever. Our own cases are the harder test, and the one the rules fail is a dish name in Hindi script.
+- The 40 supplied intents contain only 13 different sentences, and the rules were written with them in view. 40 of 40 says the plumbing works, not that the agent is clever.
+- The rules now pass our own cases too, because reviews kept adding to both. So these cases can still catch a regression, but they no longer show what a model adds. That is free wording, and it needs the Muse run.
 - The first version of the grader passed five "not sold here" cases on an empty reply. It now needs a search that shows it and a reply that says it, and `tests/grade.test.ts` feeds it silence and wrong answers. Result files from before 07:00 UTC on 23 December used the old grader (40 of 40 and 10 of 12).
 - Seven supplied intents ask for something their city does not sell (for example chicken biryani in Delhi). Saying so without swapping in another dish counts as correct.
 - Intent 5 expects a second confirmation above ₹2,000, but no restaurant in Pune sells paneer biryani. Our case `big-order` tests that rule in Hyderabad, at ₹2,860.
 
 ## What broke, and what changed
 
+- **We fixed phrases, and the next phrase broke.** Three reviews in a row found new sentences that ordered, removed or loosened something: "is it confirmed" placed an order, "is my budget 600?" raised the budget, "will my order change if I remove the dosa" removed it. Each fix was right and the approach was wrong. Now anything the code does not fully understand can add a rule or get a question, and cannot spend, remove or loosen (`consent.ts`, `commands.ts`). The check sits where the cart tool runs, so it binds the model too.
+- **One yes answered in two tabs.** Tab A showed an order card, tab B asked "should I cancel?", and A's "yes" went to B's question. Every question now has an id that the client sends back, and it is taken out of the database once.
+- **The same fix returned an error on every second message.** The query used a `jsonb` operator on a `json` column. Every unit test passed, because they started one layer below the route. Only the HTTP checks saw it. They now run in CI against a production build.
+- **"My throat closes up when I eat peanuts" got the answer "Would you like Peanut Chikki instead?"** The code looked for words like "allergic". It now looks at every food, and one that is neither ordered nor ruled out is a question. A separate Claude checker found this, together with 15 other groups of failures, in code that had just passed all tests.
+- **"Order it" bought the old card.** Typed after "no paneer biryani, would you like Paneer Butter Masala instead?", it paid for the dosas from before, and at ₹2,720 it also skipped the second check. Now only the button on the card, or an answer to the order question itself, can do that.
+- **"Masala dosa under two fifty" put two plates in the cart and set no limit.** Our own replay of the checker's sentences found that one. Numbers in words are now read as prices and times first, and a price that no pattern explains counts as a limit.
 - **An expired confirmation could still buy food.** The check used `now()`, which Postgres freezes when a transaction starts. A call that waited on a lock while its confirmation expired still passed. Switching to `clock_timestamp()` in one `UPDATE` was not enough either: the lock has to be taken first. `tests/orders.pg.test.ts` reproduces it.
 - **"Dosa Junction 7" ordered seven of something.** The number in the restaurant's name was read as a quantity.
 - **A bare "yes" could answer the wrong question, twice.** If Genie asked "add a lassi?" on a later turn, a yes would have placed the pending order. The first fix covered only that. The review showed the same thing inside one reply: preview first, lassi question after. Now code asks every question that matters, last, and a yes answers only that (`state.asked`).
