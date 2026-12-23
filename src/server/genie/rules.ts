@@ -3,12 +3,15 @@
  * so the live demo keeps working when the model is down, over quota or not configured.
  * It is also the baseline the evals compare the model against.
  */
-import { parseQuery } from '../../core/catalogue';
+import { parseQuery, restaurants } from '../../core/catalogue';
 import { quantityIn, wantsCancelOrder } from '../../core/language';
 import { plain, type ToolOutput, type TurnTools } from './agent';
 
 type Usual = { name: string; dish_id: string; restaurant: string }[];
 const rupees = (n: number) => `₹${n}`;
+const NAMES = restaurants.map((r) => r.name.toLowerCase());
+/** "Dosa Junction 7" is a name, not seven of something. Dish ids are not quantities either. */
+export const withoutNames = (text: string) => NAMES.reduce((t, n) => t.replaceAll(n, ' '), text.toLowerCase()).replace(/\b[dr]\d{3,4}\b/g, ' ');
 
 export async function runRules(t: TurnTools, usual: Usual) {
   const text = t.text.toLowerCase();
@@ -40,7 +43,7 @@ export async function runRules(t: TurnTools, usual: Usual) {
   // ---- changes to the cart
   const q = parseQuery(text);
   const line = cart.items.find((i) => q.terms.some((w) => i.name.toLowerCase().includes(w))) ?? (cart.items.length === 1 ? cart.items[0] : undefined);
-  const quantity = quantityIn(text);
+  const quantity = quantityIn(withoutNames(text));
   if (line) {
     if (/\b(remove|hata|delete|drop)\b/.test(text)) {
       await run('add_to_cart', { dish_id: line.dish_id, quantity: 0, mode: 'set' });
@@ -73,6 +76,7 @@ export async function runRules(t: TurnTools, usual: Usual) {
   }
   const best = s.restaurants[0]?.matching_dishes[0];
   if (!best) return say(explainNothing(s, t));
+  if ((s.notes as string[]).some((n) => n.includes('does not sell'))) return say(`${s.restaurants[0].name} doesn't sell that. Would you like something else from its menu?`);
   const a = await run('add_to_cart', { dish_id: best.dish_id, quantity: quantity ?? 1 });
   if (!a.ok) return say(a.error?.code === 'CART_RESTAURANT_MISMATCH' ? `Your cart has food from ${cart.restaurant?.name}. Should I replace it with ${best.name}?` : plain(a.error?.message));
   say(`I picked ${best.name} from ${s.restaurants[0].name}: ${rupees(best.price)}, about ${best.eta.minutes} minutes.`);

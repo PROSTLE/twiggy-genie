@@ -90,7 +90,7 @@ export type DishView = ReturnType<typeof dishView>;
 const STOP = new Set(('a am an and any anything are arrive arrives at be bhai chahiye can day deliver delivered delivery dinner do eat food foods for from fast get give good ' +
   'hai have hungry i in indian is it item items karo kuch kuchh ka ke ki lao light like lunch breakfast make me meal meals mein menu min mins minute minutes mujhe my near nearby nice of on one or ' +
   'order please plz quick quickly recommend recommended restaurant restaurants show snack snacks some something suggest than that the their there they to today tonight under ' +
-  'up us want wants we whatever which with within dish dishes place places best top open now khana khaana accha badhiya two three four five people person office home allergic allergy please thanks m s t ve ll mangao manga mangwao bhook bhookh lagi hu hoon chalo yummy tasty delicious surprise really very hello hey hi').split(' '));
+  'up us want wants we whatever which with within dish dishes place places best top open now khana khaana accha badhiya two three four five people person office home allergic allergy please thanks m s t ve ll mangao manga mangwao bhook bhookh lagi hu hoon chalo yummy tasty delicious surprise really very log logon liye halka sa wala wali koi mangwana hello hey hi').split(' '));
 const RESPELL: Record<string, string> = {
   biriyani: 'biryani', briyani: 'biryani', biryanis: 'biryani', panner: 'paneer', panir: 'paneer', idly: 'idli', dosai: 'dosa', wada: 'vada', vadas: 'vada',
   prawns: 'prawn', shrimp: 'prawn', shrimps: 'prawn', eggs: 'egg', anda: 'egg', aaloo: 'aloo', daal: 'dal', chole: 'chole', murgh: 'chicken', machli: 'fish', crabs: 'crab',
@@ -200,6 +200,7 @@ export function search(input: SearchInput) {
 
   // 1. What did they ask for? An exact restaurant name wins, then dish names, then partial restaurant names.
   //    ("Dosa Cafe 8" sells street food, so a restaurant's name says nothing about its menu.)
+  const extraNotes: string[] = [];
   const wanted = tokenize(input.query ?? '').join(' ');
   const exact = local.filter((r) => wanted && ` ${wanted} `.includes(` ${tokenize(r.name).join(' ')} `));
   let pool: Dish[] = [];
@@ -207,6 +208,15 @@ export function search(input: SearchInput) {
   if (exact.length) {
     matchedBy = 'restaurant';
     pool = exact.flatMap((r) => getMenu(r.id));
+    // "idli sambar from Dosa Darbar 58": the rest of the words pick from that menu.
+    const nameWords = new Set(exact.flatMap((r) => [...nameTokens(r.name)]));
+    const rest = exact.reduce((q, r) => q.replace(tokenize(r.name).join(' '), ' '), wanted);
+    const dishWords = parseQuery(rest).terms.filter((t) => VOCAB.has(t) || !nameWords.has(t));
+    if (dishWords.length) {
+      const picked = pool.filter((d) => dishWords.every((t) => dishTokens.get(d.id)!.has(t)));
+      if (picked.length) pool = picked;
+      else extraNotes.push(`${exact.map((r) => r.name).join(', ')} does not sell ${dishWords.join(' ')}. These are its other dishes: offer them and let the user choose.`);
+    }
   } else if (terms.length) {
     matchedBy = 'dish';
     pool = local.flatMap((r) => getMenu(r.id)).filter(matchesTerms);
@@ -243,7 +253,7 @@ export function search(input: SearchInput) {
   const found = group(hits, input, limit);
 
   // 3. Nothing left? Say why, and offer something close that is clearly labelled as different.
-  const notes: string[] = [];
+  const notes: string[] = extraNotes;
   let alternatives: ReturnType<typeof group> = [];
   let didYouMean: { restaurant_id: string; name: string; is_open: boolean }[] = [];
   let availableIn: string[] = [];

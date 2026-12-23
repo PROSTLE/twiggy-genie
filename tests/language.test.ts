@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { cityCentre, search } from '../src/core/catalogue';
-import { dropsLimit, isExplicitNo, isExplicitYes, limitsIn, restrictionsIn, wantsCancelOrder } from '../src/core/language';
+import { withoutNames } from '../src/server/genie/rules';
+import { quantityIn, dropsLimit, isExplicitNo, isExplicitYes, limitsIn, restrictionsIn, wantsCancelOrder } from '../src/core/language';
 
 describe('restrictions stated in a message', () => {
   it.each([
@@ -45,4 +46,10 @@ describe('yes and no', () => {
     'not a yes: %s', (t) => expect(isExplicitYes(t)).toBe(false));
   it.each(['no', 'nope', 'no thanks', 'nahi', 'rehne do', 'cancel', "don't place it"])('no: %s', (t) => expect(isExplicitNo(t)).toBe(true));
   it('separates cancelling an order from saying no', () => expect(['cancel my order', 'no', 'order cancel kar do'].map(wantsCancelOrder)).toEqual([true, false, true]));
+});
+
+describe('quantities', () => {
+  it.each([['chicken biryani for two', 2], ['order 10 paneer biryanis for the office', 10], ['make it two', 2], ['make it 3', 3], ['do kar do', 2], ['ek masala dosa', 1], ['a dessert under 150', undefined],
+    ['something spicy under 300 that arrives in 30 minutes', undefined], ['Dosa Junction 7', undefined], ['2 gulab jamun from Dosa Junction 7', 2], ['haan, order kar do', undefined], ['Add Masala Dosa (D0001) from Chaat Hub 1', undefined]])(
+    '%s -> %s', (text, n) => expect(quantityIn(withoutNames(text))).toBe(n));
 });

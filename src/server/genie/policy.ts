@@ -38,6 +38,7 @@ export type Decision =
   | { kind: 'place' }
   | { kind: 'decline' }
   | { kind: 'raise_limit' }
+  | { kind: 'preview' }
   | { kind: 'ask'; question: string; options: string[] }
   | { kind: 'agent' };
 
@@ -53,6 +54,7 @@ export function decide(message: string, state: GenieState, cart: CartLineLite[],
     if (isExplicitYes(text) && (state.pending.justAsked || /\b(place|order|confirm|book)\b/i.test(text))) return { kind: 'place' };
     if (isExplicitNo(text)) return { kind: 'decline' };
   }
+  if (cart.length > 0 && /^(review|preview|check ?out)( my| the)?( order| cart)?[.!]*$/i.test(text)) return { kind: 'preview' };
   if (state.awaiting === 'raise_limit' && isExplicitYes(text)) return { kind: 'raise_limit' };
   if (state.awaiting === 'clarification') return { kind: 'agent' };
   if (wantsCancelOrder(text)) return { kind: 'agent' };

@@ -247,7 +247,7 @@ export function previewOrder(db: Db, userId: string, limits: { maxTotal?: number
       ...view,
       deliver_to: deliverTo(p),
       checks: [
-        `Fits your diet (${who.vegOnly && who.diet !== 'jain' ? 'veg' : who.diet})`,
+        ...(who.diet === 'nonveg' && !who.vegOnly ? [] : [`Fits your diet (${who.vegOnly && who.diet !== 'jain' ? 'veg' : who.diet})`]),
         ...[...who.allergens, ...who.otherAllergies].map((a) => reasons.includes('UNVERIFIED_ALLERGEN') ? `Not tagged as containing ${a.replace('_', ' ')}` : `No ${a.replace('_', ' ')}`),
         `${view.restaurant!.name} is open`,
         ...(limits.maxTotal !== undefined ? [`Within your ₹${limits.maxTotal} limit`] : []),

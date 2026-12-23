@@ -133,6 +133,8 @@ export function genieTurn(turn: Turn, onEnd: (messages: GenieMessage[], state: G
           state.limits.maxTotal = undefined;
           state.awaiting = undefined;
           await previewAndAsk(tools);
+        } else if (decision.kind === 'preview') {
+          await previewAndAsk(tools);
         } else if (decision.kind === 'ask') {
           say(decision.question);
           choices(decision.options);

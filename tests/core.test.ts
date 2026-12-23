@@ -121,6 +121,12 @@ describe('search', () => {
     expect(names(find('Chennai', who('nonveg'), { query: 'chiken briyani' })).every((n) => n.includes('Chicken Biryani'))).toBe(true);
     expect(find('Bengaluru', who('nonveg'), { query: 'Dosa Junction 7' }).restaurants.map((r) => r.restaurant_id)).toEqual(['R007']);
   });
+  it('reads "dish from restaurant"', () => {
+    const r = find('Hyderabad', who('veg'), { query: 'idli sambar from Dosa Darbar 58' });
+    expect(r.restaurants.map((x) => x.restaurant_id)).toEqual(['R058']);
+    expect(names(r).every((n) => n.startsWith('Idli Sambar'))).toBe(true);
+    expect(find('Hyderabad', who('veg'), { query: 'pizza from Dosa Darbar 58' }).notes[0]).toContain('does not sell pizza');
+  });
   it('never leaks restaurant-written text', () => {
     for (const city of Object.keys(cityCentre)) {
       const text = JSON.stringify(find(city, who('nonveg'), { limit: 20 }));
