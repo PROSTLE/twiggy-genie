@@ -187,10 +187,13 @@ export function genieTurn(turn: Turn, onEnd: (messages: GenieMessage[], state: G
         const more = wasAllergyTalk && !here ? onlyFoods(text) : null; // right after an allergy: "and peanuts"
         const none = here && saysNone(text);
         const named = kept === 'out' && asked?.kind === 'keep_out' ? asked.foods : none ? [] : here ? allergiesNamed(text) : more?.more ? more.foods : said.allergens;
-        const doubtful = kept || here ? { foods: [], words: [], rest: '' } : more && !more.more ? { foods: more.foods, words: more.foods.map(labelOf), rest: '' } : doubtfulIn(text);
+        const doubtful = kept || none ? { foods: [], words: [], rest: '' } : more && !more.more ? { foods: more.foods, words: more.foods.map(labelOf), rest: '' } : doubtfulIn(text);
         doubtful.foods = doubtful.foods.filter((f) => !onFile.includes(f) && !named.includes(f));
-        if (held) named.push(...doubtful.foods.splice(0)); // there is a question about foods already, so this is part of the answer
-        const settled = held && (kept !== undefined || (here && !asked?.stale && asked?.kind === 'which_allergy' && (none || (named.length > 0 && named.every(isKnownAllergen) && !said.unclear && !namesMore(text)))));
+        // While a question about foods is open, a doubtful food is kept out at once. It does not answer the question:
+        // "doctor said to stay away from milk" says nothing about what the son is allergic to.
+        const aside = held ? doubtful.foods.splice(0) : [];
+        named.push(...aside);
+        const settled = held && (kept !== undefined || (here && !aside.length && !asked?.stale && asked?.kind === 'which_allergy' && (none || (named.length > 0 && named.every(isKnownAllergen) && !said.unclear && !namesMore(text)))));
         const unclear = !settled && !(here && held) && ((Boolean(said.unclear) && !(onFile.length > 0 && ALREADY_KNOWN.test(text))) || strangeIn(text).length > 0);
         state.avoid = tidy([...state.avoid, ...cart.rules.avoid_allergens, ...named]);
         const diet = stricter(stricter(state.diet ?? 'nonveg', cart.rules.diet as Diet | undefined), said.diet);

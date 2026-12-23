@@ -489,7 +489,7 @@ peanut | muungfali se allergy h
 HOLD | moomfali se allergy hai
 peanut | mumphali se allergy hai
 peanut | moongphalli allergy hai
-dana? peanut? | sing dana nahi chalega
+peanut | sing dana nahi chalega
 peanut | kadalai allergy hai
 peanut | kadlekai allergy
 peanut | mujhe sengdana se allergy hai
@@ -889,7 +889,7 @@ HOLD | brinjal allergic
 kiwi pineapple | allergic to kiwi and pineapple
 tree_nut? | my throat closes up with walnuts
 tree_nut? | akhrot badam kaju sab mana hai
-tree_nut? | koi bhi dry fruit nahi hona chahiye
+tree_nut | koi bhi dry fruit nahi hona chahiye
 tree_nut | tree nuts allergy hai mere bete ko
 peanut tree_nut | kid in the family has a severe nut allergy
 HOLD | someone at the table is allergic, need to be careful

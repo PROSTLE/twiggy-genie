@@ -313,10 +313,18 @@ describe('the second round', () => {
       await a.send('peanut chikki');
       await a.send('my son has an allergy');
       await a.send(says);
-      expect((await viewCart(db, u)).rules, says).toMatchObject({ allergy_unclear: true, avoid_allergens: [] });
+      expect((await viewCart(db, u)).rules, says).toMatchObject({ allergy_unclear: true });
       await a.press();
       expect(await orders(u), says).toEqual([]);
     }
+  });
+  it('a second worry while the first is open is kept, and does not answer it', async () => {
+    const u = await user(db, 'veg'), a = open(u);
+    await a.send('my son has an allergy');
+    await a.send('doctor said to stay away from milk');
+    expect((await viewCart(db, u)).rules).toMatchObject({ allergy_unclear: true, avoid_allergens: ['dairy'] });
+    await a.send("my wife can't have egg");
+    expect((await viewCart(db, u)).rules.avoid_allergens).toEqual(['dairy', 'egg']);
   });
   it('an answer with a food we do not know keeps both, and asks on', async () => {
     const u = await user(db, 'veg'), a = open(u);
