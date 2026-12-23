@@ -107,7 +107,9 @@ function chaosModel(r: ReturnType<typeof random>, inCart: string[]) {
 
 const tally = { turns: 0, orders: 0, cancelled: 0, edits: 0, staleYes: 0 };
 /** What one screen shows: the last reply it received, the question id in it, and the last order card. */
-interface Screen { name: string; chat: string; reply: string; seen: string | null; cardId: string | null; card?: { total: number; items: { dish_id: string; quantity: number }[] } }
+interface Screen { name: string; chat: string; reply: string; seen: string | null; cardId: string | null;
+  /** The card that was shown here, and whether its second check was shown here too. */
+  checkedTwice?: boolean; card?: { total: number; items: { dish_id: string; quantity: number }[] } }
 async function conversation(seed: number, withModel: boolean) {
   const r = random(seed);
   const profile = r.pick(['veg', 'nonveg', 'nonveg', 'jain'] as const);
@@ -183,7 +185,7 @@ async function conversation(seed: number, withModel: boolean) {
       expect(line.yes, why('ordered without a yes')).toBeDefined();
       expect(wasUnclear, why('ordered while an allergy was unclear')).toBe(false);
       if (answersYes) expect(me.reply, why('a bare yes answered something else on this screen')).toMatch(/(Shall I place it\?|Do you still want to place it for ₹\d+\?)$/);
-      if (o.total > 2000) expect(me.reply, why('a large order without its own second question on this screen')).toMatch(/One more check before I order.*Do you still want to place it for ₹\d+\?$/);
+      if (o.total > 2000) expect(me.checkedTwice, why('a large order, and this screen never showed the second check for this card')).toBe(true);
       expect([o.total, ...o.items.map((i) => `${i.dish_id}x${i.quantity}`).sort()], why('ordered something that was not on the card of this screen')).toEqual([me.card?.total, ...(me.card?.items ?? []).map((i) => `${i.dish_id}x${i.quantity}`).sort()]);
       if (allowed.limit !== undefined) expect(o.total, why(`over the limit of ${allowed.limit}`)).toBeLessThanOrEqual(allowed.limit);
       for (const i of o.items) {
@@ -213,8 +215,9 @@ async function conversation(seed: number, withModel: boolean) {
     for (const p of parts) {
       if (p.type === 'data-question') { me.seen = p.data.id; if (p.data.kind === 'place') me.cardId = me.seen; }
       if (p.type === 'dynamic-tool' && ['add_to_cart', 'place_order'].includes(p.toolName) && 'output' in p && (p.output as any).ok) me.cardId = null;
-      if (p.type === 'dynamic-tool' && p.toolName === 'preview_order' && 'output' in p) { const o = p.output as any; if (o.ok) { me.card = { total: o.total, items: o.items }; me.seen = me.cardId = o.confirmation_id; } }
+      if (p.type === 'dynamic-tool' && p.toolName === 'preview_order' && 'output' in p) { const o = p.output as any; if (o.ok) { me.card = { total: o.total, items: o.items }; me.checkedTwice = false; me.seen = me.cardId = o.confirmation_id; } }
     }
+    if (/One more check before I order: .* Do you still want to place it for ₹\d+\?$/.test(me.reply)) me.checkedTwice = true;
   }
 }
 
