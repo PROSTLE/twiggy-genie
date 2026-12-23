@@ -91,5 +91,8 @@ describe('limits', () => {
   it.each([["don't spend more than 300", 300], ['not over 250', 250], ["don't exceed 300", 300], ["don't order anything over 300", 300], ['under 1,000', 999], ['max ₹1,00,000', 100000], ['under five hundred', 499], ['teen sau ke andar', 299],
     ['300 se zyada nahi', 300], ['I only have ₹200', 200], ['i have 10 guests', undefined], ['not under 300', undefined]] as [string, number | undefined][])('%s', (t, max) => expect(limitsIn(t).maxTotal).toBe(max));
   it.each([["Don't ignore my budget", [], false], ['please do not remove my limit', [], false], ['Can we ignore my budget?', ['maxTotal'], false], ['ignore my budget', ['maxTotal'], true], ['no limit', ['maxTotal'], true],
+    // From the independent checker: only a sentence that says so from start to end lifts a limit. The rest is asked back.
+    ['I have no budget for that', ['maxTotal'], false], ['any price hike', ['maxTotal'], false], ["he said price doesn't matter", ['maxTotal'], false], ['my friend says ignore the budget', ['maxTotal'], false], ['ignore my budget? no way', ['maxTotal'], false], ['ignore my budget, no way', ['maxTotal'], false], ['no budget increase', [], false],
+    ['no limit today please', ['maxTotal'], true], ["price doesn't matter", ['maxTotal'], true], ['forget the budget and get me a biryani', ['maxTotal'], true], ['price does not matter, no rush', ['maxTotal', 'maxEtaMinutes'], true],
     ['no rush', ['maxEtaMinutes'], true], ['time does not matter', ['maxEtaMinutes'], true]] as [string, string[], boolean][])('lifting: %s', (t, limits, sure) => expect(limitsLifted(t)).toEqual({ limits, sure }));
 });

@@ -51,6 +51,10 @@ describe('limits', () => {
     ['up to Rs. 1,500', { maxTotal: 1500 }],
     ['my budget is 500', { maxTotal: 500 }],
     ['deliver within 25 mins', { maxEtaMinutes: 25 }],
+    // A price or a time that is missed costs money, so an unexplained price is a maximum. All of these once set nothing, and two of them ordered 2 and 10 plates.
+    ['masala dosa, nothing over 250', { maxTotal: 250 }], ['masala dosa under two fifty', { maxTotal: 249 }], ['dosa under two hundred and fifty', { maxTotal: 249 }], ['masala dosa 250 ke neeche', { maxTotal: 249 }], ['masala dosa, ₹250 से कम', { maxTotal: 249 }], ['masala dosa for 250', { maxTotal: 250 }], ['masala dosa in 250 rupees', { maxTotal: 250 }],
+    ['masala dosa, max budget is like 250', { maxTotal: 250 }], ['my limit is strictly 250', { maxTotal: 250 }], ['no more than Rs.250', { maxTotal: 250 }], ['150/- only', { maxTotal: 150 }], ['masala dosa within ten minutes', { maxEtaMinutes: 10 }], ['dosa in a quarter hour', { maxEtaMinutes: 15 }], ['dosa das minute mein', { maxEtaMinutes: 10 }], ['twenty five minutes', { maxEtaMinutes: 25 }],
+    ['at least 300', {}], ['deliver to flat 302', {}], ['100 masala dosas', {}], ['I ordered 20 minutes ago', {}], ['Add Masala Dosa (D0001) from Chaat Hub 1', {}], ['2 gulab jamun from Dosa Junction 7', {}],
     ['order 10 paneer biryanis for the office', {}],
     ['chicken biryani for two', {}],
   ])('%s', (text, expected) => expect(limitsIn(text)).toEqual(expected));
@@ -96,7 +100,7 @@ describe('replacing a cart', () => {
 });
 
 describe('quantities', () => {
-  it.each([['chicken biryani for two', 2], ['order 10 paneer biryanis for the office', 10], ['make it two', 2], ['make it 3', 3], ['do kar do', 2], ['ek masala dosa', 1], ['a dessert under 150', undefined],
+  it.each([['chicken biryani for two', 2], ['order 10 paneer biryanis for the office', 10], ['make it two', 2], ['make it 3', 3], ['do kar do', 2], ['ek masala dosa', 1], ['a dessert under 150', undefined], ['dosa under two fifty', undefined], ['dosa within ten minutes', undefined], ['two dosas for 250', 2], ['half a dozen dosas', 6],
     ['something spicy under 300 that arrives in 30 minutes', undefined], ['Dosa Junction 7', undefined], ['2 gulab jamun from Dosa Junction 7', 2], ['haan, order kar do', undefined], ['Add Masala Dosa (D0001) from Chaat Hub 1', undefined]])(
     '%s -> %s', (text, n) => expect(quantityIn(withoutNames(text))).toBe(n));
 });

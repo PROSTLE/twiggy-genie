@@ -15,7 +15,7 @@
 import { CUISINES, getMenu, isMenuWord, parseQuery, restaurants } from '../../core/catalogue';
 import { checkDish, dietFor, stricter } from '../../core/guardrails';
 import { agreesTo, assent, cancelIntent, isExplicitNo, isKeep, isNeutral, isYesToSomething, read, type Action, type AskedVerb } from '../../core/consent';
-import { limitChange, limitsIn, limitsLifted, onlyStatesAllergy, onlyStatesLimit, onlyStatesRule, restrictionsIn, type LimitChange, type Limits } from '../../core/language';
+import { keepsLimit, limitChange, limitsIn, limitsLifted, onlyStatesAllergy, onlyStatesLimit, onlyStatesRule, restrictionsIn, type LimitChange, type Limits } from '../../core/language';
 import { permissionFor, type CartCall } from '../../core/commands';
 import type { Diet, Eligibility } from '../../core/types';
 
@@ -173,6 +173,7 @@ export function decide(message: string, state: GenieState, cart: CartLineLite[],
   if (verb && (no || isKeep(text) || (said.refused.has(action!) && !said.rest))) return { kind: 'decline' };
   if (pending && said.refused.size === 0 && no) return { kind: 'decline' };
   if (pending && said.refused.has('place') && !said.rest) return { kind: 'decline' };
+  if (keepsLimit(text)) return { kind: 'leave', refused: ['limit'] };
   if (isNeutral(text)) return asked ? { kind: 'repeat' } : { kind: 'thanks' };
 
   // ---- requests that need no model

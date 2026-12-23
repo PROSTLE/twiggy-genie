@@ -14,8 +14,10 @@ import { ask, askToRemoveBlocked, plain, type ToolOutput, type TurnTools } from 
 /** The turn ends with a question about this, so there is nothing to say here. */
 const leftToAsk = (o: ToolOutput) => o.error?.code === 'CART_RESTAURANT_MISMATCH' || (o.error?.code === 'NOT_ASKED' && o.error.message.includes('asks the user'));
 type Usual = { name: string; dish_id: string; restaurant: string }[];
-const REMOVING = /\b(no more|remov\w*|delet\w*|drop|take (\w+ ){0,3}(out|off|away)|get rid of|hata|hatao|nikal|nikalo)\b|हटा|निकाल/;
+const REMOVING = /\b(no more(?! than)|remov\w*|delet\w*|drop|take (\w+ ){0,3}(out|off|away)|get rid of|hata|hatao|nikal|nikalo)\b|हटा|निकाल/;
 const UNWANTED = /\b(don't|dont|do not|no longer) (want|need|like)\b/;
+/** Wants food, and does not say which. */
+const HUNGRY = /\b(hungry|starving|feed|hurry|something|anything|delivery|dinner|lunch|breakfast|brunch|snacks?|kuch|bhook|food|khana|meal)\b/;
 const rupees = (n: number) => `₹${n}`;
 const NAMES = restaurants.map((r) => r.name.toLowerCase());
 /** "Dosa Junction 7" is a name, not seven of something. Dish ids are not quantities either. */
@@ -148,7 +150,18 @@ export async function runRules(t: TurnTools, usual: Usual) {
   // Without a clue, the best rated dish in the city would be a random pick, not an answer.
   const clue = about.terms.length > 0 || about.cuisine || about.minSpice !== undefined || about.maxSpice !== undefined || facts.diet || facts.allergens.length || facts.maxTotal || facts.maxEtaMinutes ||
     /\b(something|anything|whatever|choice|favou?rite|food|khana|kuch|lunch|dinner|breakfast|brunch|snacks?|nashta|hungry|bhook|light|filling|healthy|cheap|cheapest|fast|fastest|quick|quickly|choose|recommend|suggest|surprise|best|popular|fine)\b/.test(wish);
-  if (!wants && /\?/.test(text)) return say('I can find dishes, change your cart, and place or track orders. What would you like to eat?');
+  if (!wants) {
+    // "Do you have dosa?", "is there any dosa nearby": show what there is, and add nothing.
+    const asked = parseQuery(text);
+    if ((asked.terms.some(isMenuWord) || asked.cuisine) && !named) {
+      const s = await run('search_restaurants', { query: [...asked.terms.filter(isMenuWord), asked.cuisine ?? ''].join(' ').trim(), limit: 5 });
+      const found = s.ok ? offersIn(s).slice(0, 3).map(({ dish: d, restaurant: r }) => `${d.name} from ${r.name} (${rupees(d.price)})`) : [];
+      if (found.length && s.total_matching_dishes) return say(`Yes: ${found.join(', ')}. Which one would you like?`);
+      return say(s.ok ? explainNothing(s, t) : plain(s.error?.message));
+    }
+    if (/\b(good|best|nice|popular|recommend|suggest|eat|have|menu|options?)\b/.test(text) && !cart.items.length) return ask(t, { kind: 'clarification', question: 'What are you in the mood for?', options: moodOptions(t.who, t.profile.city) });
+    if (/\?/.test(text)) return say('I can find dishes, change your cart, and place or track orders. What would you like to eat?');
+  }
   if (!wish || !clue) {
     return ask(t, { kind: 'clarification', question: wish ? 'I did not catch that. Which dish or cuisine would you like?' : 'Okay. What would you like instead?', options: moodOptions(t.who, t.profile.city) });
   }
@@ -191,7 +204,12 @@ export async function runRules(t: TurnTools, usual: Usual) {
     }
   }
   const best = s.restaurants[0]?.matching_dishes[0];
-  if (!best && about.terms.length && !about.terms.some(isMenuWord) && !about.cuisine) return say(t.state.pending ? 'I did not catch that.' : 'I did not catch which dish you want. Could you name a dish or a cuisine, in English letters?');
+  if (!best && about.terms.length && !about.terms.some(isMenuWord) && !about.cuisine) {
+    const unknown = about.terms.join(' ');
+    if (!/^[\x00-\x7f]+$/.test(wish)) return say('I did not catch which dish you want. Could you name a dish or a cuisine, in English letters?');
+    if (about.terms.length <= 2 && !HUNGRY.test(wish)) return say(`I did not find "${unknown}" on the menus in ${t.profile.city}.${t.state.pending ? '' : ' Which other dish or cuisine would you like?'}`);
+    return t.state.pending ? say('I did not catch that.') : ask(t, { kind: 'clarification', question: 'What are you in the mood for?', options: moodOptions(t.who, t.profile.city) });
+  }
   if (!best) return say(explainNothing(s, t));
   if ((s.notes as string[]).some((n) => n.includes('does not sell'))) return say(`${s.restaurants[0].name} doesn't sell that. Would you like something else from its menu?`);
   const a = await run('add_to_cart', {

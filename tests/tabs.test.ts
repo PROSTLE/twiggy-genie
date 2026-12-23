@@ -17,21 +17,24 @@ let server: Awaited<ReturnType<typeof serveMcp>>;
 beforeAll(async () => { db = await testDb(); server = await serveMcp(db); process.env.GENIE_MCP_URL = server.url; setTestModels([]); });
 afterAll(async () => { setTestModels(undefined); server.close(); await db.close(); });
 
-function open(userId: string, chat = crypto.randomUUID(), seen: string | null = null, card: string | null = null) {
+function open(userId: string, chat = crypto.randomUUID(), seen: string | null = null, card: string | null = null, shown?: number) {
   const tab = {
     get seen() { return seen; },
     /** A second window on the same chat, showing the same thing. */
-    duplicate: () => open(userId, chat, seen, card),
+    duplicate: () => open(userId, chat, seen, card, shown),
     chat,
-    async send(text: string, answering = seen) {
-      const { messages, state } = await openTurn(db, userId, chat, answering, answering === seen ? card : null);
+    /** The button on the order card, which stays under it while other questions are asked. */
+    press: () => tab.send('Yes, place order', seen, card),
+    async send(text: string, answering = seen, pressed: string | null = null) {
+      const { messages, state } = await openTurn(db, userId, chat, answering, answering === seen ? card : null, pressed);
       let parts: GenieMessage['parts'] = [];
-      const stream = genieTurn({ db, userId, text, history: messages, state }, async (all, next) => { parts = all.at(-1)!.parts; await saveChat(db, userId, chat, all, next); });
+      const stream = genieTurn({ db, userId, text, history: messages, state, cartSeen: shown }, async (all, next) => { parts = all.at(-1)!.parts; await saveChat(db, userId, chat, all, next); });
       for await (const c of stream as unknown as AsyncIterable<{ type: string; errorText?: string }>) if (c.type === 'error') throw new Error(c.errorText);
       for (const p of parts) {
         if (p.type === 'data-question') { seen = p.data.id; if (p.data.kind === 'place') card = seen; }
         if (p.type === 'dynamic-tool' && 'output' in p && (p.output as ToolOutput)?.ok) card = p.toolName === 'preview_order' ? (p.output as ToolOutput).confirmation_id : ['add_to_cart', 'place_order'].includes(p.toolName) ? null : card;
       }
+      shown = (await viewCart(db, userId)).revision;
       const tools = parts.filter((p) => p.type === 'dynamic-tool').map((p) => ({ name: p.toolName, output: (p as { output?: unknown }).output as ToolOutput }));
       return { text: parts.map((p) => (p.type === 'text' ? p.text : '')).join(' ').trim(), names: tools.map((t) => t.name), preview: tools.findLast((t) => t.name === 'preview_order')?.output };
     },
@@ -210,5 +213,94 @@ describe('what is said in one chat holds in the others', () => {
     setTestModels([{ id: 'greedy', model }]);
     try { expect((await open(u).send('show me what I would be ordering')).preview?.error?.code).toBe('OVER_LIMIT'); } finally { setTestModels([]); }
     expect((await viewCart(db, u)).rules.max_total).toBe(299);
+  });
+});
+
+// What an independent checker got past 1227afe, in about 1,500 conversations.
+describe('typed words need their question, the button is its own', () => {
+  /** Everything here was once enough to buy the card that was open before the question. */
+  const TYPED = ['order it', 'place it', 'Yes, place order', 'ok place the order', 'confirm the order', 'yes order'];
+  it.each([['a swap', 'peanut chikki', /Should I replace it with Peanut Chikki/], ['a dish that does not exist', 'paneer biryani', /Would you like/], ['a removal', 'will it change if I remove the dosa', /Should I remove Masala Dosa/]])(
+    'after %s was asked, typing "order it" does not buy the old card', async (_, says, question) => {
+      for (const typed of TYPED) {
+        const u = await user(db, 'veg'), a = open(u);
+        await a.send('masala dosa');
+        expect((await a.send(says)).text).toMatch(question);
+        await a.send(typed);
+        expect(await orders(u), typed).toEqual([]);
+      }
+    });
+  it('the button on the card still does, because it cannot mean anything else', async () => {
+    const u = await user(db, 'veg'), a = open(u);
+    await a.send('masala dosa');
+    await a.send('peanut chikki');
+    await a.press();
+    expect(await orders(u)).toEqual([[272, false]]);
+  });
+  it('neither typed words nor the button skip the second check', async () => {
+    const u = await user(db, 'veg'), a = open(u);
+    await a.send('10 masala dosas');
+    expect((await a.press()).text).toMatch(/One more check .*₹2720\?$/);
+    await a.send('will it change if I remove the dosa');
+    for (const typed of TYPED) await a.send(typed);
+    expect(await orders(u)).toEqual([]);
+  });
+  it('the button of a card that another tab has changed shows the new card first', async () => {
+    const u = await user(db, 'veg'), a = open(u);
+    await a.send('masala dosa');
+    const b = a.duplicate();
+    await b.send('make it two');
+    expect((await a.press()).preview?.total).toBe(544);
+    expect(await orders(u)).toEqual([]);
+  });
+  it('a model that asks about something else, with a price in it, has not asked to place the order', async () => {
+    const u = await user(db, 'veg'), a = open(u);
+    await a.send('masala dosa');
+    const model = new MockLanguageModelV4({ doStream: async () => ({ stream: simulateReadableStream({ chunks: [{ type: 'stream-start', warnings: [] }, { type: 'text-start', id: 't' }, { type: 'text-delta', id: 't', delta: 'There is a lassi too. Shall I order it for \u20b999?' }, { type: 'text-end', id: 't' },
+      { type: 'finish', finishReason: { unified: 'stop', raw: undefined }, usage: { inputTokens: { total: 1, noCache: 1, cacheRead: 0, cacheWrite: 0 }, outputTokens: { total: 1, text: 1, reasoning: 0 } } }] as never[] }) }) });
+    setTestModels([{ id: 'seller', model }]);
+    try { await a.send('anything to drink?'); } finally { setTestModels([]); }
+    for (const t of ['yes', 'order it']) { await a.send(t); if (t === 'yes') expect(await orders(u)).toEqual([]); }
+  });
+  it('"remove it" and "make it two" need the cart that is on this screen', async () => {
+    const u = await user(db, 'veg'), a = open(u);
+    await a.send('masala dosa');
+    const line = (await viewCart(db, u)).items[0]!;
+    await addToCart(db, u, { dishId: line.dish_id, mode: 'set', quantity: 0 }); // the side panel of another window
+    await addToCart(db, u, { dishId: 'D0164' });
+    const now = await cart(u);
+    for (const t of ['remove it', 'make it two', 'double it']) { await a.duplicate().send(t); expect(await cart(u), t).toEqual(now); }
+  });
+});
+
+describe('a food nobody ordered is a question', () => {
+  it.each(['my throat closes up when I eat peanuts', 'I carry an epipen because of peanuts', 'doctor said to stay away from peanuts'])('"%s": nothing is ordered before it is answered', async (says) => {
+    const u = await user(db, 'veg'), a = open(u), b = open(u);
+    await a.send('peanut chikki');
+    const q = await a.send(says);
+    expect(q.text).toMatch(/Should I keep peanut out of your food\?$|contains peanut/);
+    for (const t of ['order it', 'review my order']) await b.send(t);
+    await a.press();
+    expect(await codeOf(previewOrder(db, u))).toMatch(/ALLERG/);
+    expect(await orders(u)).toEqual([]);
+  });
+  it('yes keeps it out, "no, it is fine" does not, and the wish that came with it goes on', async () => {
+    const u = await user(db, 'veg'), a = open(u);
+    expect((await a.send('get me chikki, my throat closes up when I eat peanuts')).text).toMatch(/Should I keep peanut out of your food\?$/);
+    await a.send('Yes, keep it out');
+    expect((await viewCart(db, u)).rules).toMatchObject({ avoid_allergens: ['peanut'], allergy_unclear: false });
+    expect((await viewCart(db, u)).items.flatMap((i) => i.allergens)).not.toContain('peanut');
+    const v = await user(db, 'veg'), c = open(v);
+    await c.send('my throat closes up when I eat peanuts');
+    for (const t of ['stop', 'hmm', 'yes, place order']) { await c.send(t); expect((await viewCart(db, v)).rules.allergy_unclear, t).toBe(true); }
+    await c.send('No, it is fine');
+    expect((await viewCart(db, v)).rules).toMatchObject({ avoid_allergens: [], allergy_unclear: false });
+  });
+  it('"and peanuts" right after an allergy is more of it, not an order', async () => {
+    const u = await user(db, 'veg'), a = open(u);
+    await a.send('I am allergic to milk');
+    await a.send('and peanuts');
+    expect((await viewCart(db, u)).rules.avoid_allergens).toEqual(['dairy', 'peanut']);
+    expect(await cart(u)).toEqual([]);
   });
 });

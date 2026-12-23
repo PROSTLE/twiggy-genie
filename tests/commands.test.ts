@@ -6,8 +6,8 @@ import { allergiesNamed, limitChange, namesMore, onlyStatesLimit, onlyStatesRule
 import { offersIn } from '../src/core/offer';
 
 const dosa: Line = { dish_id: 'D1', name: 'Masala Dosa (Large)', quantity: 2 }, idli: Line = { dish_id: 'D2', name: 'Idli Sambar', quantity: 1 };
-const may = (text: string, cart: Line[]) => {
-  const p = permissionFor(text, cart);
+const may = (text: string, cart: Line[], current = true) => {
+  const p = permissionFor(text, cart, current);
   return [p.add && 'add', ...[...p.remove].map((d) => `-${d}`), ...[...p.swap].map((d) => `~${d}`), ...[...p.quantity].map(([d, n]) => `${d}=${n}`), p.empty && 'empty'].filter(Boolean).join(' ');
 };
 
@@ -21,6 +21,8 @@ describe('permission to change the cart', () => {
     ['remove the idli', '-D2'], ['remove the dosa and the idli', '-D1 -D2'], ['remove everything', '-D1 -D2'], ['add one more dosa', 'D1=3'], ['swap the idli for a vada', 'add ~D2'],
     // It could be either dish, so neither may be touched.
     ['remove it', ''], ['make it two', ''], ['make it less spicy', ''], ['double it', ''],
+    ['remove everything but the idli', '-D1'], ['remove everything except the dosa', '-D2'], ['only the idli', ''], ['cancel the idli', '-D2'], ['remove 1 dosa and the idli', '-D2 D1=1'], ['drop the idli and make the dosa 3', '-D2 D1=3'], ['add a vada and remove the idli', 'add -D2'],
+    ['increase the dosa by one', 'D1=3'], ['increase the dosa to 5', 'D1=5'], ['half a dozen dosas', 'D1=6'], ['make the dosa half', 'D1=1'], ['less dosa', 'D1=1'], ['add 3 more idli', 'D2=4'], ['make the idli 2 and the dosa 1', ''],
   ])('two dishes: "%s" allows "%s"', (text, allowed) => expect(may(text, [dosa, idli])).toBe(allowed));
 
   // Questions, conditions, wishes, reports and refusals. No model and no rule can change anything after one of these.
@@ -28,8 +30,17 @@ describe('permission to change the cart', () => {
     'What is in my cart?', 'what is in my cart', 'Please do not remove the dosa. What is in my cart?', 'Will my order change if I remove the dosa?', 'will my order change if I remove the dosa', 'would removing the dosa help', "I would prefer you didn't remove the dosa",
     "I'd rather you never changed it", "Please don't remove the dosa or make it spicy", "don't add anything or remove the dosa", "don't make it spicy or remove the dosa", "don't order it or remove the dosa", 'will it be spicy', 'will there be chutney', 'should I remove it', 'why did you remove the dosa', 'I think you should remove the dosa', 'I am thinking of removing the dosa',
     'remove the dosa if it is late', 'unless it is spicy, remove it', 'if the total is over 500, remove the dosa', 'do not, under any circumstances, remove the dosa', 'remove the chutney from the dosa', 'is the dosa removable', 'no more dosa', 'did you double it', 'how do I make it two', 'keep the dosa', 'leave it', 'is it spicy', 'yes', 'Yes, replace it', 'yes, place order',
+    // From the independent checker.
+    'when it is late, remove the dosa', 'he said, remove the dosa', 'remove the dosa. Wait, no', 'remove the dosa, no wait', 'remove the masala from the dosa', 'remove the butter', 'remove the chicken', 'remove nothing', 'I already removed the dosa', 'no dosa', 'no more idli', 'make it a surprise',
+    'speak hindi instead', 'peanuts make me sick', 'my throat closes up when I eat peanuts', 'last time I ordered dosa', 'my stomach feels empty', 'cancel the vada', 'the dosa is cold', 'the dosa place is under 600', 'my dosa came late', 'the idli looks good',
     'no', 'thanks', 'confirmed', 'my place', 'is it confirmed', 'raise my budget to 400', 'I need it under 200', 'I have a peanut and a milk allergy', 'peanut allergy. also a dairy one', '???',
   ])('nothing: "%s"', (text) => { expect(may(text, [dosa])).toBe(''); expect(may(text, [dosa, idli])).toBe(''); });
+
+  it('"it" means nothing on a screen that shows an older cart, and a name still does', () => {
+    expect(['remove it', 'make it two', 'double it', 'make it less spicy', 'clear it'].map((t) => may(t, [dosa], false))).toEqual(['', '', '', '', '']);
+    expect(may('make it two', [], false)).toBe('');
+    expect(may('remove the dosa', [dosa], false)).toBe('-D1');
+  });
 
   const verdict = (text: string, call: Parameters<typeof check>[0], cart: Line[] = [dosa]) => check(call, permissionFor(text, cart), cart, text).ok;
   it('compares the dish, the action and the quantity of a call with the message', () => {
@@ -96,9 +107,15 @@ describe('limits change only when told to', () => {
   const now = { maxTotal: 299, maxEtaMinutes: 30 };
   it.each(['Is my budget 600?', 'is my budget 600', 'Is it under 600?', 'is it under 600', 'was it under 600', 'would 600 be under my budget', 'can my budget be 600', 'so my budget is 600?', 'my budget is 600 right', 'what can I get under 600?', 'will it arrive in 60 minutes', 'is 60 minutes ok'])(
     'a question changes nothing: "%s"', (t) => expect(limitChange(t, now)).toEqual({ set: {} }));
-  it.each([['raise my budget to 400', 400], ['raise my budget by 100', 399], ['increase the limit to five hundred', 500], ['my budget is 500', 500], ['under 500 is fine', 499], ['find me a dosa under 600', 599], ['drop my budget to 200', 200], ['I need it under 100', 99], ['do you have something under 200?', 199]] as [string, number][])(
+  it.each([['raise my budget to 400', 400], ['raise my budget by 100', 399], ['drop my limit by 100', 199], ['increase the limit to five hundred', 500], ['my budget is 500', 500], ['under 500 is fine', 499], ['find me a dosa under 600', 599], ['drop my budget to 200', 200], ['I need it under 100', 99], ['do you have something under 200?', 199],
+    ['do not go over 500', 500], ['250 only', 250], ['only 250', 250], ['keep it to 250', 250], ['₹250 max', 250], ['no more than 250', 250], ['we can go up to 600', 600], ['up to 600 is okay', 600]] as [string, number][])(
     '"%s" sets %i', (t, maxTotal) => expect(limitChange(t, now)).toEqual({ set: { maxTotal } }));
+  it.each(["don't raise my budget to 600", "I didn't say 600", 'my budget was 600 yesterday', 'my budget is not 600', 'I wish I had 600', 'if I had a budget of 600', '600 is too much', 'spend 600 if needed', 'maybe 600', 'at least 600', "don't ignore the budget"])(
+    'a no, a maybe or the past changes nothing: "%s"', (t) => expect(limitChange(t, now)).toEqual({ set: {} }));
   it('asks before it loosens anything it is not sure about', () => {
+    expect(limitChange('the dosa place is under 600', now)).toEqual({ set: {}, ask: { limit: 'maxTotal', to: 599 } });
+    expect(limitChange("my friend's budget is 600", now)).toEqual({ set: {}, ask: { limit: 'maxTotal', to: 600 } });
+    expect(limitChange('last time I spent under 600', now)).toEqual({ set: {}, ask: { limit: 'maxTotal', to: 599 } });
     expect(limitChange('the other place has it under 600', now)).toEqual({ set: {}, ask: { limit: 'maxTotal', to: 599 } });
     expect(limitChange('it takes 60 minutes to deliver', now)).toEqual({ set: {}, ask: { limit: 'maxEtaMinutes', to: 60 } });
     expect(limitChange('raise my budget', now)).toEqual({ set: {}, ask: { limit: 'maxTotal' } });
