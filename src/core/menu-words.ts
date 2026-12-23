@@ -3,6 +3,10 @@ import dishesJson from '../../data/dishes.json';
 
 export const RESPELL: Record<string, string> = {
   biriyani: 'biryani', briyani: 'biryani', biryanis: 'biryani', panner: 'paneer', panir: 'paneer', idly: 'idli', dosai: 'dosa', wada: 'vada', vadas: 'vada',
+  // Dish words in Hindi script, so that search works without a model translating them.
+  मसाला: 'masala', डोसा: 'dosa', दोसा: 'dosa', इडली: 'idli', सांभर: 'sambar', वड़ा: 'vada', वडा: 'vada', उपमा: 'upma', बिरयानी: 'biryani', चिकन: 'chicken', मटन: 'mutton', पनीर: 'paneer', मछली: 'fish', अंडा: 'egg', अंडे: 'egg', चावल: 'rice', राइस: 'rice', फ्राइड: 'fried',
+  दाल: 'dal', मखनी: 'makhani', बटर: 'butter', मक्खन: 'butter', टिक्का: 'tikka', कड़ाही: 'kadai', आलू: 'aloo', पराठा: 'paratha', छोले: 'chole', भटूरे: 'bhature', पाव: 'pav', भाजी: 'bhaji', पानी: 'pani', पूरी: 'puri', पुरी: 'puri', भेल: 'bhel', चाट: 'chaat', रोल: 'roll', जीरा: 'jeera',
+  नूडल्स: 'noodle', गुलाब: 'gulab', जामुन: 'jamun', रसमलाई: 'rasmalai', चिक्की: 'chikki', मूंगफली: 'peanut', मूँगफली: 'peanut', खिचड़ी: 'khichdi', थाली: 'thali', सलाद: 'salad', ब्राउनी: 'brownie', केकड़ा: 'crab', झींगा: 'prawn',
   prawns: 'prawn', shrimp: 'prawn', shrimps: 'prawn', eggs: 'egg', anda: 'egg', aaloo: 'aloo', daal: 'dal', chole: 'chole', murgh: 'chicken', machli: 'fish', crabs: 'crab',
 };
 export const singular = (w: string) => (w.length > 4 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w);
@@ -13,3 +17,7 @@ export const dishTokens = new Map((dishesJson as { id: string; name: string }[])
 export const VOCAB = new Set([...dishTokens.values()].flatMap((s) => [...s]));
 /** A word from some dish name, so the user is naming food. */
 export const isMenuWord = (w: string) => VOCAB.has(RESPELL[w] ?? singular(w));
+
+const TOGETHER = new Set([...dishTokens.values()].flatMap((t) => [...t].flatMap((a) => [...t].map((b) => `${a} ${b}`))));
+/** "egg fried", "butter chicken": two words that share a dish name somewhere on the menu. */
+export const inOneDish = (a: string, b: string) => TOGETHER.has(`${RESPELL[a] ?? singular(a)} ${RESPELL[b] ?? singular(b)}`);

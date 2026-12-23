@@ -44,7 +44,7 @@ describe('assent', () => {
 describe('refusals inside longer messages', () => {
   it.each([
     ['please do not remove it', ['edit'], ''], ["don't remove it, make it two", ['edit'], 'make it two'], ["Don't ignore my budget", ['limit'], ''], ["don't change my order", ['edit'], ''],
-    ["don't remove, change or replace anything", ['edit'], ''], ['no changes please', ['edit'], ''], ['stop adding things', ['edit'], ''], ['hatao mat', ['edit'], ''], ['मत हटाओ', ['edit'], ''], ['cancel mat karo', ['cancel'], ''],
+    ["don't remove, change or replace anything", ['edit'], ''], ['no changes please', ['edit'], ''], ["don't make it spicy or remove the dosa", ['edit'], ''], ["I would prefer you didn't remove it", ['edit'], ''], ['do not, please, remove it', ['edit'], ''], ['stop adding things', ['edit'], ''], ['hatao mat', ['edit'], ''], ['मत हटाओ', ['edit'], ''], ['cancel mat karo', ['cancel'], ''],
     ["I don't want to cancel", ['cancel'], ''], ["please don't order it yet", ['place'], ''], ['remove the idli, not the dosa', [], 'remove the idli,'], ['never mind, remove it', [], 'remove it'],
     // Not refusals, although they contain a "not".
     ["why don't you add a lassi", [], 'add a lassi'], ["don't forget to add a lassi", [], 'add a lassi'], ["I don't know what to order", [], "i don't know what to order"], ['order nahi aaya', [], 'order nahi aaya'],

@@ -1,43 +1,44 @@
 /**
- * What did the user agree to, refuse or ask for? This file decides who may spend money, so it is
- * deliberately strict and has no clever patterns:
+ * What did the user agree to, refuse or ask for? This file decides who may spend money, so
+ * everything it does not fully understand counts as "not a yes":
  *
- *   - An answer ("yes", "no, keep it") is a message made ONLY of words from the lists below, with at
- *     least one that really means yes or no. "...", "thanks" and "ha ha" are neither.
+ *   - A yes is a WHOLE message with one fixed shape: "yes", "ok, place it", "confirm the order".
+ *     It is not enough that the words are familiar: "is it confirmed" and "my place" are not a yes.
+ *   - A no is looser, because stopping never costs anything.
  *   - A longer message is cut into clauses. "Don't remove it, make it two" refuses one thing and
- *     asks for another. Only what is left after the refusals may change anything.
+ *     asks for another. Refusals and questions are taken out before anything may act (commands.ts).
  */
 export const clean = (s: string) => ` ${s.toLowerCase().normalize('NFKC').replace(/[’‘]/g, "'").replace(/\s+/g, ' ')} `;
 
 // ---------------------------------------------------------------- short answers
 
-type Meaning = 'yes' | 'no' | 'keep' | 'place' | 'order' | 'thing' | 'topic' | 'polite';
+type Meaning = 'yes' | 'no' | 'keep' | 'thing' | 'topic' | 'polite';
 const LISTS: Record<Meaning, string> = {
-  yes: 'yes|yess|yesss|yep|yeah|yup|y|ya|haan|han|haa|ha|ji|sure|ok|okay|confirm|confirmed|go ahead|go for it|do it|please do|proceed|of course|absolutely|definitely|sounds good|theek hai|thik hai|chalega|bilkul|pakka|' +
+  yes: 'yes|yess|yesss|yep|yeah|yup|y|ya|haan|han|haa|ha|ji|sure|ok|okay|confirm|go ahead|go for it|do it|please do|proceed|of course|absolutely|definitely|sounds good|looks good|theek hai|thik hai|chalega|bilkul|pakka|' +
     'kar do|kardo|kar de|kar dijiye|हाँ|हां|जी|ठीक है|कर दो|कर दीजिए|👍|✅',
   no: "no|nope|nah|nahi|nahin|na|don't|dont|do not|stop|not now|not yet|never mind|nevermind|forget it|mat karo|rehne do|chhodo|cancel|नहीं|मत करो|रहने दो|कैंसिल|कैंसल|👎|❌",
   keep: 'keep|leave',
-  place: 'place|place kar do',
-  order: 'order|book|buy|order kar do|order kardo|mangwa do|manga do|ऑर्डर|ऑर्डर कर दो|मंगा दो|मंगवा दो',
-  thing: 'it|this|that|them|the|my|cart|original|current|existing|old|same|as|is',
+  thing: 'it|this|that|them|the|my|cart|original|current|existing|old|same|as|is|place|order|book|buy|confirmed|placed|ordered|booked|ऑर्डर',
   topic: 'veg|jain|only|limit|budget',
   polite: 'please|pls|plz|just|now|then|thanks|thank you|bhai|yaar|great|perfect|done|🙏|धन्यवाद|शुक्रिया',
 };
 const PHRASES = new Map<string, Meaning>();
 for (const [meaning, words] of Object.entries(LISTS)) for (const w of words.split('|')) PHRASES.set(w, meaning as Meaning);
 
-/** The message as a list of meanings, or null if any word is not in the lists. A question is not an answer. */
-function answer(message: string, extra: Record<string, Meaning> = {}): Meaning[] | null {
-  const s = clean(message).replace(/[\u{1F3FB}-\u{1F3FF}\uFE0F]/gu, '');
-  if (s.length > 80 || s.includes('?')) return null;
-  if (/\bha\W+ha\b/.test(s)) return null; // laughing, although one "ha" is a yes in Hindi
-  const words = s.match(/[\p{L}\p{M}\p{N}']+|\p{Extended_Pictographic}/gu) ?? [];
+const wordsOf = (s: string) => s.replace(/[\u{1F3FB}-\u{1F3FF}\uFE0F]/gu, '').match(/[\p{L}\p{M}\p{N}']+|\p{Extended_Pictographic}/gu) ?? [];
+/** Too long, a question, or laughing (although one "ha" is a yes in Hindi): never an answer. */
+const cannotAnswer = (s: string) => s.length > 80 || s.includes('?') || /\bha\W+ha\b/.test(s);
+
+/** The message as a list of meanings, or null if any word is not in the lists. Good enough for a no, never for a yes. */
+function answer(message: string): Meaning[] | null {
+  const s = clean(message);
+  if (cannotAnswer(s)) return null;
+  const words = wordsOf(s);
   const out: Meaning[] = [];
   for (let i = 0; i < words.length;) {
     let used = 0;
     for (let n = 3; n >= 1 && !used; n--) {
-      const phrase = words.slice(i, i + n).join(' ');
-      const meaning = extra[phrase] ?? PHRASES.get(phrase);
+      const meaning = PHRASES.get(words.slice(i, i + n).join(' '));
       if (meaning && i + n <= words.length) { out.push(meaning); used = n; }
     }
     if (!used) return null;
@@ -45,23 +46,36 @@ function answer(message: string, extra: Record<string, Meaning> = {}): Meaning[]
   }
   return out;
 }
+
+// A yes has one fixed shape: [yes-words and politeness] [one instruction] [yes-words and politeness].
+const YES = `(?:${LISTS.yes})`, SOFT = `(?:${LISTS.polite.replace('|done', '')}|that's right|that is right|that's correct)`;
+const THE_ORDER = '(?:it|this|that|(?:the|my|this|that) (?:order|cart))';
+const PLACE_IT = `(?:place (?:${THE_ORDER}|order)|place kar do)`;
+const ORDER_IT = `(?:(?:confirm|order|book|buy) ${THE_ORDER}|confirm order|order kar do|order kardo|mangwa do|manga do|ऑर्डर कर दो|मंगा दो|मंगवा दो)`;
+const EITHER = `(?:${YES}|${SOFT})`;
+const ONLY_YES = new RegExp(`^${EITHER}(?: ${EITHER})*$`, 'u'), HAS_YES = new RegExp(`(?:^| )${YES}(?: |$)`, 'u');
+const withInstruction = (words: string) => new RegExp(`^(?:(?:${EITHER} )+(?:and )?)?${words}(?: ${EITHER})*$`, 'u');
+const SHAPES: ['place' | 'order', RegExp][] = [
+  ['place', withInstruction(PLACE_IT)], ['order', withInstruction(ORDER_IT)],
+  ['place', withInstruction(`${YES}(?: ${SOFT})* place`)], ['order', withInstruction(`${YES}(?: ${SOFT})* (?:order|book|buy)`)],
+];
+/** The words of a message that could be an answer, or null. */
+const answerWords = (message: string) => { const s = clean(message); return cannotAnswer(s) ? null : wordsOf(s).join(' ') || null; };
+const isPlainYes = (said: string) => ONLY_YES.test(said) && HAS_YES.test(said);
 /**
  * bare:  "yes", "ok", "confirm", "haan". Agrees to whatever was just asked, and to nothing else.
- * order: "order it", "yes order", "confirm the order". Names an order, but not which one.
+ * order: "order it", "confirm the order". Names an order, but not which one.
  * place: "yes, place order". What the button on the preview card says.
  */
 export function assent(message: string): 'bare' | 'order' | 'place' | null {
-  const said = answer(message);
-  if (!said || said.some((m) => m === 'no' || m === 'keep' || m === 'topic')) return null;
-  if (said.includes('place')) return 'place';
-  const yes = said.includes('yes');
-  // "Order it" and "yes, order" are instructions. "My order" and a lone "order" are not.
-  const verb = said.findIndex((m, i) => m === 'order' && said[i + 1] === 'thing' && said[i - 1] !== 'thing') >= 0 || /mangwa do|manga do|order kar|मंगा दो|मंगवा दो|ऑर्डर कर/.test(clean(message));
-  if (said.includes('order')) return yes || verb ? 'order' : null;
-  return yes ? 'bare' : null;
+  const said = answerWords(message);
+  if (!said) return null;
+  return isPlainYes(said) ? 'bare' : SHAPES.find(([, shape]) => shape.test(said))?.[0] ?? null;
 }
 /** "No", "no, keep my original cart", "cancel it". Not "no peanuts", and not "cancel my order", which is a request. */
 export const isExplicitNo = (message: string) => { const said = answer(message); return Boolean(said?.includes('no')) && !said!.includes('yes') && !/\bcancel\b.*\border\b/.test(clean(message)); };
+/** The only answers that mean "nobody has an allergy". "No", "cancel" and "stop" do not say that. */
+export const saysNone = (message: string) => /^(?:(?:no|nope|nahi|sorry|oh|actually|ok|okay|there (?:are|is)|we have|i have|it's|its)[ ,.]+)*(?:none|nothing|nil|nobody|no one|no (?:food )?allerg(?:y|ies)|koi (?:allergy )?nahi|kuch nahi|कोई नहीं|कुछ नहीं)(?: (?:at all|really|has (?:an|any) allerg(?:y|ies)|hai|है))*(?:[ ,.]+(?:thanks|thank you|please))*[ .!।]*$/.test(clean(message).trim());
 /** "Keep it" is a no, but only as an answer to "should I change it?". */
 export const isKeep = (message: string) => { const said = answer(message); return Boolean(said?.includes('keep')) && !said!.includes('yes'); };
 /** Made only of answer words, so it cannot also name a food. */
@@ -69,14 +83,27 @@ export const isAnswer = (message: string) => answer(message) !== null;
 /** "...", "thanks", "🙏": nothing to act on. */
 export const isNeutral = (message: string) => { const said = answer(message); return said !== null && said.every((m) => m === 'polite'); };
 
-const VERBS = { replace: 'replace|switch|swap|change', cancel: 'cancel', remove: 'remove|delete|drop', include: 'include|add', lift: 'drop|ignore|raise|lift|forget' };
-export type AskedVerb = keyof typeof VERBS;
+export type AskedVerb = 'replace' | 'cancel' | 'remove' | 'include' | 'lift' | 'edit';
+const VERBS: Record<AskedVerb, string> = {
+  replace: '(?:replace|switch|swap|change)(?: (?:it|them|this|that|(?:the|my) (?:cart|order)))?',
+  cancel: '(?:cancel)(?: (?:it|this|that|(?:the|my) order|order))?',
+  remove: '(?:remove|delete|drop)(?: (?:it|them|this|that|(?:the|that) (?:dish|item)|both|all))?',
+  include: '(?:include|add|drop)(?: (?:it|that|egg|eggs|non veg|nonveg|meat))?',
+  lift: '(?:drop|ignore|raise|lift|forget|change|increase)(?: (?:it|that|(?:the|my) (?:limit|budget)))?',
+  edit: '(?:remove|delete|drop|change|swap|replace|update)(?: (?:it|them|this|that))?',
+};
+const AGREES = Object.fromEntries(Object.entries(VERBS).map(([verb, words]) => [verb, withInstruction(words)])) as Record<AskedVerb, RegExp>;
 /** "Yes, replace it": a yes, or the verb of the question itself. Any other verb is not an answer to it. */
 export function agreesTo(message: string, verb: AskedVerb): boolean {
-  const extra = Object.fromEntries([...VERBS[verb].split('|').map((v) => [v, 'yes' as const]), ...['order', 'non', 'egg', 'non-veg', 'nonveg'].map((w) => [w, 'thing' as const])]);
-  const said = answer(message, extra);
-  return Boolean(said?.includes('yes')) && !said!.some((m) => m === 'no' || m === 'keep' || m === 'place' || m === 'order');
+  const said = answerWords(message);
+  return said !== null && (isPlainYes(said) || AGREES[verb].test(said));
 }
+
+/** "Yes, replace it": what a button under a question says. With that question gone it is an answer to nothing, not a command. */
+export const isYesToSomething = (message: string): boolean => {
+  const said = answerWords(message);
+  return said !== null && HAS_YES.test(said) && !isPlainYes(said) && Object.values(AGREES).some((shape) => shape.test(said));
+};
 
 // ---------------------------------------------------------------- longer messages
 
@@ -94,20 +121,31 @@ const EDGE = String.raw`(?<![\p{L}\p{M}\p{N}'])`, END = String.raw`(?![\p{L}\p{M
 const ANY_VERB = new RegExp(`${EDGE}(${VERB})${END}`, 'u');
 /** Each finds one refused verb. Not "I don't know what to order", and not "you did not add it". */
 const REFUSALS = [
-  String.raw`${EDGE}(?:do not|don't|dont|never|should not|shouldn't|must not|mustn't|stop|no need to|mat|मत)(?! (?:know|care|mind|have|remember|understand|see))(?: \S+){0,4}? (${VERB})${END}`,
+  String.raw`${EDGE}(?:do not|don't|dont|never|should not|shouldn't|must not|mustn't|would not|wouldn't|stop|no need to|mat|मत)(?! (?:know|care|mind|have|remember|understand|see))(?: \S+){0,4}? (${VERB})${END}`,
   String.raw`(?<!(?:did|has|have|was|is|are|does|do|should|must|am|i'm) )${EDGE}not(?: \S+){0,2}? (${VERB})${END}`,
   String.raw`${EDGE}(?:no|without|nahi|nahin|नहीं) (${VERB})${END}`,
+  // "I would prefer you didn't remove it", "I'd rather you never changed it".
+  String.raw`${EDGE}(?:prefer|rather|wish|hope|hoping|want|like it if)${END}.*?(?:n't|${EDGE}not|${EDGE}never|${EDGE}nobody)(?: \S+){0,4}? (${VERB})${END}`,
   // Hindi puts the "not" beside the verb: "cancel mat karo", "hatao mat". But "order nahi aaya" is a complaint.
   String.raw`${EDGE}(${VERB})(?: (?:ko|ise|isko|bhi))? (?:mat|nahi|nahin|na|मत|नहीं)${END}(?! (?:aay|aai|mila|hua|hai|pahuncha))`,
 ].map((r) => new RegExp(r, 'u'));
-const JOINED = new RegExp(`${EDGE}(?:or|and|nor|aur|ya) (${VERB})${END}`, 'gu');
-/** "Don't make it spicy" describes the food. It does not refuse an edit. */
-const QUALITY = /\b(make|add|put)\b.*\b(spicy|spice|teekha|tikha|hot|oily|sweet)\b/;
+const JOINED = new RegExp(`${EDGE}(?:or|and|nor|aur|ya)(?: to)? (${VERB})${END}`, 'gu');
+/** "Don't make it spicy" describes the food, so that one verb refuses nothing. */
+const QUALITY = /^(?:make|making|add|adding|put|putting)\b(?:(?! (?:or|and|nor|aur|ya) ).)*\b(?:spicy|spice|teekha|tikha|hot|oily|sweet)\b/;
 /** "I don't want it" turns down whatever is on the table. "I don't want the dosa" is about one dish. */
 const NOT_WANTED = /\b(?:don't|dont|do not) want(?: (?:it|this|that|them|these|any|anything|any ?more|to eat|food))?(?! ?\p{L})/u;
 /** "Why don't you add…", "can't you remove…", "don't forget to add…" are requests in disguise. */
 const POLITE_NOT = /\b((don't|dont|do not) you (have|sell|serve)|why (don't|dont|not)( you| we)?|(can|could|won|would)(n't|'t) you|(don't|dont|do not) forget( to)?)\b/g;
-const INFO_QUESTION = /^\W*(?:(?:and|so|but|ok|okay|hey|genie|then|wait)\W+)*(?:should|shall|did|does|do you|is|are|was|were|has|have you|what|why|how|when|which|who|where|if|kya|kab|kaise|(?:can|could|may|might) (?:i|we)(?! (?:please )?(?:have|get|order|see|try|eat)))\b/;
+const OPENING = String.raw`^\W*(?:(?:and|so|but|ok|okay|hey|genie|then|wait|yes|no|hmm|oh|sorry|also)\W+)*`;
+/**
+ * A question by its word order, so it does not need the "?" that speech recognition leaves out.
+ * "Can I get a dosa", "could you remove it" and "would like a dosa" are requests.
+ */
+const INFO_QUESTION = new RegExp(OPENING + String.raw`(?:should|shall|did|does|do (?:you|i|we|they)|is|isn't|are|aren't|was|were|am|has|have (?:you|i|we)|had|will(?! you)|would(?! (?:you|like|love))|may|might|what|what's|whats|why|how|how's|when|which|who|where|where's|whether|if|unless|until|provided|in case|suppose|kya|kab|kaise|kaun|kitna|kitne|` +
+  String.raw`(?:can|could) (?:i|we)(?! (?:please )?(?:have|get|order|see|try|eat))|(?:can|could)(?! (?:you|i|we)))(?![\p{L}\p{N}])`, 'u');
+export const isInfoQuestion = (clause: string) => { const s = clean(clause); return INFO_QUESTION.test(s) || /\b(?:right|correct|isn't it|hai na|or not)\W*$/.test(s); };
+/** Clauses end at punctuation (not the comma in 1,000) or before "but". */
+export const clausesOf = (message: string) => clean(message).split(/(?<=(?:(?<!\d)[,.]|[,.](?!\d)|[;!?।]))|(?= (?:but|lekin|magar|par) )/);
 
 export interface Reading {
   /** What the user told us not to do. */
@@ -116,35 +154,48 @@ export interface Reading {
   rest: string;
   /** The rest without questions such as "should I remove it?". Only this may change a cart. */
   requests: string;
+  /** The same, clause by clause. */
+  clauses: string[];
+}
+/** Every verb a clause refuses: the first one, and those joined to it ("don't remove or replace it"). */
+function refusedIn(clause: string): string[] {
+  const first = REFUSALS.map((r) => clause.match(r)).find(Boolean);
+  if (!first) return [];
+  const from = first.index! + first[0].lastIndexOf(first[1]!);
+  const verbs = [{ verb: first[1]!, at: from }, ...[...clause.matchAll(JOINED)].filter((m) => m.index > from).map((m) => ({ verb: m[1]!, at: m.index + m[0].length - m[1]!.length }))];
+  return verbs.filter(({ at }) => !QUALITY.test(clause.slice(at))).map(({ verb }) => verb);
 }
 export function read(message: string): Reading {
   const refused = new Set<Action>();
   const rest: string[] = [];
   const requests: string[] = [];
   let wasRefusal = false;
-  // Clauses end at punctuation (not the comma in 1,000) or before "but".
-  for (const raw of clean(message).split(/(?<=(?:(?<!\d)[,.]|[,.](?!\d)|[;!?।]))|(?= (?:but|lekin|magar|par) )/)) {
+  let dangling = false; // "do not, under any circumstances, remove it"
+  for (const raw of clausesOf(message)) {
     const clause = raw.replace(POLITE_NOT, ' ');
     if (!clause.trim()) continue;
-    const no = QUALITY.test(clause) ? undefined : REFUSALS.map((r) => clause.match(r)?.[1]).find(Boolean);
+    if (/^[^\p{L}]*(?:(?:please|no|oh|and|but|just|genie|kindly)[^\p{L}]+)*(?:do not|don't|dont|never|mat|मत)[^\p{L}\p{M}]*$/u.test(clause)) { dangling = true; continue; }
+    const verbs = refusedIn(clause);
+    if (dangling && ANY_VERB.test(clause)) { if (!verbs.length) verbs.push(clause.match(ANY_VERB)![1]!); dangling = false; }
+    if (dangling) continue;
     // "Don't remove, change or replace anything": the list goes on past the comma.
-    const goesOn = wasRefusal && /\b(or|nor|anything|any|either)\b/.test(clause) ? clause.match(ANY_VERB)?.[1] : undefined;
-    if (!no && NOT_WANTED.test(clause)) { refused.add('place'); wasRefusal = true; continue; }
-    const first = no ?? goesOn;
-    if (first) {
-      for (const w of [first, ...[...clause.matchAll(JOINED)].map((m) => m[1]!)]) { const what = actionOf(w); if (what) refused.add(what); }
+    if (!verbs.length && wasRefusal && /\b(or|nor|anything|any|either)\b/.test(clause)) { const more = clause.match(ANY_VERB)?.[1]; if (more) verbs.push(more, ...[...clause.matchAll(JOINED)].map((m) => m[1]!)); }
+    if (!verbs.length && NOT_WANTED.test(clause)) { refused.add('place'); wasRefusal = true; continue; }
+    if (verbs.length) {
+      for (const w of verbs) { const what = actionOf(w); if (what) refused.add(what); }
       wasRefusal = true;
       continue;
     }
     wasRefusal = false;
     rest.push(clause);
     // "Remove the idli, not the dosa" / "remove the idli not the dosa": the tail names what to leave alone.
-    if (!INFO_QUESTION.test(clause)) requests.push(clause.replace(/^ ?(?:and |but )?not (?:the|my) .*$/, ' ').replace(/(\b(?:remove|delete|drop|replace|swap|change)\b.*?) not (?:the|my) .*$/, '$1 '));
+    if (!isInfoQuestion(clause)) requests.push(clause.replace(/^ ?(?:and |but )?not (?:the|my) .*$/, ' ').replace(/(\b(?:remove|delete|drop|replace|swap|change)\b.*?) not (?:the|my) .*$/, '$1 '));
   }
   // A leading "no," or "yes," only answers something. It is not part of the request. ("No limit" is.)
-  const onlyAnswers = (x: string) => { const said = answer(x); return said !== null && !said.includes('topic') && !said.includes('order') && !said.includes('place'); };
-  const text = (xs: string[]) => { const kept = xs.filter((x) => !onlyAnswers(x)); return kept.join('').replace(/\s+/g, ' ').trim(); };
-  return { refused, rest: text(rest), requests: text(requests) };
+  const onlyAnswers = (x: string) => { const said = answer(x); return said !== null && !said.includes('topic') && !/\b(?:order|place|book|buy)\b|ऑर्डर/.test(x); };
+  const kept = (xs: string[]) => xs.filter((x) => x.trim() && !onlyAnswers(x));
+  const text = (xs: string[]) => kept(xs).join('').replace(/\s+/g, ' ').trim();
+  return { refused, rest: text(rest), requests: text(requests), clauses: kept(requests).map((x) => x.trim()) };
 }
 
 // ---------------------------------------------------------------- cancelling and replacing
@@ -171,7 +222,7 @@ export function cancelIntent(message: string): 'request' | 'refusal' | 'question
 /** Emptying a cart needs a plain request in the same message. A refusal or a question is not one. */
 export const asksToReplaceCart = (message: string) => {
   const { refused, requests } = read(message);
-  return !refused.has('edit') && /\b(replace|empty|clear|start (over|fresh)|new cart|switch|instead|badal)\b/.test(requests) && !/\b(no|not|never|keep|without)\b|\?/.test(requests);
+  return !refused.has('edit') && /\b(replace|empty|clear|start (over|fresh)|new cart|switch|instead|badal)\b/.test(requests) && !/\b(no|not|never|keep|without|if|would|should|could|might|when|unless|prefer|rather|was|were|did|is|are|will)\b|\?/.test(requests);
 };
 
 // ---------------------------------------------------------------- what a reply asked
