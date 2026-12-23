@@ -6,6 +6,7 @@ export const RESPELL: Record<string, string> = {
   // Dish words in Hindi script, so that search works without a model translating them.
   मसाला: 'masala', डोसा: 'dosa', दोसा: 'dosa', इडली: 'idli', सांभर: 'sambar', वड़ा: 'vada', वडा: 'vada', उपमा: 'upma', बिरयानी: 'biryani', चिकन: 'chicken', मटन: 'mutton', पनीर: 'paneer', मछली: 'fish', अंडा: 'egg', अंडे: 'egg', चावल: 'rice', राइस: 'rice', फ्राइड: 'fried',
   दाल: 'dal', मखनी: 'makhani', बटर: 'butter', मक्खन: 'butter', टिक्का: 'tikka', कड़ाही: 'kadai', आलू: 'aloo', पराठा: 'paratha', छोले: 'chole', भटूरे: 'bhature', पाव: 'pav', भाजी: 'bhaji', पानी: 'pani', पूरी: 'puri', पुरी: 'puri', भेल: 'bhel', चाट: 'chaat', रोल: 'roll', जीरा: 'jeera',
+  वेज: 'veg', मंचूरियन: 'manchurian', मंचुरियन: 'manchurian', हक्का: 'hakka', मेदू: 'medu', मैसूर: 'mysore', मिर्च: 'chilli', कस्टर्ड: 'custard', चॉकलेट: 'chocolate', बर्गर: 'burger', फ्राई: 'fry', करी: 'curry', ग्रिल्ड: 'grilled', हैदराबादी: 'hyderabadi', दम: 'dum',
   नूडल्स: 'noodle', गुलाब: 'gulab', जामुन: 'jamun', रसमलाई: 'rasmalai', चिक्की: 'chikki', मूंगफली: 'peanut', मूँगफली: 'peanut', खिचड़ी: 'khichdi', थाली: 'thali', सलाद: 'salad', ब्राउनी: 'brownie', केकड़ा: 'crab', झींगा: 'prawn',
   prawns: 'prawn', shrimp: 'prawn', shrimps: 'prawn', eggs: 'egg', anda: 'egg', aaloo: 'aloo', daal: 'dal', chole: 'chole', murgh: 'chicken', machli: 'fish', crabs: 'crab',
 };

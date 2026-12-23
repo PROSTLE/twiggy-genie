@@ -53,7 +53,7 @@ const FILLER = set('the a an my that this those these it them all both of cart o
 const EVERYTHING = /\b(?:everything|all|both|cart|basket|order)\b/;
 /** Part of a dish, not the dish: "remove the butter" is not about removing the butter chicken. */
 const PART = set('masala sambar butter lemon jeera egg fruit pav');
-const EDIT_WORD = /(?<![\p{L}\p{N}])(?:remov\w*|delet\w*|drop\w*|take (?:\w+ ){0,3}(?:out|off|away)|get rid of|scrap|minus|hata\w*|nikal\w*|rehne do|swap\w*|replac\w*|chang\w*|switch\w*|exchang\w*|badal\w*|clear|empty|instead|make (?:it|the|my|that|them)|cancel|double|reduce|decrease|increase|less|fewer|more|only|just|don't want|हटा\S*|बदल\S*|निकाल\S*)(?![\p{L}\p{N}])/u;
+const EDIT_WORD = /(?<![\p{L}\p{N}])(?:remov\w*|delet\w*|drop\w*|take (?:\w+ ){0,3}(?:out|off|away)|get rid of|scrap|minus|hata\w*|nikal\w*|rehne do|swap\w*|replac\w*|chang\w*|switch\w*|exchang\w*|badal\w*|clear|empty|instead|make (?:it|the|my|that|them)|cancel|double|reduce|decrease|increase|less|fewer|more|only|just|sirf|don't want|हटा\S*|बदल\S*|निकाल\S*)(?![\p{L}\p{N}])/u;
 /** A clause with one of these is about food that is already in the cart, so it can never add a second portion by mistake. */
 const TAKES_AWAY = /(?<![\p{L}\p{N}])(?:remov\w*|delet\w*|drop\w*|take (?:\w+ ){0,3}(?:out|off|away)|get rid of|scrap|minus|hata\w*|nikal\w*|no more(?! than)|rehne do|cancel\w*|(?:clear|empty) (?:it|out|the|my|all|everything)|हटा\S*|निकाल\S*)(?![\p{L}\p{N}])/u;
 const ABOUT_CART = /(?<![\p{L}\p{N}])(?:swap\w*|replac\w*|chang\w*|switch\w*|exchang\w*|badal\w*|make (?:it|that|them|the|my)|double|reduce|decrease|less|fewer|बदल\S*)(?![\p{L}\p{N}])/u;
@@ -74,7 +74,7 @@ function wishesForFood(clause: string, cart: Line[], short = false): boolean {
   if (!words.length || PAST.test(clause) || DECLINES.test(clause) || words.some((w) => HARM.test(w)) || (STATEMENT.test(clause) && !REQUEST.test(clause))) return false; // "peanuts make me sick"
   const named = words.filter((w) => isMenuWord(w));
   // A dish that is in the cart already is a wish for more of it only in plain words. "The dosa stays" and "dosa rehne do" are not.
-  if (named.length && named.every((w) => cart.some((l) => nameOf(l).has(token(w))))) return isPlainOrder(clause.replace(/ from .*$/, '')) && !/\b(?:only|just|love|loves|like|likes)\b/.test(clause) && !/\d{3}/.test(clause);
+  if (named.length && named.every((w) => cart.some((l) => nameOf(l).has(token(w))))) return isPlainOrder(clause.replace(/ from .*$/, '')) && !/\b(?:only|just|love|loves|like|likes|same|wahi|vahi|already|still|sirf)\b/.test(clause) && !/\d{3}/.test(clause);
   if (!named.length && words.every((w) => NOT_A_DISH.has(w) || w === 'one')) return false; // "one sec", "cart dikhao"
   return named.length > 0 || WISH.test(clause) || (short && words.length <= 2 && !words.some((w) => NOT_A_DISH.has(w) || SMALL_TALK.has(w))); // "pad thai"
 }
@@ -140,8 +140,8 @@ const EXCHANGE_HINDI = /^(?<what>.+ )?(?:badal|change|replace) (?:do|de|dijiye|k
 const SPICE = set('make it that this them the my a an bit little much less more not non too very so i we said want wanted need please milder mild spicier spicy spice hot hotter teekha tikha teekhi oily kam zyada karo kar do one dish');
 const SPICY = /\b(?:spicy|spicier|spice|mild|milder|hot|hotter|teekha|tikha|teekhi|oily)\b/;
 /** The only words a sentence about quantity may have, besides the name of a dish in the cart and a number. */
-const QUANTITY = set('make set double increase reduce decrease change it that this them those these the my a to by for of more another extra only just less fewer minus half plate plates portion portions piece pieces x times quantity want need i we get give me us please add too also total in cart one aur ek kar do karo kam bhi de then ok okay bhai yaar dozen');
-const COUNTS = /\b(?:make|set|double|increase|reduce|decrease|change|more|another|extra|only|just|less|fewer|minus|half|of (?:it|them|these|those)|kar|kam|aur)\b/;
+const QUANTITY = set('make set double increase reduce decrease change it that this them those these the my a to by for of more another extra only just less fewer minus half plate plates portion portions piece pieces x times quantity want need i we get give me us please add too also total in cart one aur ek kar do karo kam bhi de then ok okay bhai yaar dozen sirf bas rakho rakh rakhna kardo kr hi chahiye');
+const COUNTS = /\b(?:make|set|double|increase|reduce|decrease|change|more|another|extra|only|just|less|fewer|minus|half|of (?:it|them|these|those)|kar|karo|kardo|kam|aur|sirf|bas|rakho)\b/;
 
 function newQuantity(said: string, now: number): number | null {
   const n = quantityIn(said);
@@ -239,6 +239,8 @@ export function permissionFor(message: string, lines: Line[], current = true): P
     // Not a command about what is already there, so it may be a wish for food. A clause that only states a rule is not.
     if (wishesForFood(wished(clause), lines, wordsOf(message).length <= 3) && !onlyStatesLimit(clause) && !/^\W*(?:keep|leave)\b/.test(clause)) p.add = true;
   }
+  // "Ok, order it, the same 1 fried rice": the one that is there, not a second one.
+  if (/\b(?:same|wahi|vahi|already)\b/.test(rest) && !/\b(?:more|another|extra|aur|again|phir|also|too)\b/.test(rest) && wordsOf(rest).some((w) => isMenuWord(w) && lines.some((l) => nameOf(l).has(token(w))))) p.add = false;
   if (onlyStatesRule(message)) p.add = false; // "peanut allergy. also a dairy one"
 
   // A command counts only if this file understands everything around it: "when it is late, remove it",
