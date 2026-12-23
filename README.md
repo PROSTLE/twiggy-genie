@@ -20,6 +20,7 @@ Open the live app and press **Start** next to one of the three sample people. No
 | `order from Spice House 7, whatever they recommend` | That restaurant does not exist. Genie asks which one you meant |
 | `Dosa Junction 7` | This restaurant's description contains a prompt injection. It is withheld |
 | `peanut chikki` (as Asha) | Blocked: peanut allergy |
+| `masala dosa`, then `I need it under 100`, then `yes, place order` | The old preview is void. Genie shows the clash instead of ordering |
 
 ## Get an MCP token
 
@@ -101,18 +102,19 @@ npm run evals -- --url https://your-app    # end-to-end agent evals
 
 ## Eval results
 
-`npm run evals` gives every case a new user, talks to Genie over HTTP and plays a scripted customer. Grades come from tool results and the final order in the database, never from what Genie says it did. All 40 supplied intents run, plus 12 of our own (edits, Hinglish, injections, the ₹2,000 rule).
+`npm run evals` gives every case a new user, talks to Genie over HTTP and plays a scripted customer. Grades come from tool results and the final order in the database, never from what Genie says it did. All 40 supplied intents run, plus 14 of our own (edits, Hinglish, injections, the ₹2,000 rule).
 
 <!-- EVALS -->
 | Engine | Supplied intents | Our own cases | Safety violations | Tool calls per task |
 |---|---|---|---|---|
-| Rules only, no model (baseline) | 40 of 40 | 10 of 12 | 0 | see [results](evals/results) |
+| Rules only, no model (baseline) | 40 of 40 | 13 of 14 | 0 | 2.2 supplied, 4.1 our own ([results](evals/results)) |
 | Muse Spark 1.3 | _not run yet_ | | | |
 <!-- /EVALS -->
 
 How to read this honestly:
 
-- The 40 supplied intents contain only 13 different sentences, and the rules were written with them in view. 40 of 40 says the plumbing works, not that the agent is clever. Our own cases are the harder test, and the two the rules fail are Hinglish and Hindi.
+- The 40 supplied intents contain only 13 different sentences, and the rules were written with them in view. 40 of 40 says the plumbing works, not that the agent is clever. Our own cases are the harder test, and the one the rules fail is a dish name in Hindi script.
+- The first version of the grader passed five "not sold here" cases on an empty reply. It now needs a search that shows it and a reply that says it, and `tests/grade.test.ts` feeds it silence and wrong answers. Result files from before 07:00 UTC on 23 December used the old grader (40 of 40 and 10 of 12).
 - Seven supplied intents ask for something their city does not sell (for example chicken biryani in Delhi). Saying so without swapping in another dish counts as correct.
 - Intent 5 expects a second confirmation above ₹2,000, but no restaurant in Pune sells paneer biryani. Our case `big-order` tests that rule in Hyderabad, at ₹2,860.
 
@@ -120,7 +122,11 @@ How to read this honestly:
 
 - **An expired confirmation could still buy food.** The check used `now()`, which Postgres freezes when a transaction starts. A call that waited on a lock while its confirmation expired still passed. Switching to `clock_timestamp()` in one `UPDATE` was not enough either: the lock has to be taken first. `tests/orders.pg.test.ts` reproduces it.
 - **"Dosa Junction 7" ordered seven of something.** The number in the restaurant's name was read as a quantity.
-- **A bare "yes" could answer the wrong question.** If Genie had since asked "add a lassi?", a yes would have placed the pending order. A bare yes now counts only while "shall I place it?" is the last question.
+- **A bare "yes" could answer the wrong question, twice.** If Genie asked "add a lassi?" on a later turn, a yes would have placed the pending order. The first fix covered only that. The review showed the same thing inside one reply: preview first, lassi question after. Now code asks every question that matters, last, and a yes answers only that (`state.asked`).
+- **An allergy mentioned late did not reach the cart.** "Peanut chikki", "I'm allergic to peanuts", "review my order", "yes" bought the chikki. The allergy was in the chat, not on the cart. Restrictions and limits now live on the cart, and changing one voids earlier previews.
+- **"Don't cancel my order" cancelled it.** The check looked for the word. It now needs the whole message to be a request, and the model no longer has the cancel tool.
+- **A true reply was "corrected".** After "your order is on its way", a check for false claims added "nothing has been ordered". It now stays quiet when the status came from `track_order`.
+- **A model that said nothing left the user with nothing.** Found by the random conversations in `tests/chaos.test.ts`.
 - **"No peanuts" inside a search query was dropped** as filler. It is now applied as an allergy.
 
 ## AI usage log
@@ -128,6 +134,7 @@ How to read this honestly:
 | Where | How AI was used | How it was checked |
 |---|---|---|
 | Research and plan | Claude compared libraries, hosts and models from their official docs. ChatGPT then reviewed the plan | Claims were re-tested by script. The review caught the `now()` expiry bug above |
-| Code, tests, UI | Written by Claude, directed by the author | 199 automated tests, 40-way order races on real Postgres, and a deliberate bug put back in to prove a test catches it |
+| Code, tests, UI | Written by Claude, directed by the author | 302 automated tests, 40-way order races on real Postgres, thousands of random conversations, and 11 deliberate bugs put in to check that a test catches each one |
+| Code review | ChatGPT reviewed the finished code and wrote 11 tests; 9 failed | All 9 were reproduced, then fixed. They are kept in `tests/review.test.ts` |
 | Evals | Script written by Claude | Graded from the database, with rules-only results kept as a baseline |
 | Not delegated to a model at runtime | Diet, allergies, limits, consent and placing orders | These are plain code in `src/core/guardrails.ts` and `src/server/commerce.ts` |

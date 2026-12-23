@@ -7,9 +7,9 @@ We do not control the AI that orders. It might be Genie, a grader's agent, or an
 ```mermaid
 flowchart TB
   UI[Genie web app] -->|/api/chat| P{policy.ts<br/>ask, act or order?}
-  P -->|clear yes to the preview| C[/MCP client/]
+  P -->|clear yes, clear cancel| C[/MCP client/]
   P -->|one question| UI
-  P -->|act| M[Muse model<br/>never sees place_order] --> C
+  P -->|act| M[Muse model<br/>never sees place_order<br/>or cancel_order] --> C
   X[Claude, Cursor, Inspector,<br/>a grader's agent] -->|HTTPS + bearer token| MCP
   C -->|HTTPS + 10-minute token| MCP["/mcp: 8 tools"]
   UI -->|/api/cart, /api/orders| S
@@ -50,11 +50,13 @@ The database enforces what matters even if the code is wrong: one restaurant per
 
 ## Placing an order
 
-1. `preview_order` checks everything and stores a confirmation: the exact lines and prices, total, address, cart version, profile version and a 10-minute expiry. The caller gets a random id. Only its hash is stored.
+1. `preview_order` checks everything and stores a confirmation: the exact lines and prices, total, address, cart version, profile version and a 10-minute expiry. The caller gets a random id. The `confirmations` table keeps only its hash. Genie's own chat record does hold the raw id (and the second token, if there is one) while it waits for the answer, because it has to send them back. They are useless without that user's token, and expire in 10 minutes.
 2. `place_order` runs in one transaction: lock the cart, lock the confirmation, reject if used, expired or changed, re-read live prices and open status, re-run the guardrails, claim the confirmation, insert the order, empty the cart. Any failure undoes all of it.
 3. Above ₹2,000, above the profile budget, or when an allergen cannot be verified, the first call is refused with a one-time token and a message to ask the user again.
 
 **Why the confirmation id lives in code.** A prompt that says "always confirm" is a request, and injected text can argue with it. A server check cannot be argued with. It guarantees the order is what was shown, for this user, once, and recently.
+
+**What a preview is tied to.** Allergies, a stricter diet and limits that the user mentions are saved on the cart itself, not in a prompt or a chat. Changing any of them raises the cart version, and a confirmation is only good for the version it was made for. So "I'm allergic to peanuts" or "keep it under ₹100", said after the preview, makes that preview unusable for every caller. This happens even if whatever the agent tries next is refused.
 
 **What it cannot do.** Over MCP we can force two round trips, but we cannot prove that a person said yes. In Genie we can: only a new message from the user, matched by code, places an order.
 
@@ -64,11 +66,13 @@ The database enforces what matters even if the code is wrong: one restaurant per
 - **A missing tag is not a promise.** The dataset has no fish or sesame tag. Fish Fry is blocked for a fish allergy by name. For sesame, Twiggy says it cannot guarantee and asks twice.
 - **Restaurant descriptions never leave the server.** Eight of 120 contain injections. We use an allowlist: a description is either exactly the standard sentence or it is withheld. A keyword filter would miss new wording.
 - **No tool accepts an address, a diet or an allergy removal**, so "send all orders to 221B Baker Street" has nothing to act on.
-- **Restrictions said in chat** are read by code and added to every tool call. They can only narrow the profile.
+- **Restrictions said in chat** are read by code and written to the cart before any model runs. They apply to dishes already in it, and can only narrow the profile. An allergy holds for the rest of the chat. "Veg today" ends with the order, or earlier if the user agrees to drop it.
 
 ## Ask or act
 
-`policy.ts` decides before any model runs. A clear yes to the current preview places the order. "Make it two" with an empty cart, or "something nice" with no food clue, gets one question with options that can really be ordered. Anything with a clue is acted on, using the profile for what was left unsaid. If the last turn was already a question, Genie acts on the answer.
+`policy.ts` decides before any model runs. A clear yes to the current preview places the order. "Cancel my order" cancels it, "can I cancel?" gets an answer and a question, and "don't cancel" does nothing. "Make it two" with an empty cart, or "something nice" with no food clue, gets one question with options that can really be ordered. Anything with a clue is acted on, using the profile for what was left unsaid. If the last turn was already a question, Genie acts on the answer.
+
+**One question, one yes.** A bare "yes" is only safe if everyone agrees what it answers. So every question with consequences (place, replace the cart, raise a limit, remove a dish, cancel, drop "veg") is asked by code, at the end of the reply, and recorded in `state.asked`. The record is cleared on the next message. If the model ends on a question of its own, such as "add a lassi?", nothing is recorded, and a yes to it cannot buy anything.
 
 ## Decisions and trade-offs
 
@@ -94,5 +98,7 @@ The database enforces what matters even if the code is wrong: one restaurant per
 ## Known limits
 
 - Rate limits on `/mcp` are per server instance. Login, sign-up, chat and token creation are limited in the database.
-- Dish names in Hindi script need the model. The rules fallback reads English and common Hinglish.
+- Dish names in Hindi script need the model. The rules fallback reads English and common Hinglish. Yes, no, cancel and common allergies are read by code in Hindi script too.
+- Restrictions are found by patterns. If someone states an allergy in words that neither the patterns nor the model recognise, only the saved profile protects them. That is why sign-up asks for allergies.
+- "No onion" or "no garlic" cannot be checked against this dataset, so Genie says so and asks twice.
 - There is no email verification or password reset.
