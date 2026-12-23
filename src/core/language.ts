@@ -22,12 +22,12 @@ const AFTER = /(?:₹|rs|inr)?\s*\b(\d{3,6})\s*(?:rupees|rs|₹)?\s*(?:only|max|
 /** "Only 250", "keep it to 250". */
 const BEFORE = new RegExp(String.raw`\b(?:only|just|(?:keep|stick)(?: it| this| that)? (?:to|at))\s*(?:₹|rs\.?|inr)?\s*(\d{3,6})\b${NOT_TIME}`);
 const STRICT = new RegExp(String.raw`(?<!not )\b(?:under|below|less than|cheaper than|kam)\s*${MONEY}`);
-const LOOSE = new RegExp(String.raw`\b(?:up ?to|at most|max(?:imum)?(?: is)?|within|not more than|no more than|(?:budget|limit|cap)(?: is| of| hai| now| to| at| =|:)*(?: around| about| only| strictly| like| just| roughly| max)*|(?:do(?: not|n'?t)|never|not|no|nothing|can(?:no|')t|must(?:n't| not)|should(?:n't| not)|won't|refuse)(?: \w+){0,7} (?:over|above|more than|exceed|beyond|cross))\s*${MONEY}`);
+const LOOSE = new RegExp(String.raw`\b(?:up ?to|at most|max(?:imum)?(?: is)?|within|not more than|no more than|(?:budget|limit|cap)(?: is| of| hai| now| to| at| =|:)*(?: around| about| only| strictly| like| just| roughly| max)*|(?:do(?: not|n'?t)|never|not|no|nothing|can(?:no|'?)t|must(?:n't| not)|should(?:n't| not)|won't|refuse)(?: \w+){0,7} (?:over|above|more than|exceed|beyond|cross))\s*${MONEY}`);
 /** "Raise it to 400", "make the limit 400": a new number, said as an instruction. */
 const NEW_VALUE = new RegExp(String.raw`\b(?:raise|increase|extend|bump|lower|reduce|decrease|drop|change|set|make|move|bring|update)\b(?: \w+){0,3}? (?:to|at|up to|limit|budget|max)\s*${MONEY}`);
 /** "Five hundred", "two hundred and fifty", "under two fifty", "ten minutes": prices and times in words become digits. */
 const asDigits = (message: string) => HINDI.reduce((s, [from, to]) => s.replace(from, to), clean(message))
-  .replace(/(?<![\w.])(\d+(?:\.\d+)?) ?k(?![\p{L}\p{N}])/gu, (_, n: string) => String(Math.round(Number(n) * 1000))).replace(/\b(\d) (?:hundred|sau)\b/g, '$100').replace(/\brs\./g, 'rs').replace(/\/-/g, ' rs').replace(/(?<=\d),(?=\d{2,3}\b)/g, '')
+  .replace(/ k (?=andar|under|niche|neeche|liye)/g, ' ke ').replace(/(?<![\w.])(\d+(?:\.\d+)?) ?k(?![\p{L}\p{N}])/gu, (_, n: string) => String(Math.round(Number(n) * 1000))).replace(/\b(\d) (?:hundred|sau)\b/g, '$100').replace(/\brs\./g, 'rs').replace(/\/-/g, ' rs').replace(/(?<=\d),(?=\d{2,3}\b)/g, '')
   .replace(BIG_NUMBER, (_, n: string | undefined, unit: string, tens = '', ones = '') => String((n ? NUMBER_WORDS[n]! : 1) * (/^(?:thousand|hazaar)$/.test(unit) ? 1000 : 100) + (TENS[tens] ?? 0) + (NUMBER_WORDS[ones] ?? 0)))
   .replace(SPOKEN_PRICE, (_, before: string, n: string, tens: string) => `${before} ${NUMBER_WORDS[n]! * 100 + TENS[tens]!}`)
   .replace(SMALL_NUMBER, (all, tens: string | undefined, ones: string | undefined, unit: string) => (!tens && !ones ? all : `${(TENS[tens ?? ''] ?? 0) + (NUMBER_WORDS[ones ?? ''] ?? 0)}${unit}`))

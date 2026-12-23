@@ -61,13 +61,13 @@ const FOOD = /\b(?:something|anything|food|meal|dish|dessert|sweet|chinese|india
 
 /** A wish for food says so somehow. "Speak Hindi instead" and "my stomach feels empty" do not, so they add nothing. */
 const WISH = /\b(?:want|wants|get|give|bring|order|add|need|like|love|craving|have|try|pick|choose|suggest|recommend|surprise|please|send|make|feed|hungry|starving|usual|same|one|ones|whatever|any|sure|chalega|something|anything|food|meal|dish|dessert|desserts|sweet|chinese|indian|seafood|healthy|street|snacks?|lunch|dinner|breakfast|brunch|spicy|mild|light|cheap\w*|fast\w*|best|popular|kuch|khana|nashta|bhook|bhookh|chahiye|mangao|manga|mangwa\w*|lao|bhejo|dedo|ek|aur|bhi)\b|[^\x00-\x7f’‘₹]/;
-const PAST = /\b(?:last (?:time|week|month|order)|yesterday|ago|ordered|was|were|had)\b/;
+const PAST = /\b(?:last (?:time|week|month|order)|yesterday'?s?|ago|ordered|was|were|had)\b/;
 /** "The dosa is cold" says something about food and asks for none. */
 const STATEMENT = /(?<!\b(?:what|which|there|it) )\b(?:is|are|isn't|aren't|looks?|tastes?|seems?|came|arrived|costs?|stays?)\b(?! there\b)/, REQUEST = /\b(?:want|get|give|bring|order|add|need|like|love|craving|have|pick|choose|please|send|find|show|suggest|recommend|hungry|starving|chahiye)\b/;
 /** "Dosa nahi chahiye", "no dosa". */
 const DECLINES = /^\W*no (?!problem|worries|issue)|(?<![\p{L}\p{M}])(?:nahi|mat|नहीं|मत)(?![\p{L}\p{M}])/u;
 /** "Pad thai" may be a dish we do not know. "I'm full" is not, and neither is the "tomorrow" of a longer message. */
-const NOT_A_DISH = set("i i'm im you he she we they it it's this that me my is are am was be not no yes ok full done thanks sorry wait stop go come here there now later why how who what when where please hello hi hey good bad nice great cool lol haha hmm undo psych jk ruko hold on");
+const NOT_A_DISH = set("i i'm im you he she we they it it's this that me my is are am was be not no yes ok full done thanks sorry wait stop go come here there now later why how who what when where please hello hi hey good bad nice great cool lol haha hmm undo psych jk ruko hold on acha achha accha sec second minute min cart bill total dikhao refund");
 /** `clause` is what is left of it once the foods they avoid are taken out. */
 function wishesForFood(clause: string, cart: Line[], short = false): boolean {
   const words = wordsOf(clause);
@@ -75,6 +75,7 @@ function wishesForFood(clause: string, cart: Line[], short = false): boolean {
   const named = words.filter((w) => isMenuWord(w));
   // A dish that is in the cart already is a wish for more of it only in plain words. "The dosa stays" and "dosa rehne do" are not.
   if (named.length && named.every((w) => cart.some((l) => nameOf(l).has(token(w))))) return isPlainOrder(clause.replace(/ from .*$/, '')) && !/\b(?:only|just|love|loves|like|likes)\b/.test(clause) && !/\d{3}/.test(clause);
+  if (!named.length && words.every((w) => NOT_A_DISH.has(w) || w === 'one')) return false; // "one sec", "cart dikhao"
   return named.length > 0 || WISH.test(clause) || (short && words.length <= 2 && !words.some((w) => NOT_A_DISH.has(w) || SMALL_TALK.has(w))); // "pad thai"
 }
 

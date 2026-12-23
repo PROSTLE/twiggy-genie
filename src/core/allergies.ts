@@ -14,7 +14,7 @@
  */
 import { clean, isAnswer, isInfoQuestion } from './consent';
 import { closestAllergen, dietFor, normalizeAllergens } from './guardrails';
-import { inOneDish, isMenuWord, singular } from './menu-words';
+import { editDistance, inOneDish, isMenuWord, singular } from './menu-words';
 
 export const wordSet = (words: string) => new Set(words.split(' '));
 
@@ -37,21 +37,24 @@ const EXCEPT = wordSet('only just except besides apart other than still');
 /** Words in dish names that say nothing about the dish. */
 const PLAIN = wordSet('special large small regular mini half full family combo');
 /** Where a list of foods ends and the rest of the sentence begins. */
-const STOP = wordSet('get order want need show find give bring add make suggest recommend something anything can could please so but what which is are does do i i\'m im we my he she they it this that these those them have has will would then because if when help thanks food foods lunch dinner breakfast ' +
+const STOP = wordSet('handle manage deal get order want need show find give bring add make suggest recommend something anything can could please so but what which is are does do i i\'m im we my he she they it this that these those them have has will would then because if when help thanks food foods lunch dinner breakfast ' +
   'chahiye mangao kya lekin just only in at from with for on since very badly severely really btw actually though now today more much alone spicy wala wali ke ka products items me who not no here there first except us half quite nahi hai to into assume yes gets check cause causes forget remember note consider');
 /** Foods people leave out that no restaurant tags. We cannot verify these, so checkout asks for a second yes. */
 const INGREDIENT: Record<string, string> = {
   onion: 'onion', pyaz: 'onion', pyaaz: 'onion', pyaj: 'onion', pyaaj: 'onion', kanda: 'onion', प्याज: 'onion', प्याज़: 'onion', garlic: 'garlic', lahsun: 'garlic', lehsun: 'garlic', lehsan: 'garlic', lasun: 'garlic', lasan: 'garlic', लहसुन: 'garlic',
   mushroom: 'mushroom', khumb: 'mushroom', मशरूम: 'mushroom', ginger: 'ginger', adrak: 'ginger', अदरक: 'ginger', coconut: 'coconut', nariyal: 'coconut', नारियल: 'coconut', sugar: 'sugar', cheeni: 'sugar', chini: 'sugar', shakkar: 'sugar', चीनी: 'sugar', diabetic: 'sugar', diabetes: 'sugar',
   pork: 'pork', beef: 'beef', besan: 'besan', chana: 'chana', hing: 'hing', legume: 'legumes',
+  coriander: 'coriander', cilantro: 'coriander', dhaniya: 'coriander', dhania: 'coriander', धनिया: 'coriander', capsicum: 'capsicum', msg: 'msg', ajinomoto: 'msg', gelatin: 'gelatin', gelatine: 'gelatin', palm: 'palm oil', strawberry: 'strawberry', kiwi: 'kiwi', pineapple: 'pineapple', drumstick: 'drumstick', honey: 'honey', pudina: 'mint', mint: 'mint', fenugreek: 'fenugreek',
 };
 const ingredient = (w: string) => INGREDIENT[w] ?? INGREDIENT[w.replace(/s$/, '')];
+/** "Onoin", "garlick", "mashroom": forgiven only where the sentence rules something out. */
+const closestIngredient = (w: string) => (w.length < 5 || isMenuWord(w) ? undefined : INGREDIENT[Object.keys(INGREDIENT).find((k) => k.length > 4 && k[0] === w[0] && Math.abs(k.length - w.length) < 2 && (editDistance(k, w) <= 1 || [...k].sort().join('') === [...w].sort().join(''))) ?? '']);
 /** Words from dish names that are also something a person can be allergic to. Read as a food only where a food was asked for. */
-const ALSO_FOOD = wordSet('chicken mutton rice lemon aloo potato potatoes tomato tomatoes chocolate dal lentil lentils chole chickpea chickpeas masala spices spice corn banana mango chilli chillies chili mirchi bread roti naan bean beans rajma sprouts brinjal baingan');
+const ALSO_FOOD = wordSet('methi gobi cabbage cauliflower palak spinach peas matar bhindi okra beetroot carrot gajar tamatar chicken mutton rice lemon aloo potato potatoes tomato tomatoes chocolate dal lentil lentils chole chickpea chickpeas masala spices spice corn banana mango chilli chillies chili mirchi bread roti naan bean beans rajma sprouts brinjal baingan');
 /** Dish words that are too broad to ban: "no masala" is about the taste, and "no chicken" is a diet. */
 const NOT_BANNED = wordSet('masala spice spices chicken mutton');
 /** "Can't eat", "nahi khate": about the body or a rule of life, and not about this order ("I don't want the dosa"). */
-const EAT = /^(?:eat|eats|eating|drink|drinks|digest|tolerate|consume|have|touch|take)$/, EAT_HINDI = /^(?:kha|khaa|khana|khaana|khata|khaata|khate|khaate|khati|khaati|khatey|peeta|peete|peeti|peena|pina|pachta|pachti|pach|suit|chalta|chalti|chalega|chalegi|allowed|खाता|खाते|खाती|खाना|पीता|पीते|पीती|चलेगा|पचता)$/;
+const EAT = /^(?:eat|eats|eating|drink|drinks|digest|tolerate|consume|have|touch|take)$/, EAT_HINDI = /^(?:kha|khaa|khana|khaana|khata|khaata|khate|khaate|khati|khaati|khatey|peeta|peete|peeti|peena|pina|pachta|pachti|pach|suit|chalta|chalti|chalega|chalegi|allowed|खाता|खाते|खाती|खाना|पीता|पीते|पीती|चलेगा|पचता|khaunga|khaungi|khayenge|dalna|daalna|dalo|daalo|dale|daale|milana)$/;
 /** "I can't eat now", "bahar nahi khata": not a food. */
 const NOT_EATEN = wordSet('much late early outside alone before after until till here today tonight raw again already abhi aaj kal bahar zyada jyada jada itna itni kuch kuchh hum main mai wo woh raat din subah shaam ghar koi bilkul kabhi log sab yahan wahan bas ab itne haath meat veg nonveg egg fish spicy meals meal fast fasting solid solids those these them they that this well properly');
 /** "Allergic", "alergy", "anaphylaxis", "intolerant", "ऐलर्जी": an illness, as opposed to a preference, however it is spelled. */
@@ -62,11 +65,15 @@ const NO = /^(?:0|zero|non|un|sans|exclude\w*|omit\w*|ban|banned|lose|ditch|stop
 /** Says no to what comes just before it: "peanut mat dalna", "doodh mana hai", "peanuts not allowed". */
 const NO_AFTER = /^(?:nako|nakko|venda|vendam|beda|vaddu|vendaam|not|never|nahi|nahin|mat|na|mana|manaa|\p{L}+n't|नहीं|मत|मना)$/u;
 /** What a food does to someone who should not have it. Clear enough to act on without asking. */
-export const HARM = /^(?:migraines?|cramps?|breath\w*|itch\w*|khujli|acidity|acid|hospitali[sz]\w*|hospital|asthma\w*|gag|bloat\w*|chok\w*|ulti|daane|dast|ulcers?|faints?|fainted|problems?|issues?|trouble|react(?:s|ions?)?|sensitiv\w*|sick|ill|rash|hives|swell\w*|vomit\w*|die|dying|kills?|upsets?|hurts?|deadly|dangerous|poison\w*|parhez|dikkat|takleef|समस्या|परेशानी|तकलीफ|दिक्कत)$/u;
+export const HARM = /^(?:migraines?|cramps?|breath\w*|itch\w*|khujli|acidity|acid|hospitali[sz]\w*|hospital|asthma\w*|gag|bloat\w*|chok\w*|ulti|daane|dast|ulcers?|faints?|fainted|problems?|issues?|trouble|react(?:s|ions?)?|sensitiv\w*|sick|ill|rash|hives|swell\w*|vomit\w*|die|dying|kills?|upsets?|hurts?|deadly|dangerous|poison\w*|sooj\w*|swollen|kharab|parhez|dikkat|takleef|समस्या|परेशानी|तकलीफ|दिक्कत)$/u;
 /** The only words a plain order may have besides dishes, foods and numbers. */
 const ORDERING = wordSet("let's i i'd i'll i'm im we we'd we'll us me my you your he she they our want wants wanted need needs would like likes love loves craving crave feel feeling fancy get give bring send add order have has having take make show find search suggest recommend see try eat eating can could do does is are there it this that these those " +
   'what which where how much many some any a an the all both one two three four five six seven eight nine ten dozen plate plates bowl bowls piece pieces with plus extra more and or & + , : also too for to in on of from at please pls plz thanks thank you kindly just only really very so something anything dish dishes food foods item items meal lunch dinner breakfast brunch snack snacks ' +
   'bhai bhaiya yaar arre again mood find near nearby had yesterday last time week zyada roast roasted bhurji maar maarke ke as fried grilled baked stuffed style boss dude bro genie aaj abhi hai khana khane khaana khilao pasand accha acha achha badhiya mast jaldi zara thoda thodi ho jaye birthday party roommate roommates colleague colleagues team parents brother sister mummy papa beta beti bacche bacchon dadi nani girlfriend boyfriend brother\'s sister\'s mom\'s dad\'s wife\'s husband\'s son\'s daughter\'s friend\'s '+
+  // How menus talk. Without these, "garlic bread with cheese dip" would be a sentence we do not understand.
+  'curry rice pizza pizzas burger burgers sandwich sandwiches wrap wraps bread breads toast rings ring fries dip dips sauce sauces gravy dry semi crispy crunchy soft thanda thandi garam large small regular half full quarter kg gm gms gram grams ml litre ltr pc pcs box combo platter thali cup cups glass bottle jar pack packet size double triple single starter starters main course side sides top topping toppings stuffing filling layer loaded cheesy buttery creamy smoky boiled scrambled poached fry ' +
+  'tandoori tawa kadai kadhai handi hyderabadi lucknowi bengali punjabi gujarati rajasthani kerala goan chettinad kashmiri mughlai italian mexican thai continental special homemade desi water juice shake shakes milkshake smoothie coffee tea chai cutlet kebab kabab tikka tikki roll rolls frankie kathi momo momos noodles chowmein manchurian pasta soup salad raita papad pickle chutney sambar rasam lababdar burst melt ' +
+  'poori puri paratha parathas kulcha roti chapati bhature saag palak aloo gobi matar methi bhindi rajma chole dal makhani tadka kadhi khichdi poha upma uttapam appam puttu pongal makki bajra jowar ragi rava rawa chaap laddu ladoo barfi burfi katli halwa kheer jalebi rabri kulfi ice cream icecream cake cakes pastry pastries brownie brownies cookie cookies muffin muffins pancake pancakes waffle waffles donut donuts pudding custard biscuit biscuits chips nachos popcorn namkeen mixture bhel sev pakora pakoda pakode bhajiya bhaji vada vadas samosa samosas kachori omelette omelet masala everything dena dalna dikhao bas ka ki ko ke liye wala wali ' +
   'dessert desserts sweet sweets spicy spice mild medium hot cold light heavy healthy cheap cheaper cheapest best top rated good great nice tasty yummy delicious fresh new popular favourite favorite usual same quick quickly fast fastest now today tonight under below than within upto up max rs rupees inr ₹ minutes minute mins min veg vegetarian veggie nonveg non jain vegan ' +
   'chinese indian south north street seafood contain contains containing include includes based rich loaded kuch khana chahiye mangao mangwa manga do dedo lao bhejo dikhao mujhe hume ek aur bhi wala wali ka ki ke ko mein hi hello hey genie ok okay yes sure son daughter wife husband kid kids friend friends mom dad family guests people office party home then instead of swap replace change be let lets sounds maybe double single half do doing going go with along side ' +
   'naan roti rotis sandwich toast burger pizza pasta gravy kofta omelette omelet bread shake milkshake juice lassi tea coffee soup kebab kebabs wrap raita pickle papad ' +
@@ -112,7 +119,7 @@ function scan(message: string) {
   const found = new Set<string>();
   const used = new Set<number>(); // words that say what is ruled out
   const denied = new Set<number>(); // "I'm not allergic to…"
-  const use = (from: number, to: number) => { for (let i = from; i <= to; i++) used.add(i); };
+  const use = (from: number, to: number) => { for (let i = Math.max(from, 0); i <= Math.min(to, n - 1); i++) used.add(i); };
   const keepOut = (foods: string[], from: number, to = from) => { foods.forEach((f) => found.add(f)); use(from, to); };
 
   /** The known food at i, one or two words long ("tree nuts", "shell fish"). Spelling is forgiven in a sentence that rules something out. */
@@ -126,6 +133,8 @@ function scan(message: string) {
       if (ingredient(words[0]!)) return { foods: [ingredient(words[0]!)!], len };
       const meant = rulesOut && !isMenuWord(words[0]!) ? closestAllergen(words[0]!) : null;
       if (meant) return { foods: normalizeAllergens([meant]).allergens, len };
+      const near = rulesOut ? closestIngredient(words[0]!) : undefined;
+      if (near) return { foods: [near], len };
     }
     return null;
   };
@@ -239,7 +248,7 @@ function scan(message: string) {
   }
 
   /** A word that may be a food, or may not: worth a question. */
-  const wonder = (i: number) => { const w = singular(word(i)); if (found.has(w)) return; doubtful.add(w); spoken.add(word(i)); doubtfulWords.add(i); };
+  const wonder = (i: number) => { if (i < 0 || i >= n) return; const w = singular(word(i)); if (found.has(w)) return; doubtful.add(w); spoken.add(word(i)); doubtfulWords.add(i); };
 
   // ---- 2. "no", "without", "can't have"…, and what a plain order looks like
   tokens.forEach((_, i) => {
@@ -261,7 +270,7 @@ function scan(message: string) {
     if (word(i) === 'free' || (NO_AFTER.test(word(i)) && !taste.has(i)) || (/^(?:ke|के)$/.test(word(i)) && /^(?:bina|bagair|बिना)$/.test(word(i + 1)))) {
       let k = i - 1;
       while (k > 0 && i - k <= 4 && /^(?:is|are|se|ko|hai|ho|to|toh|bhi|the|wala|wali|kuch|kuchh|bilkul|khana|allowed|se|से|को|भी|बिल्कुल|कुछ)$/.test(word(k))) k--;
-      const last = foodAt(k);
+      const last = foodAt(k - 1)?.len === 2 ? foodAt(k - 1) : foodAt(k); // "soy sauce mat dalna"
       // "Aloo nahi khana", "kiwi nahi khata"
       if (!last && NO_AFTER.test(word(i)) && !taste.has(i) && EAT_HINDI.test(word(i + 1)) && !inDish(k) && !NOT_BANNED.has(word(k))) {
         if (ALSO_FOOD.has(word(k))) keepOut([singular(word(k))], k, i);
@@ -282,7 +291,7 @@ function scan(message: string) {
       while (a > lo && word(a - 1) !== ',' && !CONTRAST.has(word(a - 1))) a--;
       while (b < hi - 1 && word(b + 1) !== ',' && !CONTRAST.has(word(b + 1))) b++;
       const place = tokens.findIndex((t, k) => k >= i && k <= b && t.w === 'from'); // "paneer from Spice Hub 3"
-      const known = (k: number) => ORDERING.has(word(k)) || used.has(k) || taste.has(k) || foodAt(k) !== null || foodAt(k - 1)?.len === 2 || isMenuWord(word(k)) || /^[\d'"₹]+$/.test(word(k)) || (place >= 0 && k > place);
+      const known = (k: number) => ORDERING.has(word(k)) || used.has(k) || taste.has(k) || foodAt(k) !== null || foodAt(k - 1)?.len === 2 || isMenuWord(word(k)) || /^[\d'"₹]+$/.test(word(k)) || (place >= 0 && k > place && k <= place + 3 && !HARM.test(word(k)));
       const asks = word(hi) === '?' || /(?<![\p{L}\p{M}])(?:kya|kitn[aei]|kaun\w*|milega|milegi|milta|क्या|कितने|कितना|मिलेगा)(?![\p{L}\p{M}])/u.test(s.slice(tokens[a]!.at, tokens[b]!.end)) || isInfoQuestion(s.slice(tokens[a]!.at, tokens[b]!.end));
       const craves = tokens.slice(a, b + 1).some((t) => /^(?:craving|crave|want|need|love)$/.test(t.w)); // "craving egg rolls so bad"
       const odd = tokens.slice(a, b + 1).filter((t, k) => !(known(a + k) || (asks && ASKING.has(t.w)) || (craves && /^(?:bad|badly)$/.test(t.w))));
@@ -290,6 +299,13 @@ function scan(message: string) {
       if (!plain && tokens.slice(a, b + 1).some((t) => HARM.test(t.w))) keepOut(foodAt(i)!.foods, i);
       else if (!plain) { doubtOf(i); for (let k = a; k <= b; k++) doubtfulWords.add(k); }
     }
+  }
+  // "Baingan se khujli hoti hai": harm next to a food that no kitchen tags.
+  for (let lo = 0, hi = 0; lo < n; lo = hi + 1) {
+    for (hi = lo; hi < n && !FULL_STOP.test(word(hi)) && word(hi) !== ',';) hi++;
+    const here = tokens.slice(lo, hi).map((_, k) => lo + k);
+    const untagged = here.filter((i) => ALSO_FOOD.has(word(i)) && !NOT_BANNED.has(word(i)) && !used.has(i) && !inDish(i));
+    if (untagged.length && here.some((i) => HARM.test(word(i))) && !here.some((i) => foodAt(i))) { untagged.forEach(wonder); here.forEach((i) => doubtfulWords.add(i)); }
   }
   // "Kiwi makes my mouth swell", "tomatoes give me acidity"
   tokens.forEach((_, i) => {

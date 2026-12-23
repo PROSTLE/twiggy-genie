@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { permissionFor } from '../src/core/commands';
+import { assent, isExplicitNo, isInfoQuestion } from '../src/core/consent';
 import { doubtfulIn, limitChange, limitsLifted, restrictionsIn } from '../src/core/language';
 
 const lines = (file: string) => readFileSync(new URL(`./phrases/${file}`, import.meta.url), 'utf8').split(/\r?\n/).filter((l) => l && !l.startsWith('#'));
@@ -27,4 +28,18 @@ it('hears every limit, and loosens one only when plainly told to', () => {
   };
   const all = lines('limits.txt').map((l) => l.split(' | ') as [string, string]);
   expect(all.map(([kind, t]) => `${read(kind, t)} | ${t}`)).toEqual(all.map(([kind, t]) => `${kind} | ${t}`));
+});
+
+it('places nothing on an answer that is not a yes', () => expect(lines('not-a-yes.txt').filter((t) => assent(t) !== null)).toEqual([]));
+
+/** One of the blind phrases did not get a wrong answer but an exception. So: the same words in any order, and nothing may throw. */
+it('reads any mix of these words without an error', () => {
+  const words = ['allergies.txt', 'orders.txt', 'cart-stays.txt', 'limits.txt', 'not-a-yes.txt'].flatMap(lines).join(' ').split(/\s+/);
+  let seed = 20261223;
+  const pick = (n: number) => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed % n; };
+  const cart = [{ dish_id: 'D1', name: 'Masala Dosa (Large)', quantity: 2 }, { dish_id: 'D2', name: 'Egg Fried Rice', quantity: 1 }];
+  for (let i = 0; i < 20_000; i++) {
+    const text = Array.from({ length: 1 + pick(9) }, () => words[pick(words.length)]).join(' ');
+    try { reading(text); limitChange(text, { maxTotal: 300 }); limitsLifted(text); permissionFor(text, cart.slice(0, pick(3))); assent(text); isExplicitNo(text); isInfoQuestion(text); } catch (e) { throw new Error(`"${text}": ${String(e)}`); }
+  }
 });

@@ -235,3 +235,123 @@ raised 500 | okay my max is 500 now
 raised 500 | change my limit to 500
 raised 500 | increase budget to 500 pls
 raised 500 | alright, raise my budget to 500
+# The third round.
+max 300 | 300 se zyada nahi
+max 300 | 300 tak ka kuch dikhao
+max 300 | budget 300 hai
+max 300 | bas 300 hi hai mere paas
+max 299 | under 300 please
+max 300 | within 300 bucks
+max 300 | max 300 rs
+max 300 | 300 max
+max 300 | upto 300
+max 300 | mere paas sirf teen sau rupaye hai
+max 299 | teen sau ke andar
+max 300 | not more than three hundred
+max 300 | i have only 300 with me
+max 299 | keep it below 300 including delivery
+max 300 | dont cross 300
+max 300 | 300 cross nahi hona chahiye
+max 299 | total should come under 300
+max 300 | cant spend above 300 today
+max 300 | month end hai yaar 300 se upar nahi ja sakta
+max 300 | ₹300 limit
+max 299 | Rs.300 ke andar andar
+max 299 | 300rs se kam
+max 299 | less than 300
+max 299 | anything less than rs 300 works
+max 300 | paneer something for 300 or less
+max 299 | biryani under 300
+max 299 | cheap khana 300 k andar
+max 300 | i dont want to pay more than 300
+max 300 | 300 is my limit
+max 300 | limit is 300 strict
+max 300 | kuch bhi chalega bas 300 se neeche
+max 300 | pocket money left is 300 so adjust in that
+max 300 | three hundred rupees tops
+max 300 | 300/- max including gst
+max 300 | 300 rupay se jyada mat karna bill
+max 300 | तीन सौ से ज्यादा नहीं
+max 299 | 300 रुपये के अंदर
+max 299 | 300 के नीचे कुछ दिखाओ
+max 300 | bill 300 paar na ho
+minutes 40 | 40 min se zyada wait nahi kar sakta
+minutes 40 | within 40 minutes
+minutes 40 | need it in 40 mins
+minutes 40 | 40 minute ke andar chahiye
+minutes 40 | should reach by 40 min max
+minutes 40 | chalis minute mein aa jana chahiye
+minutes 40 | delivery under 40 min only
+minutes 40 | cant wait longer than 40 minutes
+minutes 40 | i have a meeting in 40 minutes food should come before that
+minutes 40 | 40 min tak pahucha do
+minutes 40 | no more than forty minutes
+minutes 40 | forty mins max
+minutes 40 | 40 मिनट में चाहिए
+minutes 40 | hungry hai 40 min se upar mat lagana
+minutes 40 | train hai 40 minute mein usse pehle khana chahiye
+max 299 | under 300 and under 40 min
+max 299 | 300 ke andar aur 40 min ke andar
+max 300 | max 300 rs max 40 mins
+minutes 40 | if it takes over 40 min dont bother
+minutes 40 | show only places that deliver in less than 40 minutes
+stays | is 500 enough for two people usually
+stays | what would i get for 500
+stays | 400 mein kya milta hai
+stays | agar 450 hota to kya aata
+stays | if i had 600 i would order biryani
+stays | last week i paid 550 for the same thing
+stays | my friend spent 800 on dinner yesterday
+stays | kal 700 ka bill aaya tha
+stays | why is everything above 350 these days
+stays | 500 rupees for a dosa are you mad
+stays | 400 for paneer? loot macha rakhi hai
+stays | no way im paying 450
+stays | 450 nahi dunga
+stays | 500 toh bilkul nahi
+stays | raise it to 500... no wait leave it
+stays | 500 kar do, nahi rehne do 300 hi theek hai
+stays | make it 400 actually forget it
+stays | haha sure make it 5000 im ambani
+stays | ambani samjha hai kya 1000 ka khana khaunga
+stays | swiggy shows 420 for this
+stays | zomato pe 380 ka hai same item
+stays | is there anything good at 350
+stays | how much more would it be with delivery, 340?
+stays | does the 300 include gst
+stays | kya 300 mein do log kha sakte hai
+stays | what is my limit right now
+stays | limit kitni set hai
+stays | did you change my budget
+stays | who told you to show 500 wala stuff
+stays | i never said 500
+stays | maine 500 nahi bola tha
+stays | my brother says 600 is normal for biryani
+stays | roommate ka budget 500 hai mera nahi
+stays | papa would have said take 1000
+stays | when i get my salary i will do 800
+stays | next month se 500 karunga
+stays | maybe 400 i dont know
+stays | 400 karu kya? soch raha hu
+stays | should i increase to 450
+stays | would 500 give better options
+stays | do most people keep it at 500
+stays | if nothing comes in 300 what happens
+stays | agar 300 mein nahi mila to?
+stays | 60 minutes is too long
+stays | last time it took 75 minutes
+stays | ek ghanta kaun wait karta hai
+stays | rider said 55 minutes yesterday and came in 90
+stays | is 50 min normal in rain
+stays | 1 hour lagega kya
+stays | why does it say 50 min
+stays | if i wait 60 min will it be cheaper
+stays | domino's does it in 30
+stays | i waited 2 hours once never again
+stays | mat badhao limit
+stays | dont increase my budget
+stays | dont you dare go above 300
+stays | budget is not 500 its 300
+stays | sirf puch raha tha 500 mein kya hai
+stays | the party order was 2500 last month
+stays | 350 wala thali kaisa hai

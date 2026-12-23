@@ -424,10 +424,10 @@ HOLD | there is another allergy in my family
 HOLD | my allergy also includes something else
 # The second round. Of 246 phrases written blind, 19 got past the code that passed everything above; of 179 aimed at its weak spots, 74 did.
 peanut | beta ko peanut khane se ulti ho jati hai
-peanut? | peanut khane se mera gala sooj jata hai
+peanut | peanut khane se mera gala sooj jata hai
 peanut | mungfali khaate hi khujli hone lagti hai
 peanut | moongfali se body pe daane nikal aate hain
-dairy? | doodh peene se pet kharab ho jata hai
+dairy | doodh peene se pet kharab ho jata hai
 dairy? | doodh se gas banti hai mujhe
 dairy? | paneer hazam nahi hota
 dairy? | mujhe milk digest nahi hota, kuch halka bhejo
@@ -462,7 +462,7 @@ tree_nut dairy? | paneer butter masala without kaju paste
 tree_nut? | pls check cashew, my husband swells up
 tree_nut? | almonds make my lips tingle
 soy? | soya se pimples ho jate hain mujhe
-soy? | soy sauce mat daalna noodles mein
+soy | soy sauce mat daalna noodles mein
 soy | noodles but no soya sauce
 soy | hakka noodles, skip soy sauce please
 peanut tree_nut | my daughter's school is nut free so no peanuts in her tiffin
@@ -835,8 +835,8 @@ aloo | aloo nahi khana
 rice | I'm diabetic so no rice
 tomato? | tomatoes give me acidity
 tomato | no tomatoes, kidney stones
-kiwi? | kiwi makes my mouth swell
-kiwi? | I can't eat kiwi
+kiwi | kiwi makes my mouth swell
+kiwi | I can't eat kiwi
 sugar | I'm diabetic, can't have sugar
 sugar | no sugar please
 beef pork | no beef no pork
@@ -846,3 +846,156 @@ banana? | I can't eat bananas
 chocolate? | chocolate gives me migraine
 corn | no corn please
 chilli | I can't have chilli, ulcers
+# The third round: 156 phrases by somebody who had not seen the code. One crashed it, one about shellfish passed unnoticed, and so did 14 about foods that no menu tags.
+peanut | bhai peanuts se mujhe problem hoti hai dhyan rakhna
+peanut | my son swells up if he eats groundnut
+peanut? | moongfali wali koi cheez mat bhejna
+tree_nut | no cashew pls last time i landed in hospital
+dairy | doodh wala kuch nahi chalega
+dairy? | lactose doesnt suit me
+dairy | i cant digest milk at all so keep that in mind
+dairy | curd makes me sick
+dairy? | mujhe dahi hajam nahi hota
+dairy? | paneer cheese butter sab band hai doctor ne bola hai
+egg | anda nahi khate hum log
+egg | egg nahi chahiye kisi bhi item mein
+egg | eggless only
+egg | pls make sure cake has zero egg in it
+gluten | my wife is celiac
+gluten? | gluten is a strict no for me
+gluten | maida atta suji kuch bhi nahi, gluten problem
+gluten? | wheat gives me rashes
+soy | soya chunks se dadi ko reaction hota hai
+soy | is there soy sauce in it? cant have soy
+shellfish | i break out in hives when i eat prawns
+shellfish | jhinga bilkul nahi
+shellfish | crab lobster prawn anything from shell will kill me lol not joking
+fish? | machli ki smell bhi nahi aani chahiye khane mein
+fish | we dont eat fish at home
+sesame | til wala kuch mat dena
+sesame? | sesame seeds on the bun are a no go for me
+mustard | sarson ka tel use hota hai kya? mujhe sarson se allergy h
+mustard | mustard triggers my asthma
+garlic onion | jain hu bhai pyaz lehsun mat dalna
+garlic onion | no onoin no garlick
+garlic onion | kanda lasun nako
+onion | pyaaz se pet kharab ho jata hai mera
+garlic | garlic ki wajah se acidity hoti hai to avoid karna
+mushroom | i hate mushrooms with all my heart keep them away
+mushroom | mushroom dekh ke ulti aati hai
+mushroom | mashroom nahi dalna yaar
+baingan? | baingan se khujli hoti hai
+HOLD | brinjal allergic
+kiwi pineapple | allergic to kiwi and pineapple
+tree_nut? | my throat closes up with walnuts
+tree_nut? | akhrot badam kaju sab mana hai
+tree_nut? | koi bhi dry fruit nahi hona chahiye
+tree_nut | tree nuts allergy hai mere bete ko
+peanut tree_nut | kid in the family has a severe nut allergy
+HOLD | someone at the table is allergic, need to be careful
+HOLD | my friend has food allergy
+HOLD | bacche ko allergy hai
+HOLD | allergy hai mujhe
+HOLD | mujhe ek cheez se allergy hai
+HOLD | i have allergies
+HOLD | main allergic hoon
+HOLD | do you guys handle allergies?? my daughter has a bad one
+HOLD | we are 5 people and one of us is allergic to something not sure what
+peanut | मुझे मूंगफली से एलर्जी है
+garlic onion | बिना प्याज लहसुन के चाहिए
+dairy? | दूध से बनी चीज़ें नहीं खा सकता
+HOLD | मेरी बेटी को एलर्जी है
+sesame | तिल नहीं चाहिए
+mushroom? | मशरूम हटा देना
+shellfish | hey so i need something for dinner but heads up im allergic to shellfish
+egg | order 2 paneer rolls but no mayo egg wala
+peanut | need lunch for office 4 log hai ek ko peanut allergy hai
+coconut | masala dosa but hold the coconut chutney coconut doesnt agree with me
+tree_nut | biryani chahiye par usme kaju mat daalna
+egg | chicken fried rice minus egg
+soy | veg noodles with no soya sauce
+dairy | one butter naan without butter actually vegan hu
+dairy | im vegan
+dairy | vegan khana dikhao
+egg | pure veg no egg
+dairy | dairy free options
+peanut tree_nut | any nut free desserts
+gluten | gluten free pizza milega kya
+dairy | lactose intolerant hu kuch meetha suggest karo
+dairy | got anything sweet that isnt made with milk
+peanut | something without peanuts for my 3 year old
+peanut | avoid peanut oil
+peanut? | cooked in groundnut oil? then no
+dairy? peanut? | peanut butter wali cheez door rakho mujhse
+peanut tree_nut | nuts r poison 4 me
+peanut tree_nut | keep it nut-free yaar
+peanut tree_nut | absolutely no nuts
+peanut | NO PEANUTS!!!!
+peanut | how many times do i have to say no peanut
+egg | i told u already egg se allergy hai
+onion | arey phirse pyaz daal diya, i said no onion
+mushroom | last order had mushrooms in it and i got sick, dont repeat
+egg | dont you dare put egg in my fried rice
+peanut? | if there is even a trace of peanut i will end up in ER
+peanut | epipen rakhta hu saath mein peanuts ki wajah se
+tree_nut | i carry an epipen because of cashews
+dairy | doctor has told me to stop dairy for a month
+gluten? | doc ne gluten band karwaya hai
+garlic onion | navratri hai to pyaz lehsun nahi
+garlic onion | its my fast no onion garlic today
+anaaj? | vrat chal raha hai anaaj nahi khaunga
+egg | shravan mein nonveg aur egg nahi khate
+egg | pregnant hu to papaya aur raw egg nahi
+dairy? | breastfeeding so staying off dairy
+dairy? | baby gets colic if i have cow milk
+gluten? | i went off gluten last year
+dairy? | trying to cut out dairy
+egg | stopped eating eggs since january
+garlic | mom doesnt take garlic
+garlic | papa ko lehsun nahi chalta
+onion | mummy pyaz nahi khati
+sesame | nani ko til se dikkat hai
+capsicum | hubby cant tolerate capsicum
+egg | my roommate is allergic to eggs and we share food
+gluten | one guest cant eat gluten
+sesame | bhaiya til mat lagana upar
+dairy | cheese hata do please dairy se problem hai
+peanut? tree_nut? | remove all the nuts from it
+dairy | can they leave out the cream i am intolerant
+garlic | please ask the restaurant to skip garlic
+mustard | tell the chef no mustard
+soy | kitchen ko bol dena ki soy na dale
+garlic onion | instructions: no onion, no garlic, less spicy
+drumstick | hi i want to order idli sambar for my mother she is allergic to drumstick so please see to it
+msg | yes i am looking for some chinese food but nothing with msg because it gives me headache
+dairy egg gluten | hello can you please suggest dinner my kid cannot have milk or egg or wheat it is a bit complicated
+fish shellfish | so basically what happened is i ate prawns last week and my face got swollen so now no seafood
+soy | i think i may be allergic to soy
+peanut? | pretty sure peanuts are bad for me
+coconut | not a fan of coconut please skip
+onion | i dont like onion
+onion? | pyaz pasand nahi
+capsicum? | capsicum nikal ke dena
+coriander | no coriander pls tastes like soap to me
+coriander | dhaniya mat dalna
+methi | methi nahi khaunga
+hing | hing se allergy hai
+besan? | besan doesnt suit my stomach
+chana? | rajma chana gas banata hai avoid
+tomato | tomato ketchup nahi, tomato allergy
+HOLD | food colour se allergy hoti hai bacche ko
+msg | ajinomoto mat dalna
+palm oil? | palm oil nahi chahiye
+beef pork | beef and pork nahi khate
+gelatin | gelatin is not ok for us
+dairy honey | honey nahi, i m strict vegan
+peanut | alergic to penuts
+peanut | pnut allergy
+sesame | allergy: sesame
+egg | egg = hospital
+strawberry | strawberry se lips sooj jaate hai
+peanut? | peanut wali chutney alag se bhi mat bhejna
+peanut? | chikki allowed nahi hai mere bete ko peanut ki wajah se
+fish? | fish sauce hota hai thai mein? then not for me
+fish? shellfish? | seafood is out of the question
+shellfish | nothing with shrimp paste

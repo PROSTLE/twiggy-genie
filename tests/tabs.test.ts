@@ -321,10 +321,10 @@ describe('the second round', () => {
   it('an answer with a food we do not know keeps both, and asks on', async () => {
     const u = await user(db, 'veg'), a = open(u);
     await a.send('my son has an allergy');
-    expect((await a.send('peanuts and kiwi')).text).toContain('which other foods');
-    expect((await viewCart(db, u)).rules).toMatchObject({ allergy_unclear: true, avoid_allergens: ['peanut', 'kiwi'] });
+    expect((await a.send('peanuts and jackfruit')).text).toContain('which other foods');
+    expect((await viewCart(db, u)).rules).toMatchObject({ allergy_unclear: true, avoid_allergens: ['peanut', 'jackfruit'] });
     await a.send('none');
-    expect((await viewCart(db, u)).rules).toMatchObject({ allergy_unclear: false, avoid_allergens: ['peanut', 'kiwi'] });
+    expect((await viewCart(db, u)).rules).toMatchObject({ allergy_unclear: false, avoid_allergens: ['peanut', 'jackfruit'] });
   });
   it('"fine" agrees to keep it out, and "that\'s fine" could mean either', async () => {
     for (const [says, avoid, unclear] of [['fine', ['peanut'], false], ["that's fine", [], true], ['no problem', [], true], ['no peanuts', ['peanut'], false], ['No, it is fine', [], false]] as const) {
