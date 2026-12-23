@@ -90,7 +90,7 @@ export type DishView = ReturnType<typeof dishView>;
 const STOP = new Set(('a am an and any anything are arrive arrives at be bhai chahiye can day deliver delivered delivery dinner do eat food foods for from fast get give good ' +
   'hai have hungry i in indian is it item items karo kuch kuchh ka ke ki lao light like lunch breakfast make me meal meals mein menu min mins minute minutes mujhe my near nearby nice of on one or ' +
   'order please plz quick quickly recommend recommended restaurant restaurants show snack snacks some something suggest than that the their there they to today tonight under ' +
-  'up us want wants we whatever which with within dish dishes place places best top open now khana khaana accha badhiya two three four five people person office home allergic allergy please thanks').split(' '));
+  'up us want wants we whatever which with within dish dishes place places best top open now khana khaana accha badhiya two three four five people person office home allergic allergy please thanks m s t ve ll mangao manga mangwao bhook bhookh lagi hu hoon chalo yummy tasty delicious surprise really very hello hey hi').split(' '));
 const RESPELL: Record<string, string> = {
   biriyani: 'biryani', briyani: 'biryani', biryanis: 'biryani', panner: 'paneer', panir: 'paneer', idly: 'idli', dosai: 'dosa', wada: 'vada', vadas: 'vada',
   prawns: 'prawn', shrimp: 'prawn', shrimps: 'prawn', eggs: 'egg', anda: 'egg', aaloo: 'aloo', daal: 'dal', chole: 'chole', murgh: 'chicken', machli: 'fish', crabs: 'crab',

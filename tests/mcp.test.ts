@@ -1,7 +1,4 @@
 /** Drives the real /mcp handler over real HTTP with three different clients, the way a grader would. */
-import http from 'node:http';
-import { Readable } from 'node:stream';
-import type { AddressInfo } from 'node:net';
 import { createMCPClient } from '@ai-sdk/mcp';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { Client as V1Client } from '@modelcontextprotocol/sdk/client/index.js';
@@ -9,27 +6,14 @@ import { StreamableHTTPClientTransport as V1Transport } from '@modelcontextproto
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createEvalUser } from '../src/server/accounts';
 import type { Db } from '../src/server/db';
-import { handleMcp } from '../src/server/http';
 import { TOOL_NAMES } from '../src/server/mcp';
-import { testDb } from './helpers';
+import { serveMcp, testDb } from './helpers';
 
 let db: Db;
-let server: http.Server;
+let server: Awaited<ReturnType<typeof serveMcp>>;
 let url: string;
-beforeAll(async () => {
-  db = await testDb();
-  server = http.createServer(async (req, res) => {
-    const request = new Request(`http://${req.headers.host}${req.url}`, {
-      method: req.method, headers: req.headers as Record<string, string>, ...(req.method === 'GET' || req.method === 'HEAD' ? {} : { body: Readable.toWeb(req) as ReadableStream, duplex: 'half' }),
-    } as RequestInit);
-    const r = await handleMcp(request, db);
-    res.writeHead(r.status, Object.fromEntries(r.headers));
-    if (r.body) Readable.fromWeb(r.body as never).pipe(res); else res.end();
-  }).listen(0, '127.0.0.1');
-  await new Promise((r) => server.once('listening', r));
-  url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/mcp`;
-});
-afterAll(async () => { server.closeAllConnections(); server.close(); await db.close(); });
+beforeAll(async () => { db = await testDb(); server = await serveMcp(db); url = server.url; });
+afterAll(async () => { server.close(); await db.close(); });
 
 type Out = { ok: boolean; error?: { code: string; message: string; acknowledge_token?: string } } & Record<string, any>;
 async function grader(profile: Record<string, unknown>) {

@@ -18,7 +18,7 @@
   },
   "dependencies": {
     "@ai-sdk/mcp": "^2.0.121",
-    "@ai-sdk/openai-compatible": "^3.0.111",
+    "@ai-sdk/meta": "^3.0.9",
     "@ai-sdk/react": "^4.0.214",
     "@modelcontextprotocol/server": "^2.6.0",
     "@node-rs/argon2": "^2.2.2",

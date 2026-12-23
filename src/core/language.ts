@@ -71,3 +71,21 @@ export function isExplicitNo(message: string): boolean {
   return /^(no|nope|nah|nahi|nahin|na|mat karo|rehne do|cancel|cancel it|stop|don'?t|do not|not now|leave it|chhodo)[ ,.!]*(thanks|thank you|please|bhai|yaar|(place|order)( it| the order)?|mat karo|rehne do)?[ .!]*$/.test(clean(message).trim());
 }
 export const wantsCancelOrder = (message: string) => /\b(cancel|cancelled?|rehne do|radd)\b/.test(clean(message)) && !isExplicitNo(message);
+
+const NUMBER_WORDS: Record<string, number> = {
+  one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, dozen: 12, couple: 2, double: 2,
+  ek: 1, do: 2, teen: 3, char: 4, chaar: 4, paanch: 5, panch: 5, chhe: 6, saat: 7, aath: 8, nau: 9, das: 10,
+};
+const NUM = `(\\d{1,2}|${Object.keys(NUMBER_WORDS).join('|')})`;
+const toNumber = (w: string) => NUMBER_WORDS[w] ?? Number(w);
+/** "for two", "10 biryanis", "make it 3", "do kar do". Prices and times are not quantities. */
+export function quantityIn(message: string): number | undefined {
+  const s = clean(message)
+    .replace(/(?:under|below|less than|upto|up to|max|within|around|in|₹|rs\.?|inr)\s*(?:₹|rs\.?)?\s*\d+(?:\s*(?:minutes?|mins?))?/g, ' ')
+    .replace(/\d+\s*(?:minutes?|mins?|rupees?|rs|₹|ke andar|tak)/g, ' ')
+    .replace(/\b(kar|place|confirm|mangwa|manga|bata|dikha|laga|hata|bhej|de) do\b/g, ' ');
+  const m = s.match(new RegExp(`\\bmake (?:it|that|them) (?:a )?${NUM}\\b`)) ?? s.match(new RegExp(`\\bfor ${NUM}\\b`)) ??
+    s.match(new RegExp(`\\b${NUM} (?:kar|plates?|portions?|orders?|x|more)\\b`)) ?? s.match(new RegExp(`\\b${NUM}\\b(?! (?:you|it|not|the|this|that|we|i))`));
+  const n = m ? toNumber(m[1]!) : NaN;
+  return n >= 1 && n <= 50 ? n : undefined;
+}
