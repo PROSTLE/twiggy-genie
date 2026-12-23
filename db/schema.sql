@@ -87,10 +87,13 @@ CREATE TABLE IF NOT EXISTS carts (
   diet            text CHECK (diet IN ('veg', 'eggetarian', 'jain')),
   max_total       integer,
   max_eta_minutes integer,
+  -- "My son has an allergy", and we do not know to what yet. No chat and no assistant can order until that is answered.
+  allergy_unclear boolean NOT NULL DEFAULT false,
   UNIQUE (user_id, restaurant_id)
 );
 -- For databases created before these columns existed.
-ALTER TABLE carts ADD COLUMN IF NOT EXISTS diet text CHECK (diet IN ('veg', 'eggetarian', 'jain')),
+ALTER TABLE carts ADD COLUMN IF NOT EXISTS allergy_unclear boolean NOT NULL DEFAULT false,
+  ADD COLUMN IF NOT EXISTS diet text CHECK (diet IN ('veg', 'eggetarian', 'jain')),
   ADD COLUMN IF NOT EXISTS max_total integer, ADD COLUMN IF NOT EXISTS max_eta_minutes integer;
 CREATE TABLE IF NOT EXISTS cart_items (
   user_id       uuid NOT NULL,

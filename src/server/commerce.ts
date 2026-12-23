@@ -76,7 +76,7 @@ export const cuisines = () => CUISINES;
 
 interface CartRow {
   user_id: string; restaurant_id: string | null; rev: number;
-  avoid_allergens: string[]; diet: Diet | null; max_total: number | null; max_eta_minutes: number | null;
+  avoid_allergens: string[]; diet: Diet | null; max_total: number | null; max_eta_minutes: number | null; allergy_unclear: boolean;
 }
 type Line = Dish & { quantity: number; is_open: boolean; city: string; restaurant_name: string; r_lat: number; r_lng: number };
 
@@ -100,6 +100,7 @@ function describeCart(p: Profile, cart: CartRow | undefined, lines: Line[]) {
   const first = lines[0];
   const e = first && eta(Math.max(...lines.map((l) => l.prep_minutes)), haversineKm(originOf(p), { lat: first.r_lat, lng: first.r_lng }));
   const warnings: string[] = [];
+  if (first && cart?.allergy_unclear) warnings.push('Someone has an allergy, and Genie does not know to which food yet. Answer in the chat before ordering.');
   if (first && first.city !== p.city) warnings.push(`${first.restaurant_name} is in ${first.city}, but the delivery address is in ${p.city}. This cart cannot be ordered.`);
   for (const l of lines) warnings.push(...checkDish(l, who).cautions);
   if (p.budget && total > p.budget) warnings.push(`The total is above the usual budget of ₹${p.budget}.`);
@@ -115,6 +116,10 @@ function describeCart(p: Profile, cart: CartRow | undefined, lines: Line[]) {
     eta: e ? { minutes: e.minutes, prep_minutes: e.prep_minutes, travel_minutes: e.travel_minutes, distance_km: e.distance_km } : undefined,
     revision: cart?.rev ?? 1,
     warnings,
+    rules: {
+      avoid_allergens: cart?.avoid_allergens ?? [], diet: cart?.diet ?? undefined, max_total: cart?.max_total ?? undefined, max_eta_minutes: cart?.max_eta_minutes ?? undefined,
+      allergy_unclear: cart?.allergy_unclear ?? false,
+    },
   };
 }
 export type CartView = ReturnType<typeof describeCart>;
@@ -134,15 +139,17 @@ export interface CartRules {
   /** A number replaces the old limit, null removes it, undefined leaves it alone. */
   maxTotal?: number | null;
   maxEtaMinutes?: number | null;
+  /** true: someone has an allergy and we do not know to what, so nothing can be ordered. false: they told us. */
+  allergyUnclear?: boolean;
 }
 /** Rules belong to the whole cart. Any change bumps the revision, so every earlier preview is void. */
 async function saveRules(q: Sql, cart: CartRow, rules: CartRules): Promise<CartRow> {
   const avoid = narrow({ diet: 'nonveg', allergens: [], otherAllergies: [] }, { allergens: [...cart.avoid_allergens, ...(rules.avoidAllergens ?? [])] });
   const diet = rules.diet === null ? 'nonveg' : stricter(cart.diet ?? 'nonveg', rules.diet);
   const limit = (now: number | null, said: number | null | undefined) => (said === undefined ? now : said === null ? null : Math.max(1, Math.floor(said)));
-  const next = [[...avoid.allergens, ...avoid.otherAllergies], diet === 'nonveg' ? null : diet, limit(cart.max_total, rules.maxTotal), limit(cart.max_eta_minutes, rules.maxEtaMinutes)];
-  if (JSON.stringify(next) === JSON.stringify([cart.avoid_allergens, cart.diet, cart.max_total, cart.max_eta_minutes])) return cart;
-  const [row] = await q.query<CartRow>('UPDATE carts SET rev = rev + 1, avoid_allergens = $2, diet = $3, max_total = $4, max_eta_minutes = $5 WHERE user_id = $1 RETURNING *', [cart.user_id, ...next]);
+  const next = [[...avoid.allergens, ...avoid.otherAllergies], diet === 'nonveg' ? null : diet, limit(cart.max_total, rules.maxTotal), limit(cart.max_eta_minutes, rules.maxEtaMinutes), rules.allergyUnclear ?? cart.allergy_unclear];
+  if (JSON.stringify(next) === JSON.stringify([cart.avoid_allergens, cart.diet, cart.max_total, cart.max_eta_minutes, cart.allergy_unclear])) return cart;
+  const [row] = await q.query<CartRow>('UPDATE carts SET rev = rev + 1, avoid_allergens = $2, diet = $3, max_total = $4, max_eta_minutes = $5, allergy_unclear = $6 WHERE user_id = $1 RETURNING *', [cart.user_id, ...next]);
   return row!;
 }
 /**
@@ -170,8 +177,7 @@ async function onCart<T>(db: Db, userId: string, rules: CartRules, act: (q: Sql,
 }
 export const setCartRules = (db: Db, userId: string, rules: CartRules): Promise<CartView> =>
   onCart(db, userId, rules, async (q, cart, p) => describeCart(p, cart, await cartLines(q, userId)));
-/** Makes every preview so far unusable, for every caller, without changing the cart. */
-export const voidPreviews = (db: Sql, userId: string) => db.query('UPDATE carts SET rev = rev + 1 WHERE user_id = $1', [userId]);
+/** What was said about one order ends with that order. An allergy nobody has named yet does not. */
 const CLEAR_RULES = `avoid_allergens = '{}', diet = NULL, max_total = NULL, max_eta_minutes = NULL`;
 
 export interface AddInput {
@@ -257,6 +263,9 @@ type AckReason = keyof typeof ACK_REASONS;
 function assertOrderable(p: Profile, cart: CartRow, lines: Line[]): CartView {
   const first = lines[0];
   if (!first) throw new Refusal('CART_EMPTY', 'The cart is empty. Add a dish first.');
+  if (cart.allergy_unclear) {
+    throw new Refusal('ALLERGY_UNCLEAR', 'The user told Genie about an allergy, but not to which food. Nothing can be ordered until they answer Genie in the Twiggy app. This cannot be overridden.');
+  }
   const who = withCart(p, cart);
   for (const l of lines) assertAllowed(l, who);
   if (!first.is_open) throw new Refusal('RESTAURANT_CLOSED', `${first.restaurant_name} is closed and cannot take orders right now.`, { restaurant_id: first.restaurant_id });
@@ -272,9 +281,9 @@ function assertOrderable(p: Profile, cart: CartRow, lines: Line[]): CartView {
   return view;
 }
 
-/** The limits of the latest preview are the limits of the cart: leaving one out removes it. */
-export function previewOrder(db: Db, userId: string, rules: { maxTotal?: number; maxEtaMinutes?: number; avoidAllergens?: string[]; diet?: Diet } = {}) {
-  return onCart(db, userId, { ...rules, maxTotal: rules.maxTotal ?? null, maxEtaMinutes: rules.maxEtaMinutes ?? null }, async (q, cart, p) => {
+/** Rules given here are saved on the cart first. A limit that is left out stays as it was, whoever set it. */
+export function previewOrder(db: Db, userId: string, rules: CartRules = {}) {
+  return onCart(db, userId, rules, async (q, cart, p) => {
     const lines = await cartLines(q, userId);
     const view = assertOrderable(p, cart, lines);
     const reasons: AckReason[] = [];

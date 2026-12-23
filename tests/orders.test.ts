@@ -41,8 +41,9 @@ describe('rules stated after a preview', () => {
     const p = await ready(u, 'D0001'); // ₹343
     expect(await codeOf(previewOrder(db, u, { maxTotal: 100 }))).toBe('OVER_LIMIT');
     await stale(u, p.confirmation_id);
-    expect(await codeOf(previewOrder(db, u, { maxEtaMinutes: 5 }))).toBe('TOO_SLOW');
-    expect(await codeOf(placeOrder(db, u, (await previewOrder(db, u)).confirmation_id))).toBe('OK'); // leaving the limits out removes them
+    expect(await codeOf(previewOrder(db, u))).toBe('OVER_LIMIT'); // leaving a limit out keeps it, whoever asks
+    expect(await codeOf(previewOrder(db, u, { maxTotal: null, maxEtaMinutes: 5 }))).toBe('TOO_SLOW');
+    expect(await codeOf(placeOrder(db, u, (await previewOrder(db, u, { maxEtaMinutes: null })).confirmation_id))).toBe('OK'); // only an explicit null removes one
   });
   it('keeps the restriction even when the dish it came with is refused', async () => {
     const u = await user(db, 'veg');
@@ -206,7 +207,7 @@ describe('preview and place', () => {
     const u = await user(db, 'veg');
     await addToCart(db, u, { dishId: 'D2114', quantity: 2 });
     expect(await codeOf(previewOrder(db, u, { maxTotal: 299 }))).toBe('OVER_LIMIT');
-    expect(await codeOf(previewOrder(db, u, { maxEtaMinutes: 10 }))).toBe('TOO_SLOW');
+    expect(await codeOf(previewOrder(db, u, { maxTotal: null, maxEtaMinutes: 10 }))).toBe('TOO_SLOW');
     expect(await codeOf(previewOrder(db, u, { maxTotal: 544, maxEtaMinutes: 30 }))).toBe('OK');
   });
   it('refuses an empty cart and another city', async () => {

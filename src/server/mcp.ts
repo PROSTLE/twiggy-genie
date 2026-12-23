@@ -66,6 +66,10 @@ const CartShape = {
   })),
   total: z.number().describe('Rupees. Twiggy adds no fees or taxes.'),
   eta: Eta, revision: z.number(), warnings: z.array(z.string()),
+  rules: z.object({
+    avoid_allergens: z.array(z.string()), diet: z.string().optional(), max_total: z.number().optional(), max_eta_minutes: z.number().optional(),
+    allergy_unclear: z.boolean().describe('True if the user mentioned an allergy but not the food. Nothing can be ordered until they tell Genie.'),
+  }).describe('What the user has said about this order, in any chat or app. Enforced by the server.'),
 };
 const OrderShape = {
   order_id: z.string(), status: z.enum([...STAGES, 'CANCELLED']), restaurant: CartShape.restaurant,
@@ -179,8 +183,8 @@ export function buildMcpServer(db: Db, userId: string): McpServer {
     title: 'Preview order',
     description: 'Check the whole cart and get a confirmation_id. Places nothing. Show the items, total, address and arrival time to the user, then wait for their yes. Any change to the cart, an allergy or a limit makes the id useless: preview again.',
     inputSchema: z.object({
-      max_total: z.coerce.number().positive().optional().describe('The user\'s spending limit for this order, inclusive. For "under 300" use 299.'),
-      max_eta_minutes: z.coerce.number().positive().optional().describe('The user\'s time limit for this order'),
+      max_total: z.coerce.number().positive().optional().describe('A new spending limit for this order, inclusive. For "under 300" use 299. Leave it out to keep the current one (see rules). Raise it only after the user agrees.'),
+      max_eta_minutes: z.coerce.number().positive().optional().describe('A new time limit for this order. Leave it out to keep the current one.'),
       avoid_allergens: Avoid,
       veg: VegOnly,
       jain: JainOnly,
