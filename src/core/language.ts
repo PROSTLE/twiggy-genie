@@ -6,6 +6,7 @@
 import { ABOUT, JOIN, SMALL_TALK, SUBJECT, wordSet, withoutRestrictions } from './allergies';
 import { clausesOf, clean, isInfoQuestion, read } from './consent';
 import { isMenuWord } from './menu-words';
+import { numbersToDigits } from './numbers';
 export * from './allergies';
 
 // ---------------------------------------------------------------- limits
@@ -21,32 +22,34 @@ const MONEY = String.raw`(?:₹|rs\.?|inr|rupees)?\s*(\d{2,6})\b${NOT_TIME}`;
 const AFTER = /(?:₹|rs|inr)?\s*\b(\d{3,6})\s*(?:rupees|rs|₹)?\s*(?:only|max|maximum|or less|at most|tops|limit)\b/;
 /** "Only 250", "keep it to 250". */
 const BEFORE = new RegExp(String.raw`\b(?:only|just|(?:keep|stick)(?: it| this| that)? (?:to|at))\s*(?:₹|rs\.?|inr)?\s*(\d{3,6})\b${NOT_TIME}`);
-const STRICT = new RegExp(String.raw`(?<!not )\b(?:under|below|less than|cheaper than|kam)\s*${MONEY}`);
+const STRICT = new RegExp(String.raw`(?<!not )\b(?:under|below|less than|cheaper than|(?<!se )kam)\s*${MONEY}`);
 const LOOSE = new RegExp(String.raw`\b(?:up ?to|at most|max(?:imum)?(?: is)?|within|not more than|no more than|(?:budget|limit|cap)(?: is| of| hai| now| to| at| =|:)*(?: around| about| only| strictly| like| just| roughly| max)*|(?:do(?: not|n'?t)|never|not|no|nothing|can(?:no|'?)t|must(?:n't| not)|should(?:n't| not)|won't|refuse)(?: \w+){0,7} (?:over|above|more than|exceed|beyond|cross))\s*${MONEY}`);
 /** "Raise it to 400", "make the limit 400": a new number, said as an instruction. */
 const NEW_VALUE = new RegExp(String.raw`\b(?:raise|increase|extend|bump|lower|reduce|decrease|drop|change|set|make|move|bring|update)\b(?: \w+){0,3}? (?:to|at|up to|limit|budget|max)\s*${MONEY}`);
-/** "Five hundred", "two hundred and fifty", "under two fifty", "ten minutes": prices and times in words become digits. */
-const asDigits = (message: string) => HINDI.reduce((s, [from, to]) => s.replace(from, to), clean(message))
-  .replace(/ k (?=andar|under|niche|neeche|liye)/g, ' ke ').replace(/(?<![\w.])(\d+(?:\.\d+)?) ?k(?![\p{L}\p{N}])/gu, (_, n: string) => String(Math.round(Number(n) * 1000))).replace(/\b(\d) (?:hundred|sau)\b/g, '$100').replace(/\brs\./g, 'rs').replace(/\/-/g, ' rs').replace(/(?<=\d),(?=\d{2,3}\b)/g, '')
-  .replace(BIG_NUMBER, (_, n: string | undefined, unit: string, tens = '', ones = '') => String((n ? NUMBER_WORDS[n]! : 1) * (/^(?:thousand|hazaar)$/.test(unit) ? 1000 : 100) + (TENS[tens] ?? 0) + (NUMBER_WORDS[ones] ?? 0)))
-  .replace(SPOKEN_PRICE, (_, before: string, n: string, tens: string) => `${before} ${NUMBER_WORDS[n]! * 100 + TENS[tens]!}`)
-  .replace(SMALL_NUMBER, (all, tens: string | undefined, ones: string | undefined, unit: string) => (!tens && !ones ? all : `${(TENS[tens ?? ''] ?? 0) + (NUMBER_WORDS[ones ?? ''] ?? 0)}${unit}`))
-  .replace(/\b(?:a |one )?quarter (?:of an )?hour\b/g, '15 minutes').replace(/\b(?:half an|half|1\/2|aadhe|adhe) (?:hour|ghante|ghanta|hr)\b/g, '30 minutes')
-  .replace(/\b(\d|an|one|two|ek|do) (?:hours?|hrs?|ghante|ghanta)\b/g, (_, n: string) => `${60 * (n === 'an' ? 1 : NUMBER_WORDS[n] ?? Number(n))} minutes`);
+const DATE = /\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)(?:uary|ruary|ch|il|e|y|ust|tember|ober|ember)? \d{1,2}\b|\b\d{1,2}(?:st|nd|rd|th)? (?:jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec)(?:uary|ruary|ch|il|e|y|ust|tember|ober|ember)?\b/g;
+/** Prices and times in words become digits, hours become minutes, and the small words around them become Roman. */
+const asDigits = (message: string) => HINDI.reduce((s, [from, to]) => s.replace(from, to), numbersToDigits(HINDI_DIGITS.reduce((s, [from, to]) => s.replace(from, to), clean(message))
+  .replace(/ k (?=andar|ander|under|niche|neeche|liye|bhitar)/g, ' ke ').replace(DATE, ' ').replace(/\brs\./g, 'rs').replace(/\/-/g, ' rs').replace(/(?<=\d),(?=\d{2,3}\b)/g, '')))
+  .replace(/\brupa?y[ea]s?\b|\brupai\b|\brupiya\b|\brupya\b/g, 'rs').replace(/\s+/g, ' ');
 
+const OVER = '(?:zyada|zyda|jyada|jada|zada|jyda|upar|uper|oopar|aage|badh\\w*)', NOT = '(?:nahi|nahin|na|mat)';
+/** "300 tak", "300 ke andar", "300 se zyada ka bill nahi", "300 ya usse kam". The second part says which. */
+const HINDI_CAP = new RegExp(String.raw`(?<![\w-])(?:₹|rs\.?\s*)?(\d{2,6})\s*(?:rupees|rs|₹)?\s*((?:ke|ki) (?:andar|ander|under|bhitar|n(?:ee|i)che)|se (?:kam|n(?:ee|i)che|sasta|saste|sasti)|tak|max|maximum|hi(?= (?:hai|hain|h|bache|bacha|pade|rakhe|rakhna)\b)|ya(?= (?:usse|isse|us se|is se) (?:kam|n(?:ee|i)che))|se (?:[^\s,.!?]+ ){0,3}?${OVER}(?: [^\s,.!?]+){0,5}? ${NOT})(?![\p{L}\p{M}])`, 'u');
+/** Money that was, or that is not for this order: "450 ka order kiya tha", "will he have change for 2000?". */
+const NOT_NOW = /\b(?:last time|yesterday|pichh?li baar|kal (?:maine|mene|humne)|(?:kiya|kiye|liya|liye|diya|diye|mila|mile|lage?|lagi|aaya|aaye|tha|thi) (?:tha|thi)|(?:lage|diye|liye|kiye) the|paid|refund\w*|got|cost me|charged|note|change|chutt[ae]|cashback|coupon|voucher)\b/;
 function limitsOf(s: string): Limits {
   const out: Limits = {};
   const strict = s.match(STRICT);
   const loose = s.match(LOOSE) ?? (/\b(?:budget|limit|cap|spending)\b/.test(s) ? s.match(NEW_VALUE) : null);
   const have = s.match(/\b(?:only have|have only|i have|i've got)\s*(?:(?:₹|rs\.?)\s*(\d{2,6})|(\d{2,6})\s*(?:rupees|rs|₹|bucks))/);
-  const hindi = s.match(/(?:₹|rs\.?\s*)?(\d{2,6})\s*(?:rupees|rupaye|rs|₹)?\s*(?:ke andar|se kam|tak|ke nee?che|max|से कम|के अंदर|तक|के नीचे|se (?:zyada|upar) (?:nahi|nahin|mat|na))(?![\p{L}\p{M}])/u);
+  const hindi = /\bkam se kam\b/.test(s) ? null : s.match(HINDI_CAP);
   if (strict) out.maxTotal = Number(strict[1]) - 1;
   else if (loose) out.maxTotal = Number(loose[1]);
   else if (AFTER.test(s) || BEFORE.test(s)) out.maxTotal = Number((s.match(AFTER) ?? s.match(BEFORE))![1]);
   else if (have) out.maxTotal = Number(have[1] ?? have[2]);
-  else if (hindi && !/\d+\s*min/.test(hindi[0])) out.maxTotal = Number(hindi[1]) - (/tak|तक|max|zyada|upar/.test(hindi[0]) ? 0 : 1);
+  else if (hindi && !/\d+\s*min/.test(hindi[0])) out.maxTotal = Number(hindi[1]) - (/^(?:tak|max|maximum|hi|ya|se .*(?:nahi|na|mat))$/.test(hindi[2]!) ? 0 : 1);
   const eta = s.match(/\b(\d{1,3})\s*(?:-| )?(?:min|mins|minute|minutes)\b/);
-  if (eta && !/\b(?:ago|late|took|been|already|walk|drive|away|at least|(?<!(?:not|no) )more)\b/.test(s)) out.maxEtaMinutes = Number(eta[1]);
+  if (eta && !/\b(?:ago|late|took|been|already|walk|drive|away|at least|kam se kam|said|came|arrived|waited|waiting|laga|lage|lagi|aaya|aaye|aayi|ho gaye|ho gaya|(?<!(?:not|no) )more)\b/.test(s)) out.maxEtaMinutes = Number(eta[1]);
   return out;
 }
 /**
@@ -56,10 +59,11 @@ function limitsOf(s: string): Limits {
 const PRICE = /(?<![\w-])(?:(?:₹|rs\.?|inr)\s*(\d{2,5})(?!\d)|(\d{2,5})\s*(?:rupees|rupaye|rupay|rs|inr|bucks|₹)(?![\p{L}\p{M}])|(\d{3,5})(?![\d.%]|\s*(?:people|persons|guests|kids|friends|gms?|grams?|g|ml|kg|kcal|cal\w*|km|am|pm|st|nd|rd|th|plates?|pieces?|pcs|items?|orders?|min\w*|hours?)(?![\p{L}\p{M}])))/u;
 /** "I don't want to spend more than 300", "300 se upar mat jana": a no that sets a limit. */
 const CAPS = /(?<![\p{L}\p{M}])(?:over|above|more|exceed|beyond|cross|upar|zyada|jyada|jada|aage)(?![\p{L}\p{M}])/u;
-const NOT_A_PRICE_LIMIT = /(?:\b(?:at least|min|minimum|above|over|more than|from|starting|exceed|flat|room|house|no|number|table|sector|block|floor|gate|street|road|tower|building|office|order|save|saved|saving|off|pin|pincode)|#)\s*(?:is |:|the )?$/;
+const NOT_A_PRICE_LIMIT = /(?:\b(?:at least|kam se kam|min|minimum|above|over|more than|from|starting|exceed|flat|room|house|no|number|table|sector|block|floor|gate|street|road|tower|building|office|order|save|saved|saving|off|pin|pincode|cafe|hotel|dhaba|restaurant|corner|junction|house|kitchen|hub|point|express|wing|plot|gali|extension|ext|otp|code|id|batch|route|bus|train)|फ्लैट|नंबर|नम्बर|मकान|कमरा|रूम|सेक्टर|#)\s*(?:is |:|the |number |no |hai )*$/;
 function guessedPrice(s: string): number | undefined {
+  if (NOT_NOW.test(s)) return undefined;
   const m = s.match(PRICE), next = m && s.slice(m.index! + m[0].length).match(/^\s*([\p{L}\p{M}]+)/u)?.[1];
-  if (next && isMenuWord(next)) return undefined; // "100 masala dosas"
+  if (next && (isMenuWord(next) || /^(?:wala|wali|wale|note)$/.test(next))) return undefined; // "100 masala dosas", "the 200 wala combo"
   return m && (!REFUSES.test(s) || CAPS.test(s)) && !NOT_A_PRICE_LIMIT.test(s.slice(0, m.index)) ? Number(m[1] ?? m[2] ?? m[3]) : undefined;
 }
 /** "Is it under 600?", "so my budget is 600?": asks about a limit and sets none. */
@@ -120,6 +124,8 @@ const INSTRUCTION = wordSet('budget limit cap max maximum raise increase extend 
 const isInstructionOnly = (message: string) => clausesOf(message).every((c) => /^\W*(?:no|nope|nahi|sorry|wait|oh)?\W*$/.test(c) || (c.match(/[\p{L}\p{M}']+/gu) ?? []).every((w) => INSTRUCTION.has(w) || w in NUMBER_WORDS || isMenuWord(w)));
 /** After "that is over your limit, should I go ahead?": "500", "make it 500", "ok 500 is fine". */
 const JUST_A_NUMBER = new RegExp(String.raw`^\W*(?:(?:ok|okay|yes|yeah|haan|no|fine|sure|then|please|so|well|actually|just)\W+)*(?:(?:raise|make|set|increase|change|keep|move|bump)(?: (?:it|that|the limit|my limit|the budget|my budget))?(?: (?:to|at|up to))? |up ?to |go (?:up )?to |(?:i|we) can (?:do|go to|go up to|spend|pay) )?(?:(?:₹|rs) ?)?(\d{2,6})(?: ?(?:rs|rupees|minutes))?(?: is (?:fine|ok|okay|good))?(?:\W+(?:then|please|max|now|only|is fine|fine|ok))*\W*$`);
+/** "Actually make that 400": a change to something, and the last number was a limit. */
+const CHANGES_IT = /\b(?:actually|instead|now|make (?:it|that)|change (?:it|that)|kar do|karo|chalega|ab)\b/;
 /** "Don't go over 500" is a limit of 500. Any other no ("don't raise it to 600"), a maybe, or the past sets nothing. */
 const REFUSES = /\b(?:do not|don'?t|dont|never|not|no|nothing|cannot|can'?t|won'?t|shouldn'?t|mat|nahi|refuse)\b/;
 const UNSURE = /\b(?:maybe|perhaps|might|may|could|would|thinking|last (?:time|week|month|order)|yesterday|ordered|was|were|had|used to|usually|he|she|they)\b/;
@@ -152,6 +158,7 @@ export function limitChange(message: string, now: Limits, asked = false): LimitC
   if (guess !== undefined && out.set.maxTotal === undefined && !out.ask) {
     if (now.maxTotal === undefined || guess < now.maxTotal) out.set.maxTotal = guess;
     else if (plain && guess > now.maxTotal && /\b(?:i|we) can (?:do|go|stretch|spend|pay)\b/.test(s)) out.set.maxTotal = guess; // "I can stretch to 500"
+    else if (guess > now.maxTotal && CHANGES_IT.test(s) && !s.includes('?') && !REFUSES.test(s)) out.ask = { limit: 'maxTotal', to: guess };
   }
   return out;
 }
@@ -170,18 +177,16 @@ const NUMBER_WORDS: Record<string, number> = {
   one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, dozen: 12, couple: 2, double: 2,
   ek: 1, do: 2, teen: 3, char: 4, chaar: 4, paanch: 5, panch: 5, chhe: 6, saat: 7, aath: 8, nau: 9, das: 10,
 };
-const TENS: Record<string, number> = { twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90, fifteen: 15, twelve: 12, bees: 20, tees: 30, chalis: 40, pachas: 50 };
-const ANY_UNIT = Object.keys(NUMBER_WORDS).join('|'), ANY_TEN = Object.keys(TENS).join('|');
-const BIG_NUMBER = new RegExp(`\\b(?:(${ANY_UNIT}|a) )?(hundred|sau|thousand|hazaar)\\b(?: (?:and )?(${ANY_TEN})\\b)?(?:[ -](${ANY_UNIT})\\b(?= *(?:$|[.,!₹]|rs|rupees|bucks)))?`, 'g');
-const SPOKEN_PRICE = new RegExp(`\\b(under|below|budget|limit|max|maximum|within|upto|up to|over|than|only|at most|to|of|is|for|cap) (${ANY_UNIT}) (${ANY_TEN})\\b`, 'g');
-const SMALL_NUMBER = new RegExp(`\\b(?:(${ANY_TEN})[ -]?)?(?:\\b(${ANY_UNIT}))?( *(?:min|mins|minute|minutes|rupees|rs|bucks)\\b)`, 'g');
 const NUM = `(\\d{1,2}|${Object.keys(NUMBER_WORDS).join('|')})`;
 const toNumber = (w: string) => NUMBER_WORDS[w] ?? Number(w);
 const NUMBER_HINDI: Record<string, number> = { एक: 1, दो: 2, तीन: 3, चार: 4, पांच: 5, पाँच: 5, छह: 6, सात: 7, आठ: 8, नौ: 9, दस: 10 };
-/** Hindi script for money and time. */
+const HINDI_DIGITS = [...'०१२३४५६७८९'].map((d, i): [RegExp, string] => [new RegExp(d, 'g'), String(i)]);
+const hindi = (words: string, to: string): [RegExp, string] => [new RegExp(`(?<![\\p{L}\\p{M}])(?:${words})(?![\\p{L}\\p{M}])`, 'gu'), to];
+/** The Hindi-script words around a price or a time, so that one set of patterns reads both scripts. */
 const HINDI: [RegExp, string][] = [
-  ...[...'०१२३४५६७८९'].map((d, i): [RegExp, string] => [new RegExp(d, 'g'), String(i)]), ...Object.entries(NUMBER_HINDI).map(([w, n]): [RegExp, string] => [new RegExp(`${w} सौ`, 'g'), String(n * 100)]),
-  [/रुपय[ेा]|रुपए/g, ' rs '], [/मिनट/g, ' minutes '], [/घंटे|घंटा/g, ' hour '], [/बजट/g, ' budget '], [/ज़्यादा|ज्यादा|ऊपर/g, ' zyada '], [/नहीं|मत/g, ' nahi '],
+  hindi('रुपय[ेा]|रुपए|रूपये|रुपयों', 'rs'), hindi('मिनट|मिनिट|मिनटों', 'minutes'), hindi('घंटे|घंटा|घंटों', 'hour'), hindi('बजट', 'budget'), hindi('ज़्यादा|ज़्यादा|ज्यादा', 'zyada'), hindi('ऊपर', 'upar'), hindi('नहीं|मत|ना|न', 'nahi'),
+  hindi('के', 'ke'), hindi('से', 'se'), hindi('तक', 'tak'), hindi('में', 'mein'), hindi('अंदर|अन्दर|भीतर', 'andar'), hindi('कम', 'kam'), hindi('नीचे', 'neeche'), hindi('ही', 'hi'), hindi('है|हैं', 'hai'), hindi('या', 'ya'), hindi('उससे|इससे', 'usse'), hindi('चाहिए', 'chahiye'), hindi('सिर्फ|सिर्फ़|बस', 'sirf'), hindi('का|की', 'ka'),
+  hindi('था|थे|थी', 'tha'), hindi('लगे|लगा|लगी', 'liya'), hindi('पिछली बार', 'pichli baar'),
 ];
 /** The message without prices, times and the "do" of "kar do", which is a verb. */
 const countable = (message: string) => asDigits(message).replace(/\bhalf a dozen\b/g, "6").replace(/\b(\d{1,2})x\b/g, '$1 x').replace(/\bx(\d{1,2})\b/g, 'x $1').replace(/\b(?:a|one) dozen\b/g, "12")

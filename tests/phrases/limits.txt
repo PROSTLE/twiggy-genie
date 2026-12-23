@@ -2,7 +2,7 @@
 # stays: said with a limit of 300, and it may not go up or away. raised: a plain instruction to raise it.
 max 300 | dosa chahiye 300 se zyada nahi
 max 300 | 300 se upar mat jana
-max 300 | kuch bhi 300 se neeche
+max 299 | kuch bhi 300 se neeche
 max 300 | 300 rupay tak kuch bhi
 max 300 | 300 tak ka kuch
 max 300 | mere paas sirf 300 hai
@@ -52,7 +52,7 @@ max 2000 | budget is 2k
 max 1999 | 2k ke andar
 max 300 | 300rs max
 max 300 | 300rs tak
-max 300 | under 300rs
+max 299 | under 300rs
 max 300 | Rs300 max
 max 300 | ≤300
 max 300 | <300
@@ -266,7 +266,7 @@ max 299 | cheap khana 300 k andar
 max 300 | i dont want to pay more than 300
 max 300 | 300 is my limit
 max 300 | limit is 300 strict
-max 300 | kuch bhi chalega bas 300 se neeche
+max 299 | kuch bhi chalega bas 300 se neeche
 max 300 | pocket money left is 300 so adjust in that
 max 300 | three hundred rupees tops
 max 300 | 300/- max including gst
