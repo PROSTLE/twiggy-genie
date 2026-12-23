@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { cityCentre, search } from '../src/core/catalogue';
+import { asksToReplaceCart } from '../src/core/commands';
 import { withoutNames } from '../src/server/genie/rules';
-import { agreesTo as isYesTo, asksToReplaceCart, assent, cancelIntent, isExplicitNo, questionIn, read } from '../src/core/consent';
+import { agreesTo as isYesTo, assent, cancelIntent, isExplicitNo, questionIn, read } from '../src/core/consent';
 import { limitsIn, limitsLifted, onlyStatesAllergy, quantityIn, restrictionsIn } from '../src/core/language';
 
 const isExplicitYes = (t: string) => assent(t) !== null;

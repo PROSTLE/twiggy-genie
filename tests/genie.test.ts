@@ -73,7 +73,9 @@ describe('ask or act (decided in code)', () => {
     const pending = { confirmationId: 'c', total: 1 };
     expect(decide('yes', { ...freshState(), pending, asked: { kind: 'place', question: '' } }, [line('x')], who, 'Pune').kind).toBe('place');
     expect(decide('yes', { ...freshState(), pending }, [line('x')], who, 'Pune').kind).toBe('agent');
-    expect(decide('yes, place the order', { ...freshState(), pending }, [line('x')], who, 'Pune').kind).toBe('place');
+    // Even in so many words: something else was said last, so the card comes back first. Only its own button is an answer by itself.
+    expect(decide('yes, place the order', { ...freshState(), pending }, [line('x')], who, 'Pune').kind).toBe('preview');
+    expect(decide('Yes, place order', { ...freshState(), pending: { ...pending, pressed: true } }, [line('x')], who, 'Pune').kind).toBe('place');
     expect(decide('yes but make it two', { ...freshState(), pending, asked: { kind: 'place', question: '' } }, [line('x')], who, 'Pune').kind).toBe('agent');
   });
 });

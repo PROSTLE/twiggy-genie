@@ -14,13 +14,13 @@ export const clean = (s: string) => ` ${s.toLowerCase().normalize('NFKC').replac
 
 type Meaning = 'yes' | 'no' | 'keep' | 'thing' | 'topic' | 'polite';
 const LISTS: Record<Meaning, string> = {
-  yes: 'yes|yess|yesss|yep|yeah|yup|y|ya|haan|han|haa|ha|ji|sure|ok|okay|confirm|go ahead|go for it|do it|please do|proceed|of course|absolutely|definitely|sounds good|looks good|theek hai|thik hai|chalega|bilkul|pakka|' +
+  yes: 'yes|yess|yesss|yep|yeah|yup|y|ya|haan|han|haa|ha|ji|sure|ok|okay|confirm|go ahead|go for it|do it|please do|proceed|of course|absolutely|definitely|alright|all right|yea|oh yes|i confirm|sounds good|looks good|theek hai|thik hai|chalega|bilkul|pakka|' +
     'kar do|kardo|kar de|kar dijiye|हाँ|हां|जी|ठीक है|कर दो|कर दीजिए|👍|✅',
   no: "no|nope|nah|nahi|nahin|na|don't|dont|do not|stop|not now|not yet|never mind|nevermind|forget it|mat karo|rehne do|chhodo|cancel|नहीं|मत करो|रहने दो|कैंसिल|कैंसल|👎|❌",
   keep: 'keep|leave',
   thing: 'it|this|that|them|the|my|cart|original|current|existing|old|same|as|is|place|order|book|buy|confirmed|placed|ordered|booked|ऑर्डर',
   topic: 'veg|jain|only|limit|budget',
-  polite: 'please|pls|plz|just|now|then|thanks|thank you|bhai|yaar|great|perfect|done|🙏|धन्यवाद|शुक्रिया',
+  polite: 'sir|madam|boss|dear|please|pls|plz|just|now|then|thanks|thank you|bhai|yaar|great|perfect|done|🙏|धन्यवाद|शुक्रिया',
 };
 const PHRASES = new Map<string, Meaning>();
 for (const [meaning, words] of Object.entries(LISTS)) for (const w of words.split('|')) PHRASES.set(w, meaning as Meaning);
@@ -83,13 +83,14 @@ export const isAnswer = (message: string) => answer(message) !== null;
 /** "...", "thanks", "🙏": nothing to act on. */
 export const isNeutral = (message: string) => { const said = answer(message); return said !== null && said.every((m) => m === 'polite'); };
 
-export type AskedVerb = 'replace' | 'cancel' | 'remove' | 'include' | 'lift' | 'edit';
+export type AskedVerb = 'keep_out' | 'replace' | 'cancel' | 'remove' | 'include' | 'lift' | 'edit';
 const VERBS: Record<AskedVerb, string> = {
   replace: '(?:replace|switch|swap|change)(?: (?:it|them|this|that|(?:the|my) (?:cart|order)))?',
   cancel: '(?:cancel)(?: (?:it|this|that|(?:the|my) order|order))?',
   remove: '(?:remove|delete|drop)(?: (?:it|them|this|that|(?:the|that) (?:dish|item)|both|all))?',
   include: '(?:include|add|drop)(?: (?:it|that|egg|eggs|non veg|nonveg|meat))?',
-  lift: '(?:drop|ignore|raise|lift|forget|change|increase)(?: (?:it|that|(?:the|my) (?:limit|budget)))?',
+  lift: '(?:(?:drop|ignore|raise|lift|forget|change|increase)(?: (?:it|that|(?:the|my) (?:limit|budget)))?|anyway)',
+  keep_out: '(?:keep|leave) (?:it|them|that) out',
   edit: '(?:remove|delete|drop|change|swap|replace|update)(?: (?:it|them|this|that))?',
 };
 const AGREES = Object.fromEntries(Object.entries(VERBS).map(([verb, words]) => [verb, withInstruction(words)])) as Record<AskedVerb, RegExp>;
@@ -145,7 +146,7 @@ const INFO_QUESTION = new RegExp(OPENING + String.raw`(?:should|shall|did|does|d
   String.raw`(?:can|could) (?:i|we)(?! (?:please )?(?:have|get|order|see|try|eat))|(?:can|could)(?! (?:you|i|we)))(?![\p{L}\p{N}])`, 'u');
 export const isInfoQuestion = (clause: string) => { const s = clean(clause); return INFO_QUESTION.test(s) || /\b(?:right|correct|isn't it|hai na|or not)\W*$/.test(s); };
 /** Clauses end at punctuation (not the comma in 1,000) or before "but". */
-export const clausesOf = (message: string) => clean(message).split(/(?<=(?:(?<!\d)[,.]|[,.](?!\d)|[;!?।]))|(?= (?:but|lekin|magar|par) )/);
+export const clausesOf = (message: string) => clean(message).split(/(?<=(?:(?<!\d)[,.]|[,.](?!\d)|[;!?।]))|(?<!thing|all|food)(?= (?:but|lekin|magar|par) )/);
 
 export interface Reading {
   /** What the user told us not to do. */
@@ -198,7 +199,7 @@ export function read(message: string): Reading {
   return { refused, rest: text(rest), requests: text(requests), clauses: kept(requests).map((x) => x.trim()) };
 }
 
-// ---------------------------------------------------------------- cancelling and replacing
+// ---------------------------------------------------------------- cancelling
 
 const OBJ = String.raw`(?:it|this|that|my|the|mera|meri|mere|last|latest|recent|current|order|ko|tw-[0-9a-f]{12})`;
 /** The whole message must be the request. Anything else that mentions cancelling gets a question back. */
@@ -219,12 +220,6 @@ export function cancelIntent(message: string): 'request' | 'refusal' | 'question
   const asksUs = /\b(can|could|would|will) you\b/.test(s);
   return CANCEL_REQUEST.test(asksUs ? s.replace(/\?+$/, '') : s) || CANCEL_HINDI.test(s) ? 'request' : 'question';
 }
-/** Emptying a cart needs a plain request in the same message. A refusal or a question is not one. */
-export const asksToReplaceCart = (message: string) => {
-  const { refused, requests } = read(message);
-  return !refused.has('edit') && /\b(replace|empty|clear|start (over|fresh)|new cart|switch|instead|badal)\b/.test(requests) && !/\b(no|not|never|keep|without|if|would|should|could|might|when|unless|prefer|rather|was|were|did|is|are|will)\b|\?/.test(requests);
-};
-
 // ---------------------------------------------------------------- what a reply asked
 
 /**
@@ -232,7 +227,7 @@ export const asksToReplaceCart = (message: string) => {
  * Every question in it has to be the order question; one "add a lassi?" makes it "other".
  * It also has to come last. Otherwise the answer is "none", and code asks it again at the end.
  */
-const PLACE_QUESTION = /^(?:(?:so|ok|okay|great|now|perfect)[, ]+)*(?:(?:shall|should|can|may) i (?:go ahead and )?(?:place|confirm)|(?:do|would) you (?:want|like) me to (?:place|confirm)|ready (?:for me )?to (?:place|confirm)|(?:kya main |main )?(?:ise |yeh |ye )?(?:order|place|confirm) kar (?:doon|dun|du|dein))(?: (?:it|this|the order|your order|this order))?(?: (?:now|for you|for ₹[\d,]+))*$/i;
+const PLACE_QUESTION = /^(?:(?:so|ok|okay|great|now|perfect)[, ]+)*(?:(?:shall|should|can|may) i (?:go ahead and )?(?:place|confirm)|(?:do|would) you (?:want|like) me to (?:place|confirm)|ready (?:for me )?to (?:place|confirm)|(?:kya main |main )?(?:ise |yeh |ye )?(?:order|place|confirm) kar (?:doon|dun|du|dein))(?: (?:it|this|the order|your order|this order))?(?: (?:now|for you))*$/i;
 export function questionIn(reply: string): 'none' | 'place' | 'other' {
   const questions = (reply.match(/[^.!?।\n]*\?/g) ?? []).map((q) => q.replace(/\?$/, '').trim()).filter(Boolean);
   if (!questions.length) return 'none';

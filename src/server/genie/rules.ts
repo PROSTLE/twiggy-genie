@@ -58,21 +58,29 @@ export async function runRules(t: TurnTools, usual: Usual) {
     return say('Hi! Tell me what you feel like eating, for example "something spicy under ₹300" or "chicken biryani for two".');
   }
 
+  if (cart.items.length && !wants && /\b(spicy|spice|hot|teekha|tikha|mild)\b/.test(text)) return say(`${cart.items.map((i) => `${i.name} has spice level ${i.spice_level} of 5`).join('. ')}.`);
   if (/\b(address|location|city|profile|password|phone|payment)\b/.test(text)) return say('You can change that in your profile, at the top right.');
   if (cart.items.length && /\?/.test(text) && /\b(safe|contains?|allerg\w*|ingredients?|veg|vegetarian|jain)\b/.test(text) && !wants) {
     return say(`${cart.items.map((i) => `${i.name} is ${i.veg_type === 'veg' ? 'veg' : i.veg_type === 'egg' ? 'made with egg' : 'non-veg'}${/\bjain\b/.test(text) ? (getDish(i.dish_id)?.jain_friendly ? ', marked Jain-friendly' : ', not marked Jain-friendly') : ''} and ${i.allergens.length ? `tagged with ${i.allergens.map(labelOf).join(' and ')}` : 'has no allergen tags'}`).join('. ')}. Restaurants add these tags, so ask them if an allergy is severe.`);
   }
   if (!cart.items.length && REMOVING.test(text) && !/\b(add|get|order|want)\b/.test(wants)) return say('Your cart is empty, so there is nothing to remove. What would you like to eat?');
   // "The second one", from the dishes just shown.
-  const nth = wants.match(/\b(first|second|third|other|1st|2nd|3rd) (one|option)\b/)?.[1];
-  const chosen = nth && t.state.shown[/first|1st/.test(nth) ? 0 : /third|3rd/.test(nth) ? 2 : 1];
+  const nth = wants.match(/\b(first|second|third|fourth|last|other|1st|2nd|3rd|4th) (one|option|dish)\b|\b(?:option|number|no\.?) ?([1-4])\b/);
+  const place = nth && (nth[3] ? Number(nth[3]) : /first|1st/.test(nth[1]!) ? 1 : /third|3rd/.test(nth[1]!) ? 3 : /fourth|4th/.test(nth[1]!) ? 4 : nth[1] === 'last' ? t.state.shown.length : 2);
+  const chosen = place ? t.state.shown[place - 1] : undefined;
+  // "I don't want the second one", "anything but the second one".
+  if (nth && t.state.shown.length && /\b(not|no|never|but|except|\w+n't|dont|nahi|mat)\b/.test(wants)) {
+    const others = t.state.shown.filter((d) => d !== chosen).map((d) => d.name);
+    say(others.length ? `Okay, not ${chosen?.name ?? 'that one'}. Which one would you like?` : 'Okay. What would you like instead?');
+    return t.choices([...new Set(others)].slice(0, 3));
+  }
   if (nth && !chosen) {
     const names = [...new Set(t.state.shown.map((d) => d.name))];
     say(names.length ? `I only have ${names.join(' and ')} on the list. Which one?` : 'I have not shown you a list yet. What would you like to eat?');
     return t.choices(names.slice(0, 3));
   }
   if (chosen) {
-    const a = await run('add_to_cart', { dish_id: chosen.dish_id, quantity: 1 });
+    const a = await run('add_to_cart', { dish_id: chosen.dish_id, quantity: quantityIn(wants.replace(nth![0], ' ')) ?? 1 });
     return a.ok ? say(`I picked ${chosen.name} from ${chosen.restaurant}: ${rupees(chosen.price)}.`) : leftToAsk(a) ? undefined : say(plain(a.error?.message));
   }
 
@@ -155,13 +163,35 @@ export async function runRules(t: TurnTools, usual: Usual) {
   }
   // "Swap the dosa for idli" searches for idli.
   const query = outgoing && namesAnother ? wish.split(' ').filter((w) => !outgoing.name.toLowerCase().includes(w.replace(/\W/g, '')) || !/\w/.test(w)).join(' ') : wish;
-  const s = await run('search_restaurants', { query, limit: 5 });
+  let s = await run('search_restaurants', { query, limit: 5 });
+  // One word we do not know ("a dosa, let's go") should not hide the dish that we do.
+  const dishWords = about.terms.filter(isMenuWord);
+  if (s.ok && !s.total_matching_dishes && !s.did_you_mean.length && !Object.keys(s.excluded).length && dishWords.length < about.terms.length && (dishWords.length || about.cuisine)) {
+    s = await run('search_restaurants', { query: [...dishWords, about.cuisine ?? ''].join(' ').trim(), ...(about.minSpice ? { min_spice: about.minSpice } : {}), ...(about.maxSpice ? { max_spice: about.maxSpice } : {}), limit: 5 });
+  }
   if (!s.ok) return say(plain(s.error?.message));
   if (s.did_you_mean.length) {
     return ask(t, { kind: 'clarification', question: `I can't find that restaurant in ${s.city}. Did you mean one of these?`, options: s.did_you_mean.map((r: any) => r.name) });
   }
+  // "Masala dosa and idli sambar": two dishes, from a kitchen that has the first one.
+  const dishes = wish.split(/\s*(?:,| and | aur | plus )\s*/).filter((d) => parseQuery(d).terms.some(isMenuWord));
+  if (!s.total_matching_dishes && dishes.length > 1) {
+    const f = await run('search_restaurants', { query: dishes[0], limit: 5 });
+    const place = f.ok && f.restaurants[0];
+    if (place) {
+      const a = await run('add_to_cart', { dish_id: place.matching_dishes[0].dish_id, quantity: quantityIn(dishes[0]!) ?? 1, replace_cart: true });
+      if (!a.ok) return leftToAsk(a) ? undefined : say(plain(a.error?.message));
+      const m = await run('get_menu', { restaurant_id: place.restaurant_id });
+      const got = [place.matching_dishes[0].name], missing: string[] = [];
+      for (const wanted of dishes.slice(1)) {
+        const { terms } = parseQuery(wanted), d = (m.dishes ?? []).find((x: any) => x.safe_for_you && terms.every((w) => x.name.toLowerCase().includes(w)));
+        if (d && (await run('add_to_cart', { dish_id: d.dish_id, quantity: quantityIn(wanted) ?? 1 })).ok) got.push(d.name); else missing.push(terms.join(' '));
+      }
+      return say(`I picked ${got.join(' and ')} from ${place.name}.${missing.length ? ` It has no ${missing.join(' or ')} that fits, and one order can only come from one restaurant.` : ''}`);
+    }
+  }
   const best = s.restaurants[0]?.matching_dishes[0];
-  if (!best && about.terms.length && !about.terms.some(isMenuWord) && !about.cuisine) return say('I did not catch which dish you want. Could you name a dish or a cuisine, in English letters?');
+  if (!best && about.terms.length && !about.terms.some(isMenuWord) && !about.cuisine) return say(t.state.pending ? 'I did not catch that.' : 'I did not catch which dish you want. Could you name a dish or a cuisine, in English letters?');
   if (!best) return say(explainNothing(s, t));
   if ((s.notes as string[]).some((n) => n.includes('does not sell'))) return say(`${s.restaurants[0].name} doesn't sell that. Would you like something else from its menu?`);
   const a = await run('add_to_cart', {

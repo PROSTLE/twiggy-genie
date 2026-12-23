@@ -11,8 +11,8 @@ import { createUIMessageStream, dynamicTool, isStepCount, jsonSchema, streamText
 import { getDish, getRestaurant } from '../../core/catalogue';
 import { dietFor, labelOf, narrow, normalizeAllergens, stricter } from '../../core/guardrails';
 import { check, permissionFor, type CartCall, type Line, type Permission } from '../../core/commands';
-import { isExplicitNo, isInfoQuestion, isNeutral, questionIn, saysNone } from '../../core/consent';
-import { allergiesNamed, isKnownAllergen, limitChange, namesMore, onlyStatesAllergy, restrictionsIn } from '../../core/language';
+import { agreesTo, isExplicitNo, isInfoQuestion, isNeutral, questionIn, saysNone } from '../../core/consent';
+import { allergiesNamed, doubtfulIn, isKnownAllergen, limitChange, namesMore, onlyFoods, onlyStatesAllergy, restrictionsIn, strangeIn } from '../../core/language';
 import { offersIn } from '../../core/offer';
 import { issueToken } from '../accounts';
 import { getProfile, listOrders, setCartRules, usualDishes, viewCart, type CartRules, type CartView, type Profile } from '../commerce';
@@ -57,6 +57,8 @@ export interface Turn {
   signal?: AbortSignal;
   /** The confirmation id of the preview card on the user's screen, if the client knows it. */
   seen?: string;
+  /** The version of the cart on the user's screen. If it is behind, "remove it" may mean something else. */
+  cartSeen?: number;
 }
 export interface TurnTools {
   /** `agreed`: the user said yes to exactly this call, so it needs no permission from the message. */
@@ -102,7 +104,7 @@ export function genieTurn(turn: Turn, onEnd: (messages: GenieMessage[], state: G
     originalMessages: [...turn.history, userMessage],
     generateId: () => crypto.randomUUID(),
     onError: (e) => { console.error('[genie] turn failed', e); return 'Genie hit a problem. Nothing was ordered. Please try again.'; },
-    onEnd: ({ messages }) => { delete state.pending?.stale; return onEnd(messages, state); }, // what one screen has not seen is not a fact about the chat
+    onEnd: ({ messages }) => { delete state.pending?.stale; delete state.pending?.pressed; delete state.screen; return onEnd(messages, state); }, // what one screen has not seen is not a fact about the chat
     async execute({ writer }) {
       const write = (c: Chunk) => writer.write(c);
       write({ type: 'start' });
@@ -113,9 +115,10 @@ export function genieTurn(turn: Turn, onEnd: (messages: GenieMessage[], state: G
         const [profile, cart, usual] = await Promise.all([getProfile(db, userId), viewCart(db, userId), usualDishes(db, userId)]);
         toolDefs ??= (await mcp.listTools()).tools;
 
-        let spoke = false;
+        let spoke = false, lastSaid = '';
         const say = (t: string) => {
           spoke = true;
+          lastSaid = t;
           const id = crypto.randomUUID();
           write({ type: 'text-start', id });
           write({ type: 'text-delta', id, delta: t });
@@ -169,40 +172,58 @@ export function genieTurn(turn: Turn, onEnd: (messages: GenieMessage[], state: G
         state.limits = { maxTotal: cart.rules.max_total ?? state.limits.maxTotal, maxEtaMinutes: cart.rules.max_eta_minutes ?? state.limits.maxEtaMinutes };
         const said = restrictionsIn(text);
         // An allergy without a food is a hold on the cart. Only an answer to that very question ends it.
-        const naming = cart.rules.allergy_unclear && asked?.kind === 'which_allergy' && !asked.stale;
-        const named = naming ? allergiesNamed(text) : said.allergens;
-        const settled = naming && (saysNone(text) || (named.length > 0 && named.every(isKnownAllergen) && !said.unclear && !namesMore(text)));
-        const known = [...state.avoid, ...cart.rules.avoid_allergens, ...profile.allergens, ...profile.other_allergies].length > 0;
-        const unclear = Boolean(said.unclear) && !naming && !(known && /\bmy (allerg|intoleran)/i.test(text));
+        const held = cart.rules.allergy_unclear;
+        const here = asked?.kind === 'which_allergy' || state.screen === 'which_allergy';
+        const wasAllergyTalk = state.allergyTalk;
+        state.allergyTalk = undefined;
+        const onFile = [...state.avoid, ...cart.rules.avoid_allergens, ...profile.allergens, ...profile.other_allergies];
+        const kept = held && asked?.kind === 'keep_out' && !asked.stale ? (agreesTo(text, 'keep_out') ? 'out' : SAYS_FINE.test(text) ? 'in' : undefined) : undefined;
+        const more = wasAllergyTalk && !here ? onlyFoods(text) : null; // right after an allergy: "and peanuts"
+        const none = here && saysNone(text);
+        const named = kept === 'out' && asked?.kind === 'keep_out' ? asked.foods : none ? [] : here ? allergiesNamed(text) : more?.more ? more.foods : said.allergens;
+        const doubtful = kept || here ? { foods: [], words: [], rest: '' } : more && !more.more ? { foods: more.foods, words: more.foods.map(labelOf), rest: '' } : doubtfulIn(text);
+        doubtful.foods = doubtful.foods.filter((f) => !onFile.includes(f) && !named.includes(f));
+        if (held) named.push(...doubtful.foods.splice(0)); // there is a question about foods already, so this is part of the answer
+        const settled = held && (kept !== undefined || (here && !asked?.stale && asked?.kind === 'which_allergy' && (none || (named.length > 0 && named.every(isKnownAllergen) && !said.unclear && !namesMore(text)))));
+        const unclear = !settled && !(here && held) && ((Boolean(said.unclear) && !(onFile.length > 0 && ALREADY_KNOWN.test(text))) || strangeIn(text).length > 0);
         state.avoid = tidy([...state.avoid, ...cart.rules.avoid_allergens, ...named]);
         const diet = stricter(stricter(state.diet ?? 'nonveg', cart.rules.diet as Diet | undefined), said.diet);
         state.diet = diet === 'nonveg' ? undefined : diet as GenieState['diet'];
-        Object.assign(state.limits, limitChange(text, state.limits).set);
-        await setRules({ avoidAllergens: state.avoid, diet: state.diet, ...state.limits, allergyUnclear: settled ? false : unclear ? true : undefined });
+        Object.assign(state.limits, limitChange(text, state.limits, asked?.kind === 'raise_limit').set);
+        await setRules({ avoidAllergens: state.avoid, diet: state.diet, ...state.limits, allergyUnclear: settled ? false : unclear || doubtful.foods.length > 0 ? true : undefined });
 
+        const sameCart = turn.cartSeen === undefined || turn.cartSeen === cart.revision;
         const who = () => narrow({ diet: profile.diet, allergens: profile.allergens, otherAllergies: profile.other_allergies }, { allergens: state.avoid, diet: state.diet });
-        const tools: TurnTools = { run, say, choices, question, setRules, db, userId, state, cart: cartNow, profile, text, who: who(), may: permissionFor(text, cartNow.items), before: cartNow.items };
+        const tools: TurnTools = { run, say, choices, question, setRules, db, userId, state, cart: cartNow, profile, text, who: who(), may: permissionFor(text, cartNow.items, sameCart), before: cartNow.items };
         const decideOn = (message: string, open: Asked | undefined): Decision => {
           const d = decide(message, { ...state, asked: open }, cartNow.items, who(), profile.city);
           return d.kind === 'agent' && wantsLooserDiet(message, state, profile.diet) ? { kind: 'ask_drop_diet' } : d;
         };
         let request = text;
         let decision = decideOn(text, asked);
-        if (settled) {
-          request = asked.request ?? text; // go on with what they wanted before we had to ask
-          decision = asked.request ? decideOn(request, undefined) : { kind: 'note_allergy' };
-        } else if (cartNow.rules.allergy_unclear) {
+        if (settled && (asked?.kind === 'which_allergy' || asked?.kind === 'keep_out')) {
+          // Go on with what they wanted before we had to ask, without the food if they do not want it.
+          const wish = kept === 'out' && asked.kind === 'keep_out' ? asked.without : asked.request;
+          request = wish ?? text;
+          decision = wish ? decideOn(wish, undefined) : { kind: 'note_allergy' };
+        } else if (doubtful.foods.length) decision = { kind: 'ask_keep_out', foods: doubtful.foods };
+        else if (cartNow.rules.allergy_unclear) {
           // Until we know which food it is, nothing is an order. Looking at the cart or cancelling an earlier order is harmless.
           const looks = decision.kind === 'agent' && !unclear && isInfoQuestion(text) && /\b(cart|order|track|status|total|cost|price|budget|limit)\b/i.test(text);
-          if (decision.kind !== 'cancel' && !looks) decision = { kind: 'ask_which_allergy' };
-        }
+          if (asked?.kind === 'keep_out' && !asked.stale && !named.length && decision.kind !== 'cancel' && !looks) decision = { kind: 'repeat' };
+          else if (decision.kind !== 'cancel' && !looks) decision = { kind: 'ask_which_allergy' };
+        } else if (here && named.length && !said.allergens.length) decision = { kind: 'note_allergy' }; // asked here, and settled in another tab meanwhile
+        else if (more?.more) decision = { kind: 'note_allergy' };
+        state.allergyTalk = ['note_allergy', 'ask_which_allergy', 'ask_keep_out'].includes(decision.kind) || said.allergens.length > 0 || undefined;
 
         const useAgent = async (wish: string) => {
-          Object.assign(tools, { text: wish, cart: cartNow, may: permissionFor(wish, cartNow.items), before: cartNow.items });
+          Object.assign(tools, { text: wish, cart: cartNow, may: permissionFor(wish, cartNow.items, sameCart), before: cartNow.items });
           const context = contextFor(profile, cartNow, state, usual, asked?.kind === 'clarification', mayChange(tools.may));
           let reply = await runModel({ tools, progress, context, history: turn.history, signal: turn.signal, write, meta });
           if (reply === null) { meta.engine = 'rules'; await runRules(tools, usual); reply = ''; }
           await finish(tools, progress, reply);
+          // An answer to a side question should not leave the open order hanging. Not after another question, though: one yes, one meaning.
+          if (meta.engine === 'rules' && state.pending && !state.asked && !progress.preview && lastSaid && !lastSaid.trimEnd().endsWith('?')) await remindOfPreview(tools);
           // A model may return nothing at all. The user still gets an answer.
           if (!spoke && !reply.trim()) say(progress.found ? 'Here is what I found. Which one would you like?' : 'I did not catch that. Which dish or cuisine would you like?');
         };
@@ -252,9 +273,16 @@ export function genieTurn(turn: Turn, onEnd: (messages: GenieMessage[], state: G
             if (cartNow.items.length) await previewAndAsk(tools); else say('What would you like to eat?');
             break;
           }
+          case 'ask_keep_out': {
+            const foods = decision.foods.map(labelOf).join(' and ');
+            const asksFor = (t: string) => (tools.may.add && asksForFood(t) ? t : undefined);
+            ask(tools, { kind: 'keep_out', foods: decision.foods, request: asksFor(text), without: asksFor(doubtful.rest), question: `You mentioned ${doubtful.words.join(' and ')}. Should I keep ${foods} out of your food?`, options: ['Yes, keep it out', 'No, it is fine'] });
+            break;
+          }
           case 'ask_which_allergy': {
             const again = asked?.kind === 'which_allergy';
-            const start = named.length ? `I'll keep ${named.map(labelOf).join(' and ')} out. ` : isExplicitNo(text) ? 'Okay, nothing is ordered. ' : again ? SORRY : '';
+            const odd = named.filter((f) => !isKnownAllergen(f));
+            const start = named.length ? `I'll keep ${named.map(labelOf).join(' and ')} out${odd.length ? `, although I do not know ${odd.map((f) => `"${f}"`).join(' or ')} as a food on our menus` : ''}. ` : isExplicitNo(text) ? 'Okay, nothing is ordered. ' : again ? SORRY : '';
             const wish = again ? asked.request : tools.may.add && !onlyStatesAllergy(text) && asksForFood(text) ? text : undefined;
             ask(tools, {
               kind: 'which_allergy', ...(wish ? { request: wish } : {}),
@@ -297,6 +325,10 @@ export function genieTurn(turn: Turn, onEnd: (messages: GenieMessage[], state: G
 
 // ---------------------------------------------------------------- code-side enforcement
 
+/** "No, it is fine", to "should I keep peanut out?". "Stop" and "cancel" do not say that peanuts are fine. */
+const SAYS_FINE = /^\W*(?:no|nope|nah|nahi|nahin)(?:\W+(?:thanks|thank you|please|need|it's fine|it is fine))*\W*$|^\W*(?:no\W+)?(?:(?:it|that|this|they)(?:'s| is|'re| are)? )?(?:is )?(?:fine|allowed|no problem|not a problem)(?: (?:for me|with me|thanks|thank you|please))*\W*$|^\W*no\W+(?:i|we) (?:can|do) (?:eat|have) (?:it|that|them)\W*$/i;
+/** "Safe for my allergies": about the ones on file, not a new one. */
+const ALREADY_KNOWN = /\b(?:safe|ok|okay|fine|good|suitable|right) (?:for|with) my allerg|\b(?:with|given|considering) my allerg|\bmy allergies in mind/i;
 const tidy = (words: string[]) => { const n = normalizeAllergens(words); return [...n.allergens, ...n.otherAllergies]; };
 
 function enforce(name: string, given: Record<string, unknown>, state: GenieState, mayReplaceCart: boolean): Record<string, unknown> {
@@ -365,7 +397,7 @@ export function ask(t: TurnTools, asked: Asked) {
  */
 function record(t: TurnTools, asked: Asked) {
   const { pending } = t.state;
-  const id = (asked.kind === 'place' && !pending?.stale && pending?.askId) || crypto.randomUUID();
+  const id = (asked.kind === 'place' && !pending?.stale && pending?.askId) || `${asked.kind}:${crypto.randomUUID()}`; // the kind tells a later turn what an old screen was asking
   t.state.asked = { ...asked, id };
   t.question(id, asked.kind);
 }
@@ -400,7 +432,7 @@ async function explainPreview(t: TurnTools, p: ToolOutput, reply = '') {
   if (p.ok) {
     // Two open questions and one "yes" is how people buy things they did not mean to.
     const open = questionIn(reply);
-    if (open === 'other') return t.say('Nothing is ordered yet. If the card is right as it is, press Place order or say "place order".');
+    if (open === 'other') return t.say('Nothing is ordered yet. If the card is right as it is, press "Yes, place order" on it, or say "review my order".');
     if (open === 'none') return ask(t, { kind: 'place', question: 'Here is your order. Shall I place it?' });
     record(t, { kind: 'place', question: 'Shall I place it?' }); // the model has just asked exactly this
     return;
@@ -538,7 +570,7 @@ async function placePending(t: TurnTools, seen: string | undefined) {
   }
   if (r.error?.code === 'EXTRA_CONFIRMATION_REQUIRED') {
     // The second check is a question of its own, with its own id. A second copy of the first yes does not answer it.
-    Object.assign(pending, { acknowledgeToken: r.error.acknowledge_token, because: r.error.message.match(/NOT placed yet: (.*?)\. Ask the user/)?.[1] ?? 'this needs a second look', askId: crypto.randomUUID() });
+    Object.assign(pending, { acknowledgeToken: r.error.acknowledge_token, because: r.error.message.match(/NOT placed yet: (.*?)\. Ask the user/)?.[1] ?? 'this needs a second look', askId: `place:${crypto.randomUUID()}` });
     return askTwice(t);
   }
   t.state.pending = undefined;
@@ -622,7 +654,10 @@ async function runModel(o: {
       const tokens = { input: u.inputTokens ?? 0, cached: u.inputTokenDetails?.cacheReadTokens ?? 0, output: u.outputTokens ?? 0 };
       Object.assign(o.meta, { engine: id, tokens, costUsd: costUsd(id, tokens) });
       // Not after track_order: "your order is on its way" is then a fact, not a claim.
-      if (CLAIMS_ORDERED.test(said) && !o.progress.tracked) t.say('To be clear: nothing in your cart has been ordered yet. That only happens after you say yes to the preview.');
+      if (CLAIMS_ORDERED.test(said) && !o.progress.tracked) {
+        t.say('To be clear: nothing in your cart has been ordered yet. That only happens after you say yes to the preview.');
+        if (questionIn(said) === 'place') return ''; // its question is no longer the last thing on the screen, so code asks it again
+      }
       return said;
     } catch (e) {
       if (o.signal?.aborted) throw e;

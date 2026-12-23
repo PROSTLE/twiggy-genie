@@ -21,9 +21,9 @@ export const POST = userRoute(async (c) => {
   await rateLimit(db, 'chat-all', perDay, 86_400); // protects the model budget
   // The question and the order card on this client's screen. Without them, a "yes" answers nothing.
   const id = (v: unknown) => (typeof v === 'string' ? v : null);
-  const { messages, state } = await openTurn(db, userId, chatId, id(body.seen), id(body.card));
+  const { messages, state } = await openTurn(db, userId, chatId, id(body.seen), id(body.card), id(body.pressed));
   const stream = genieTurn(
-    { db, userId, text, history: messages, state, signal: req.signal },
+    { db, userId, text, history: messages, state, signal: req.signal, cartSeen: typeof body.cart === 'number' ? body.cart : undefined },
     (all, next) => saveChat(db, userId, chatId, all, next),
   );
   return createUIMessageStreamResponse({ stream });

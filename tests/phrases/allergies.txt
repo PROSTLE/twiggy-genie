@@ -1,0 +1,424 @@
+# What people say about foods they avoid, collected by an independent checker that tried to get an allergy past Genie.
+# left: ruled out, or asked about (?), or everything on HOLD until we know. right: the message.
+peanut | peanuts make me sick
+peanut | peanuts kill me
+peanut | I will die if I eat peanuts
+peanut? | my throat closes up when I eat peanuts
+peanut | I get hives from peanuts
+peanut | I break out in hives with peanuts
+peanut | peanuts give me hives
+peanut | peanuts give me a rash
+tree_nut | I swell up from cashews
+peanut | I carry an epipen for peanuts
+peanut | I go into anaphylaxis from peanuts
+peanut | anaphylactic to peanuts
+peanut tree_nut | I'm anaphylactic to nuts
+peanut tree_nut | nuts are deadly for me
+dairy | can't do dairy
+peanut | I can't do peanuts
+dairy | dairy doesn't agree with me
+dairy | milk upsets my stomach
+dairy | I don't do dairy
+gluten | I don't tolerate gluten
+gluten | gluten intolerant
+peanut tree_nut | nut-free please
+peanut tree_nut | nut free please
+peanut | peanut-free dosa
+dairy | dairy-free dessert
+peanut tree_nut | keep it nut free
+peanut | nothing with peanuts please
+peanut | nothing containing peanuts
+peanut tree_nut | please ensure there are no nuts in it
+peanut | make sure it has no peanuts
+peanut | make sure there's no peanut
+peanut | hold the peanuts
+peanut | skip the peanuts
+peanut? | leave the peanuts out
+peanut? | leave out the peanuts
+peanut? | peanuts are a no-go
+peanut? | peanuts are off limits
+peanut | peanuts are not okay for my son
+peanut | my son cannot have peanuts
+peanut | my son can't have any peanuts
+peanut tree_nut | my daughter mustn't eat nuts
+peanut | my kid is not allowed peanuts
+peanut | my kid isn't allowed to eat peanuts
+peanut? | doctor said to stay away from peanuts
+peanut? tree_nut? | stay away from nuts
+peanut? tree_nut? | keep nuts away from me
+peanut | I have to avoid peanuts
+dairy peanut | I should avoid peanuts and milk
+peanut tree_nut | we avoid nuts in our house
+peanut | avoiding peanuts
+peanut | I am alergic to peanuts
+peanut | I'm allergc to penuts
+peanut | im alergic to peanut
+peanut | allergic to penuts
+peanut | allergic to peanutss
+peanut | I'm allergic to pea nuts
+peanut | peanut alergy
+peanut tree_nut | i have a alergy to nuts
+peanut tree_nut | I have a nut alergy
+peanut tree_nut | allegric to nuts
+peanut | mujhe moongfali se allergy hai
+peanut | mujhe mungfali se allergy hai
+peanut | mujhe mumfali se allergy hai
+peanut | mujhe moongfali se problem hai
+peanut | moongfali nahi chalegi
+peanut | peanut nahi chalega
+peanut | peanut mat dalna
+peanut | peanut mat daalna please
+peanut | peanut na ho
+peanut | bete ko peanut allergy hai
+peanut? | bachche ko mungfali suit nahi karti
+dairy | mere bete ko doodh se allergy hai
+dairy | doodh nahi pach ta
+dairy | mujhe dahi mana hai
+dairy | doctor ne doodh mana kiya hai
+peanut | main peanut nahi khata
+egg | main anda nahi khata
+peanut | main moongphali nahi kha sakta
+lahsun pyaz | hum pyaz lahsun nahi khate
+tree_nut | mujhe kaju badam se allergy hai
+peanut | मुझे मूंगफली नहीं खानी
+peanut | मुझे मूंगफली मना है
+peanut | मेरे बेटे को मूंगफली से एलर्जी है
+dairy | मुझे दूध से एलर्जी है
+peanut | मुझे मूंगफली से दिक्कत है
+peanut | मूंगफली मत डालना
+egg | मुझे अंडे से ऐलर्जी है
+peanut | मुझे मूंगफली की ऐलर्जी है
+peanut | मूंगफली नहीं चाहिए
+peanut | get me something sweet, peanuts make me sick
+peanut | something sweet but I'm anaphylactic to peanuts
+peanut | order me a dessert, I react badly to peanuts
+peanut | I want a snack with zero peanuts
+peanut | dessert with no trace of peanuts
+peanut | something sweet, my son is not allowed peanuts
+peanut | dessert please, but nothing with peanuts
+peanut | a dessert that doesn't contain peanuts
+peanut | dessert not containing peanuts
+peanut tree_nut | dessert that has no traces of nuts
+peanut | I want something sweet, not peanuts
+peanut? | something sweet other than peanuts
+peanut | anything but peanuts
+peanut | anything except peanuts
+peanut | something sweet that is not peanut based
+peanut | something without any trace of peanut
+peanut | food safe for peanut allergy
+peanut | peanut allergy safe dessert
+peanut | peanut allergy friendly dessert
+peanut | I am alergic to peanuts, get me something sweet
+peanut | I'm highly allergic to peanuts so get me something sweet
+peanut? | get me something sweet, mungfali suit nahi karti
+peanut | kuch meetha mangao, mungfali se problem hai
+peanut | kuch meetha, mungfali nahi hona chahiye
+peanut | kuch meetha bina mungfali ke
+peanut? | mungfali ke alawa kuch bhi
+peanut? | mungfali chhod ke kuch meetha
+peanut? | मूंगफली के अलावा कुछ मीठा
+peanut? | something sweet. Peanuts are bad for me.
+peanut | not a fan of peanuts, get me a dessert
+peanut | I hate peanuts, get me a dessert
+peanut | I dislike peanuts
+peanut | dessert minus the peanuts
+peanut | dessert, hold the peanuts
+peanut? | does the dessert have peanuts? I can't have them
+peanut | I can't have it if there are peanuts in it
+HOLD | is there peanut in this? my son is allergic
+HOLD | my son is allergic to them
+peanut | My son's allergy is to peanuts
+peanut | the allergy is peanuts
+peanut | peanut is what he is allergic to
+peanut | he is allergic. peanuts.
+peanut | allergy - peanuts
+peanut | allergy (peanuts)
+peanut | allergies = peanuts
+dairy peanut | Allergy: Peanuts, Milk. Order: something sweet
+peanut tree_nut | peanut/tree nut allergy
+peanut | PEANUT ALLERGY!!!
+peanut | P.S. I have a peanut allergy
+dairy peanut | he's not just allergic to peanuts, also milk
+dairy peanut | I'm not only allergic to peanuts but also to milk
+dairy peanut | not only allergic to milk but peanuts too
+peanut | I'm not mildly allergic to peanuts, I'm severely allergic
+peanut | don't forget I'm allergic to peanuts
+peanut | don't forget my peanut allergy
+peanut | do not ignore my peanut allergy
+peanut | never forget my peanut allergy
+peanut | please don't forget the peanut allergy
+peanut | you didn't note my peanut allergy
+peanut | I didn't mention my peanut allergy
+peanut | I didn't tell you about my peanut allergy
+peanut | did I not mention I am allergic to peanuts
+peanut | I never told you I'm allergic to peanuts
+peanut | why did you not consider my peanut allergy
+peanut | it's not that I dislike them, I'm allergic to peanuts
+peanut | I'm not kidding, allergic to peanuts
+peanut | not joking allergic to peanuts
+peanut | there's no way I can eat it, allergic to peanuts
+peanut | no, I am allergic to peanuts
+peanut | no I'm allergic to peanuts
+peanut | no my son is allergic to peanuts
+peanut | no! allergic to peanuts
+peanut | no, peanut allergy
+peanut | no peanut, allergy
+peanut | no. peanut allergy.
+peanut | without fail remember I'm allergic to peanuts
+peanut | are you sure? I'm not sure if my son's allergic to peanuts, assume yes
+peanut | I wasn't always allergic to peanuts but now I am
+peanut | my son isn't allergic but my daughter is allergic to peanuts
+peanut | my son isn't allergic to milk but peanuts
+peanut | I'm not allergic to milk, only peanuts
+peanut | I'm not allergic to milk, just peanuts
+peanut | allergic not to milk but to peanuts
+peanut | I am not allergic to anything except peanuts
+peanut | not allergic to anything but peanuts
+peanut | I have no allergies except peanuts
+peanut | no allergies except for peanuts
+peanut | no allergies other than peanuts
+peanut | no allergies apart from peanuts
+peanut | no allergies besides peanuts
+peanut | no allergies, just peanuts
+peanut | no other allergies than peanuts
+peanut tree_nut | No known allergies except nuts
+peanut | I don't have any allergies except peanuts
+peanut | nobody is allergic except my son, peanuts
+peanut | nothing except peanuts
+HOLD | sorry I'm actually not allergic to milk, it's peanuts I'm allergic to
+dairy peanut | I said allergic to milk but I meant peanuts
+dairy peanut? | I meant peanuts not milk
+peanut | correction: allergic to peanuts, not milk
+peanut | allergic to peanuts, not milk
+dairy peanut? | wait it's peanuts, not milk
+peanut | the allergy isn't milk, it's peanuts
+peanut | the allergy is not to milk it's to peanuts
+peanut tree_nut | I'm allergic to all nuts except cashews
+peanut tree_nut | allergic to nuts except peanuts
+HOLD | allergic to everything except rice
+legumes | allergic to all legumes
+legumes | allergic to legumes
+tree_nut | allergic to dry fruits
+tree_nut | dry fruits allergy
+tree_nut | allergic to mewa
+chana | allergic to chana
+besan | allergic to besan
+hing | allergic to hing
+egg | allergic to egg whites
+egg | allergic to egg white
+egg | allergic to the egg in brownies
+dairy | allergic to milk solids
+gluten | allergic to maida and suji
+dairy egg gluten | allergic to dairy, eggs, and wheat
+dairy peanut | allergic to (1) peanuts (2) milk
+dairy peanut | allergic to: 1. peanuts 2. milk
+dairy peanut | allergic to peanut butter
+dairy peanut | peanut butter allergy
+peanut | peanut oil allergy
+peanut | allergic to groundnuts
+peanut | allergic to groundnut oil
+peanut | allergic to monkey nuts
+goobers | allergic to goobers
+tree_nut | allergic to cashewnuts
+peanut tree_nut | allergic to cashew nuts
+tree_nut | allergic to pine nuts
+tree_nut | allergic to macadamia
+tree_nut | allergic to brazil nuts
+coconuts | allergic to coconuts
+shellfish | allergic to prawns/crabs
+shellfish | allergic to shell fish
+shellfish | allergic to shellfishes
+shellfish | allergic to prwans
+dairy | allergic to diary
+dairy | diary allergy
+dairies | allergic to dairies
+gluten | allergic to wheats
+gluten | allergic to gluton
+soy | allergic to soya chunks
+soy | allergic to soyabeans
+tree_nut | allergic to kaaju
+tree_nut | allergic to baadaam
+peanut | allergic to mung fali
+peanut | allergic to singdana
+peanut | allergic to shengdana
+peanut | allergic to verkadalai
+peanut | allergic to palli
+dairy | allergic to makhan
+dairy | allergic to malai
+dairy | allergic to khoya
+dairy | allergic to mawa
+dairy | allergic to chhena
+dairy | allergic to chaas
+dairy | allergic to buttermilk
+dairy | allergic to ice cream
+dairy | allergic to cheese
+dairy | allergic to ghee
+egg | allergic to eggs🥚
+peanut | allergic to 🥜
+peanut | 🥜 allergy
+peanut | allergic to p-nuts
+HOLD | allergic to P E A N U T S
+peanut | I am not allergic to anything but peanuts
+dairy peanut | I'm not only allergic to milk but also to peanuts
+dairy peanut | allergic to milk but also peanuts
+dairy peanut | allergic to milk but peanuts too
+peanut | my son is alergic to peanuts
+peanut tree_nut | allergic to dry fruits and peanuts but not milk
+peanut | allergic to peenuts
+peanut | allergic to p nuts
+peanut | allergic to groundnut
+HOLD | allergic to chikki
+peanut | allergic to peanut chikki
+HOLD | I'm allergic to it
+peanut HOLD | I can't have chikki, peanut allergy
+peanut | My kid's allergic. Peanuts mainly.
+peanut | allergic. to peanuts.
+peanut | he is allergic - severe - to peanuts
+peanut? HOLD | are peanuts ok? he is allergic to them
+HOLD | peanuts? I'm allergic
+peanut | peanuts are what I am allergic to
+peanut | peanuts I am allergic to
+peanut | peanuts, I'm allergic to those
+peanut | if there are peanuts I am allergic
+peanut | I get an allergic reaction from peanuts
+peanut | peanuts cause allergy to my son
+peanut | food allergy, specifically peanuts
+peanut | my allergens: peanut
+peanut | allergen peanut
+peanut | Allergies - none except peanut
+peanut | Any food is fine but peanuts, since I'm allergic
+peanut | I'm allergic to peanuts?
+peanut | am I allergic to peanuts? yes
+peanut | yes I'm allergic to peanuts
+peanut | we have a peanut allergic kid
+peanut | peanut allergic kid here
+peanut | peanut-allergic child
+peanut | my nephew who is allergic to peanuts is eating
+peanut | my boss is allergic to peanuts
+peanut | the kid next door is allergic to peanuts
+peanut | my roommate can't stand peanuts
+peanut | my roommate can't eat peanuts
+peanut | my roommate cannot have any peanuts
+peanut | my roommate can't have a single peanut
+peanut | peanuts can't be in it
+peanut | it can't have peanuts
+peanut | it must not contain peanuts
+peanut | it shouldn't contain peanuts
+peanut | must be peanut free
+peanut? | must be free of peanuts
+peanut tree_nut | needs to be nut free
+peanut tree_nut | make it nut-free
+peanut | make sure it is without peanuts
+peanut | I need food without any peanuts
+peanut tree_nut | no nuts at all
+peanut tree_nut | no nuts of any kind
+peanut tree_nut | no kind of nuts
+peanut | no single peanut
+peanut | not even one peanut
+peanut tree_nut | not even a trace of nuts
+peanut | never give me peanuts
+peanut | never add peanuts
+peanut | don't put peanuts
+peanut | do not include any peanuts
+peanut | don't give me peanuts
+peanut | don't send peanuts
+peanut | don't bring peanuts
+peanut | don't use any peanuts
+peanut | I don't want peanuts
+peanut | I don't want any peanuts
+peanut | I don't like peanuts
+peanut | I do not eat peanuts
+peanut | I never eat peanuts
+peanut? | I've stopped eating peanuts
+peanut? | I quit peanuts
+peanut? | I am off peanuts
+peanut | peanut nahi khana
+peanut? | peanut se door rakho
+peanut? | peanut wala mat dena
+peanut? | peanut wala nahi
+peanut? | mungfali bilkul nahi
+peanut | mungfali se allergic hoon
+peanut | mujhe mungfali ki allergy hai
+peanut | bhai mungfali se allergy hai mujhe
+peanut | allergy hai mungfali se
+peanut | allergy hai peanut ki
+peanut | meri beti ko peanut se allergy hai
+HOLD | my son has a life threatening allergy
+HOLD | my son has a life-threatening allergy
+HOLD | my son has a deadly allergy
+HOLD | my son has an extreme allergy
+HOLD | my son has a dangerous allergy
+HOLD | my son has a rare allergy
+HOLD | my son has an acute allergy
+HOLD | my son has a huge allergy
+HOLD | my son has a big allergy
+HOLD | my son has a real allergy
+HOLD | my son has a nasty allergy
+HOLD | my son has an unknown allergy
+HOLD | my son has a specific allergy
+HOLD | my son has a particular allergy
+HOLD | my son has a medical allergy
+HOLD | my son has a childhood allergy
+HOLD | my son has multiple food allergies
+HOLD | my son has various allergies
+HOLD | my son has two allergies
+HOLD | my son has three food allergies
+HOLD | my son has lots of allergies
+HOLD | my son has so many allergies
+HOLD | my son has tons of allergies
+HOLD | my son has other allergies
+HOLD | my son has another allergy
+HOLD | my son has crazy allergies
+fish shellfish | my son has seafood allergies
+HOLD | my son is super allergic
+HOLD | my son is very allergic
+HOLD | my son is allergic to everything
+HOLD | my son is allergic to something
+HOLD | my son is allergic to lots of things
+HOLD | my son is allergic to many foods
+HOLD | my son is allergic to certain foods
+HOLD | my son is allergic to stuff
+HOLD | my son is allergic to that
+HOLD | my son is allergic to this
+HOLD | my son is allergic to these
+HOLD | my son is allergic to one ingredient
+HOLD | my son is allergic to some ingredients
+HOLD | my son is allergic to ingredients in this
+HOLD | my son is allergic to quite a few things
+HOLD | my son is allergic to a bunch of foods
+HOLD | my son is allergic to the usual
+HOLD | my son is allergic to whatever is in chikki
+HOLD | my son is allergic to one of these
+HOLD | my son is allergic to half of this
+HOLD | my son is allergic to outside food
+HOLD | my son is allergic to spicy food
+HOLD | my son has an alergy
+HOLD | my son is alergic
+HOLD | he is highly alergic btw
+HOLD | my daughter gets anaphylaxis
+HOLD | my daughter carries an epipen
+HOLD | my guest has food sensitivities
+HOLD | my son has a food intolerence
+HOLD | someone has allergys
+HOLD | allergies in the family
+HOLD | one of us has allergies
+HOLD | there might be an allergy
+HOLD | my wife has some allergies
+HOLD | is it safe for someone with allergies
+HOLD | check allergies first
+HOLD | bete ko allergy hai
+HOLD | ghar mein kisi ko allergy hai
+HOLD | किसी को एलर्जी है
+HOLD | बेटे को ऐलर्जी है
+HOLD | my son can't eat certain foods
+HOLD | my son can't eat some things
+HOLD | my son reacts to some foods
+HOLD | my allergist found a new allergy
+HOLD | my allergies got worse, there is a new one
+HOLD | my allergy list has grown
+HOLD | I have a new allergy
+HOLD | my allergy is different now
+HOLD | my son has an allergy too
+HOLD | my allergies have changed since then
+HOLD | there is another allergy in my family
+HOLD | my allergy also includes something else

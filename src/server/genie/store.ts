@@ -1,6 +1,6 @@
 import type { Db, Sql } from '../db';
 import type { GenieMessage } from './agent';
-import { freshState, mergeStates, type GenieState } from './policy';
+import { freshState, mergeStates, type Asked, type GenieState } from './policy';
 
 const KEEP = 40;
 export const isChatId = (v: unknown): v is string => typeof v === 'string' && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(v);
@@ -13,13 +13,14 @@ export async function loadChat(db: Sql, userId: string, id: string): Promise<{ m
 /**
  * Starts a turn. `seen` is the id of the last question this client received, or null if it sent none, and
  * `card` is the id of the order card it still shows as open. (After "can I cancel?" those are two things.)
+ * `pressed` is the id of the card whose button was pressed, if this message is that button.
  *
  * The question is compared and taken out of the row under a lock, so exactly one message can ever
  * answer it: not a second tab, not the same request delivered twice, and never a "yes" that was meant
  * for an older question. A question the client has not seen is passed on as `stale`: it can be asked
  * again, but not answered.
  */
-export async function openTurn(db: Db, userId: string, id: string, seen: string | null, card: string | null = null): Promise<{ messages: GenieMessage[]; state: GenieState }> {
+export async function openTurn(db: Db, userId: string, id: string, seen: string | null, card: string | null = null, pressed: string | null = null): Promise<{ messages: GenieMessage[]; state: GenieState }> {
   return db.tx(async (q) => {
     await q.query(`INSERT INTO chats (id, user_id, messages, state) VALUES ($1,$2,'[]','{}') ON CONFLICT (id) DO NOTHING`, [id, userId]);
     await q.query('SELECT id FROM chats WHERE id = $1 AND user_id = $2 FOR UPDATE', [id, userId]);
@@ -31,7 +32,9 @@ export async function openTurn(db: Db, userId: string, id: string, seen: string 
       state: {
         ...state,
         ...(asked && asked.id !== seen ? { asked: { ...asked, stale: true as const } } : {}),
-        ...(pending && pending.askId !== seen && pending.askId !== card ? { pending: { ...pending, stale: true as const } } : {}),
+        ...(asked?.id !== seen && seen?.includes(':') ? { screen: seen.split(':')[0] as Asked['kind'] } : {}),
+        ...(pending && pending.askId === pressed ? { pending: { ...pending, pressed: true as const } }
+          : pending && pending.askId !== seen && pending.askId !== card ? { pending: { ...pending, stale: true as const } } : {}),
       },
     };
   });

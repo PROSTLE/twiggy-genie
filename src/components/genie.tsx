@@ -65,6 +65,7 @@ export function Genie(props: Props) {
   const sheet = useRef<HTMLDialogElement>(null);
   const settings = useRef<HTMLDialogElement>(null);
   const connect = useRef<HTMLDialogElement>(null);
+  const cartRevision = useRef(props.initialCart.revision);
   const seen = useRef<{ question: string | null; card: string | null }>({ question: null, card: null });
 
   const transport = useMemo(() => new DefaultChatTransport<GenieMessage>({
@@ -88,16 +89,17 @@ export function Genie(props: Props) {
   useEffect(() => { if (busy && latestCart) setCart(latestCart as unknown as CartView); }, [latestKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const { pending, placedIds, askedAgain, question, placeId } = useMemo(() => orderState(messages, cart.revision), [messages, cart.revision]);
+  useEffect(() => { cartRevision.current = cart.revision; }, [cart.revision]);
   useEffect(() => { seen.current = { question, card: pending && placeId }; }, [question, pending, placeId]);
 
-  /** Every message says which question and which open card were on this screen. A "yes" to any other one is asked again, not acted on. */
-  const send = useCallback((text: string, answering?: string) => {
+  /** Every message says which question, which open card and which version of the cart were on this screen. A "yes" to any other one is asked again, not acted on. */
+  const send = useCallback((text: string, pressed?: string) => {
     const t = text.trim();
     if (!t) return;
     clearError();
     setDraft('');
     sheet.current?.close();
-    void sendMessage({ text: t }, { body: { seen: answering ?? seen.current.question ?? undefined, card: seen.current.card ?? undefined } });
+    void sendMessage({ text: t }, { body: { seen: seen.current.question ?? undefined, card: seen.current.card ?? undefined, pressed, cart: cartRevision.current } });
   }, [sendMessage, clearError]);
 
   const voice = useVoice((text, final) => { setDraft(text); if (final) send(text); });

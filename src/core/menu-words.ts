@@ -21,3 +21,13 @@ export const isMenuWord = (w: string) => VOCAB.has(RESPELL[w] ?? singular(w));
 const TOGETHER = new Set([...dishTokens.values()].flatMap((t) => [...t].flatMap((a) => [...t].map((b) => `${a} ${b}`))));
 /** "egg fried", "butter chicken": two words that share a dish name somewhere on the menu. */
 export const inOneDish = (a: string, b: string) => TOGETHER.has(`${RESPELL[a] ?? singular(a)} ${RESPELL[b] ?? singular(b)}`);
+
+export function editDistance(a: string, b: string): number {
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const row = [i];
+    for (let j = 1; j <= b.length; j++) row.push(Math.min(prev[j]! + 1, row[j - 1]! + 1, prev[j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1)));
+    prev = row;
+  }
+  return prev[b.length]!;
+}

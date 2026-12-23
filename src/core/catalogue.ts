@@ -8,7 +8,8 @@ import restaurantsJson from '../../data/restaurants.json';
 import { eta, haversineKm, type Eta } from './eta';
 import { checkDish, narrow, stricter } from './guardrails';
 import { restrictionsIn, withoutRestrictions } from './language';
-import { dishTokens, isMenuWord, nameTokens, RESPELL, singular, tokenize, VOCAB } from './menu-words';
+import { dishTokens, isMenuWord, nameTokens, RESPELL, singular, tokenize, VOCAB, editDistance } from './menu-words';
+export { editDistance } from './menu-words';
 import type { Diet, Dish, Eligibility, Point, Restaurant } from './types';
 
 export const restaurants = restaurantsJson as Restaurant[];
@@ -89,7 +90,7 @@ export type DishView = ReturnType<typeof dishView>;
 
 // ---------------------------------------------------------------- understanding a query
 
-const STOP = new Set(('a am an and any anything are arrive arrives at be bhai chahiye can day deliver delivered delivery dinner do eat food foods for from fast get give good ' +
+const STOP = new Set(('trace traces limit limits budget off left raise let do going one just only cheap a am an and any d ll could take plate plates bhej cheapest cheap friend friends price prices might would like having bring send some sir madam  anything are arrive arrives at be bhai chahiye can day deliver delivered delivery dinner do eat food foods for from fast get give good ' +
   'hai have hungry i in indian is it item items karo kuch kuchh ka ke ki lao light like lunch breakfast make me meal meals mein menu min mins minute minutes mujhe my near nearby nice of on one or ' +
   'order please plz quick quickly recommend recommended restaurant restaurants show snack snacks some something suggest than that the their there they to today tonight under ' +
   'up us want wants we whatever which with within dish dishes place places best top open now khana khaana accha badhiya two three four five people person office home allergic allergy please thanks m s t ve ll mangao manga mangwao bhook bhookh lagi hu hoon chalo yummy tasty delicious surprise really very log logon liye halka sa wala wali koi mangwana hello hey hi ' +
@@ -102,22 +103,15 @@ const CUISINE_WORDS: [RegExp, string][] = [
 /** Words that only appear in restaurant names: House, Junction, Express... */
 const NAME_ONLY = new Set(restaurants.flatMap((r) => [...nameTokens(r.name)]).filter((w) => !VOCAB.has(w) && !/^\d+$/.test(w)));
 
-export function editDistance(a: string, b: string): number {
-  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
-  for (let i = 1; i <= a.length; i++) {
-    const row = [i];
-    for (let j = 1; j <= b.length; j++) row.push(Math.min(prev[j]! + 1, row[j - 1]! + 1, prev[j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1)));
-    prev = row;
-  }
-  return prev[b.length]!;
-}
+/** English words one letter away from a dish word. "Something for my friend" is not about fried rice. */
+const ORDINARY = new Set('friend better bitter butler batter matter plate please price party place plain plan point chair check checks chicks corner cheaper spice space salty bread broad brown browse speak'.split(' '));
 function correct(word: string): string {
   const w = RESPELL[word] ?? singular(word);
-  if (VOCAB.has(w) || w.length < 5 || /\d/.test(w)) return w;
+  if (VOCAB.has(w) || w.length < 5 || /\d/.test(w) || ORDINARY.has(w)) return w;
   const budget = w.length >= 8 ? 2 : 1;
   let best = w, bestD = budget + 1;
   for (const v of VOCAB) {
-    if (Math.abs(v.length - w.length) > budget) continue;
+    if (v[0] !== w[0] || Math.abs(v.length - w.length) > budget) continue;
     const d = editDistance(w, v);
     if (d < bestD) { best = v; bestD = d; }
   }

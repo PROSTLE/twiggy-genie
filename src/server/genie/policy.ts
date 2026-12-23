@@ -16,7 +16,7 @@ import { CUISINES, getMenu, isMenuWord, parseQuery, restaurants } from '../../co
 import { checkDish, dietFor, stricter } from '../../core/guardrails';
 import { agreesTo, assent, cancelIntent, isExplicitNo, isKeep, isNeutral, isYesToSomething, read, type Action, type AskedVerb } from '../../core/consent';
 import { limitChange, limitsIn, limitsLifted, onlyStatesAllergy, onlyStatesLimit, onlyStatesRule, restrictionsIn, type LimitChange, type Limits } from '../../core/language';
-import type { CartCall } from '../../core/commands';
+import { permissionFor, type CartCall } from '../../core/commands';
 import type { Diet, Eligibility } from '../../core/types';
 
 export interface Pending {
@@ -28,6 +28,8 @@ export interface Pending {
   because?: string;
   /** The id a yes must name to place this: the preview's own at first, a new one for the second check. */
   askId?: string;
+  /** The button on this very card was pressed. */
+  pressed?: true;
   /** The user's screen shows something else than this preview. It has to be shown again before a yes counts. */
   stale?: true;
 }
@@ -47,6 +49,8 @@ export type Asked = {
   | { kind: 'place' }
   | { kind: 'clarification' }
   | { kind: 'which_allergy'; request?: string }
+  /** "Peanuts kill me": a food in a sentence we do not understand. Nothing can be ordered until this is answered. */
+  | { kind: 'keep_out'; foods: string[]; request?: string; without?: string }
   /** `to` is what they agree to. There is always a number: a yes to ₹544 is not a yes to any price. */
   | { kind: 'raise_limit'; limit: keyof Limits; to?: number }
   /** A change to the cart that was mentioned, but not clearly asked for. The yes makes exactly this call. */
@@ -67,6 +71,10 @@ export interface GenieState {
   asked?: Asked;
   limits: { maxTotal?: number; maxEtaMinutes?: number };
   avoid: string[];
+  /** The last reply was about an allergy, so "and peanuts" goes on with it. */
+  allergyTalk?: boolean;
+  /** The kind of question on this client's screen, if it is not the open one. Only for the turn that is running. */
+  screen?: Asked['kind'];
   diet?: 'veg' | 'jain';
   /** The dishes on the cards of the latest search, in order, so "the second one" has a meaning. */
   shown: { dish_id: string; name: string; price: number; spice_level: number; restaurant: string }[];
@@ -118,6 +126,7 @@ export type Decision =
   | { kind: 'note_allergy' }
   | { kind: 'note_limit' }
   | { kind: 'ask_which_allergy' }
+  | { kind: 'ask_keep_out'; foods: string[] }
   | { kind: 'lift_limits'; limits: (keyof Limits)[]; sure: boolean }
   | { kind: 'ask_raise_limit' } & NonNullable<LimitChange['ask']>
   | { kind: 'ask_drop_diet' }
@@ -149,14 +158,12 @@ export function decide(message: string, state: GenieState, cart: CartLineLite[],
   // ---- answers. A yes answers the question on the user's screen, and no other.
   const yes = assent(text);
   const showCard: Decision = cart.length ? { kind: 'preview' } : { kind: 'agent' }; // with an empty cart there is only something to say
-  if (yes === 'place' && pending && !pending.stale && asked?.kind !== 'place') return { kind: 'place' }; // the button on the card names its own card
+  const cardIsHere = pending && !pending.stale;
+  if (yes && cardIsHere && ((asked?.kind === 'place' && !asked.stale) || pending.pressed)) return { kind: 'place' };
   if (asked?.stale && (yes || isExplicitNo(text) || isKeep(text) || (verb && agreesTo(text, verb)))) return asked.kind === 'place' ? showCard : { kind: 'repeat' };
-  if (yes && asked?.kind === 'place') return pending && !pending.stale ? { kind: 'place' } : showCard;
-  if (yes && verb) {
-    if (yes === 'bare' || asked!.kind === 'raise_limit') return { kind: 'agree', to: asked! };
-    return { kind: 'repeat' }; // "Order it" could mean the card or the question
-  }
-  if (yes && yes !== 'bare') return pending && !pending.stale ? { kind: 'place' } : showCard;
+  if (yes && verb) return yes === 'bare' || asked!.kind === 'raise_limit' ? { kind: 'agree', to: asked! } : { kind: 'repeat' }; // "order it" is no answer to "should I cancel it?"
+  // "Order it", when the last thing said was not the order question: it may mean something that was only talked about. Show the card.
+  if (yes === 'place' || yes === 'order' || (yes && asked?.kind === 'place')) return showCard;
   if (verb && agreesTo(text, verb)) return { kind: 'agree', to: asked! };
   if (isYesToSomething(text)) return /\bcancel\b/i.test(text) ? { kind: 'cancel', sure: false } : { kind: 'not_open' };
   if (pending && text.length < 60 && STATUS_CHECK.test(text) && !parseQuery(text).terms.some(isMenuWord)) return { kind: 'not_yet' };
@@ -171,12 +178,13 @@ export function decide(message: string, state: GenieState, cart: CartLineLite[],
   // ---- requests that need no model
   if (cart.length > 0 && SHOW_CARD.test(text)) return { kind: 'preview' };
   const limits = limitsIn(text);
-  const looser = limitChange(text, state.limits).ask;
+  const looser = limitChange(text, state.limits, asked?.kind === 'raise_limit').ask;
   const stated = restrictionsIn(text);
   const q = parseQuery(text);
   const statesFacts = stated.allergens.length > 0 || stated.diet !== undefined || limits.maxTotal !== undefined || limits.maxEtaMinutes !== undefined;
   if (said.refused.size && !said.rest && !statesFacts) return { kind: 'leave', refused: [...said.refused] };
   const cancel = said.refused.has('cancel') ? null : cancelIntent(text);
+  if (cancel === 'question' && permissionFor(text, cart).remove.size) return { kind: 'agent' }; // "cancel the dosa"
   if (cancel === 'request' || cancel === 'question') return { kind: 'cancel', sure: cancel === 'request' && NAMES_ORDER.test(text), order_id: text.match(/\btw-[0-9a-f]{12}\b/i)?.[0].toUpperCase() };
   const button = text.match(ADD_BUTTON);
   if (button) return { kind: 'add', dish_id: button[1]!.toUpperCase() };
@@ -184,6 +192,7 @@ export function decide(message: string, state: GenieState, cart: CartLineLite[],
   // "No dairy", "I can't eat peanuts": a rule and nothing else, so nothing is added because of it.
   if (onlyStatesRule(text) && !stated.diet && !text.includes('?')) return { kind: 'note_allergy' };
   if (looser) return { kind: 'ask_raise_limit', ...looser };
+  if (asked?.kind === 'raise_limit' && cart.length && Object.keys(limitChange(text, {}, true).set).length && !asksForFood(text)) return { kind: 'preview' }; // "raise it to 400"
   if (onlyStatesLimit(text) && !stated.diet && !text.includes('?')) return cart.length ? { kind: 'preview' } : { kind: 'note_limit' };
   if (lifted.limits.length && !q.terms.some(isMenuWord) && !q.cuisine) return { kind: 'lift_limits', ...lifted };
   if (asked?.kind === 'clarification') return { kind: 'agent' };

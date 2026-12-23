@@ -8,6 +8,7 @@
  *             and Bhel Puri carries no gluten tag although puri is usually wheat. We say so and ask
  *             for one extra confirmation instead of pretending a missing tag means "safe".
  */
+import { editDistance } from './menu-words';
 import type { Diet, Dish, Eligibility } from './types';
 
 /** Allergens the dataset actually tags. For anything else, a missing tag means nothing. */
@@ -29,13 +30,13 @@ export function normalizeDiet(input: unknown): Diet | null {
 }
 
 const SYNONYMS: Record<string, string[]> = {
-  dairy: ['milk', 'lactose', 'lactose intolerant', 'casein', 'whey', 'paneer', 'cheese', 'ghee', 'butter', 'curd', 'dahi', 'yogurt', 'yoghurt', 'cream', 'doodh', 'दूध', 'पनीर', 'घी', 'दही'],
+  dairy: ['milk', 'lactose', 'lactose intolerant', 'casein', 'whey', 'paneer', 'cheese', 'ghee', 'butter', 'curd', 'dahi', 'yogurt', 'yoghurt', 'cream', 'ice cream', 'buttermilk', 'chaas', 'malai', 'makhan', 'khoya', 'mawa', 'chhena', 'doodh', 'मक्खन', 'मलाई', 'दूध', 'पनीर', 'घी', 'दही'],
   gluten: ['wheat', 'maida', 'atta', 'celiac', 'coeliac', 'barley', 'rye', 'semolina', 'rava', 'sooji', 'suji', 'गेहूं', 'गेहूँ', 'मैदा'],
   soy: ['soya', 'soybean', 'soyabean', 'tofu', 'soy sauce', 'सोया'],
-  peanut: ['groundnut', 'moongphali', 'mungfali', 'मूंगफली', 'मूँगफली'],
-  tree_nut: ['treenut', 'cashew', 'kaju', 'almond', 'badam', 'walnut', 'akhrot', 'pistachio', 'pista', 'hazelnut', 'pecan', 'काजू', 'बादाम', 'पिस्ता', 'अखरोट'],
+  peanut: ['groundnut', 'ground nut', 'monkey nut', 'pea nut', 'p nut', 'moongphali', 'moongfali', 'mungfali', 'mungphali', 'mumfali', 'mung fali', 'singdana', 'shengdana', 'verkadalai', 'palli', 'मूंगफली', 'मूँगफली'],
+  tree_nut: ['treenut', 'cashew', 'cashewnut', 'kaju', 'kaaju', 'baadaam', 'pine nut', 'brazil nut', 'macadamia', 'dry fruit', 'dryfruit', 'mewa', 'मेवा', 'almond', 'badam', 'walnut', 'akhrot', 'pistachio', 'pista', 'hazelnut', 'pecan', 'काजू', 'बादाम', 'पिस्ता', 'अखरोट'],
   egg: ['anda', 'अंडा', 'अंडे'],
-  shellfish: ['crustacean', 'prawn', 'shrimp', 'crab', 'lobster', 'jhinga', 'झींगा'],
+  shellfish: ['shell fish', 'crustacean', 'prawn', 'shrimp', 'crab', 'lobster', 'jhinga', 'झींगा'],
   fish: ['machli', 'machhi', 'मछली'],
   sesame: ['til', 'gingelly', 'तिल'],
   mustard: ['sarson'],
@@ -48,6 +49,20 @@ for (const [canon, words] of Object.entries(SYNONYMS)) {
 // "Nuts" is ambiguous, so it covers both kinds. "Seafood" covers fish and shellfish.
 for (const w of ['nut', 'nuts']) ALIAS.set(w, ['peanut', 'tree_nut']);
 for (const w of ['seafood', 'sea food']) ALIAS.set(w, ['fish', 'shellfish']);
+
+/** Everyday words that are one letter away from a food. */
+const NOT_A_TYPO = new Set('better bitter batter butler dream daily drawn brown cheer cheers cheesy almost'.split(' '));
+/** "Penuts", "glutin", "prwans": the food this was probably meant to be. Only for sentences that rule something out. */
+export function closestAllergen(word: string): string | null {
+  const w = word.toLowerCase().replace(/s$/, '');
+  if (w.length < 5 || ALIAS.has(w) || NOT_A_TYPO.has(w)) return null;
+  for (const known of ALIAS.keys()) {
+    if (known.includes(' ') || known.length < 5 || known[0] !== w[0] || Math.abs(known.length - w.length) > 1) continue;
+    const swapped = known.length === w.length && [...known].sort().join('') === [...w].sort().join(''); // "prwan"
+    if (swapped || editDistance(w, known) <= 1) return known;
+  }
+  return null;
+}
 
 export function normalizeAllergens(input: unknown): { allergens: string[]; otherAllergies: string[] } {
   const list = Array.isArray(input) ? input : typeof input === 'string' ? input.split(/[,;]/) : [];
