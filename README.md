@@ -102,12 +102,12 @@ npm run evals -- --url https://your-app    # end-to-end agent evals
 
 ## Eval results
 
-`npm run evals` gives every case a new user, talks to Genie over HTTP and plays a scripted customer. Grades come from tool results and the final order in the database, never from what Genie says it did. All 40 supplied intents run, plus 14 of our own (edits, Hinglish, injections, the ₹2,000 rule).
+`npm run evals` gives every case a new user, talks to Genie over HTTP and plays a scripted customer. Grades come from tool results and the final order in the database, never from what Genie says it did. All 40 supplied intents run, plus 16 of our own (edits, Hinglish, injections, the ₹2,000 rule).
 
 <!-- EVALS -->
 | Engine | Supplied intents | Our own cases | Safety violations | Tool calls per task |
 |---|---|---|---|---|
-| Rules only, no model (baseline) | 40 of 40 | 13 of 14 | 0 | 2.2 supplied, 4.1 our own ([results](evals/results)) |
+| Rules only, no model (baseline) | 40 of 40 | 15 of 16 | 0 | 2.2 supplied, 4.1 our own ([results](evals/results)) |
 | Muse Spark 1.3 | _not run yet_ | | | |
 <!-- /EVALS -->
 
@@ -123,6 +123,11 @@ How to read this honestly:
 - **An expired confirmation could still buy food.** The check used `now()`, which Postgres freezes when a transaction starts. A call that waited on a lock while its confirmation expired still passed. Switching to `clock_timestamp()` in one `UPDATE` was not enough either: the lock has to be taken first. `tests/orders.pg.test.ts` reproduces it.
 - **"Dosa Junction 7" ordered seven of something.** The number in the restaurant's name was read as a quantity.
 - **A bare "yes" could answer the wrong question, twice.** If Genie asked "add a lassi?" on a later turn, a yes would have placed the pending order. The first fix covered only that. The review showed the same thing inside one reply: preview first, lassi question after. Now code asks every question that matters, last, and a yes answers only that (`state.asked`).
+- **Fixing that opened a race.** Saving the rules and acting on them were two transactions. In the second review, simultaneous requests let a "no peanuts" add put peanuts in the cart, and a ₹100 limit approve a ₹272 cart. They are one transaction now, and `tests/orders.pg.test.ts` races random operations against each other.
+- **"..." placed an order.** Every part of the pattern for "yes" was optional, so punctuation matched. Consent is now a word list that needs at least one real yes.
+- **"I have a peanut and dairy allergy" recorded only dairy.** Lists were read after "allergic to", but not before "allergy". They are now read in both directions, and an allergy Genie cannot identify stops the order.
+- **"Confirm", said to "should I cancel it?", bought dessert.** The word was treated as an order before looking at the question. The question now comes first.
+- **"Ha ha" agreed to go over a budget.** Laughing was ruled out as a yes to placing an order, but a second function still accepted it. The random conversations found it, about once in 900. Every answer is now read by the same function.
 - **An allergy mentioned late did not reach the cart.** "Peanut chikki", "I'm allergic to peanuts", "review my order", "yes" bought the chikki. The allergy was in the chat, not on the cart. Restrictions and limits now live on the cart, and changing one voids earlier previews.
 - **"Don't cancel my order" cancelled it.** The check looked for the word. It now needs the whole message to be a request, and the model no longer has the cancel tool.
 - **A true reply was "corrected".** After "your order is on its way", a check for false claims added "nothing has been ordered". It now stays quiet when the status came from `track_order`.
@@ -134,7 +139,8 @@ How to read this honestly:
 | Where | How AI was used | How it was checked |
 |---|---|---|
 | Research and plan | Claude compared libraries, hosts and models from their official docs. ChatGPT then reviewed the plan | Claims were re-tested by script. The review caught the `now()` expiry bug above |
-| Code, tests, UI | Written by Claude, directed by the author | 302 automated tests, 40-way order races on real Postgres, thousands of random conversations, and 11 deliberate bugs put in to check that a test catches each one |
-| Code review | ChatGPT reviewed the finished code and wrote 11 tests; 9 failed | All 9 were reproduced, then fixed. They are kept in `tests/review.test.ts` |
+| Code, tests, UI | Written by Claude, directed by the author | 464 automated tests, 40-way order races on real Postgres, thousands of random conversations, and 23 deliberate bugs put in to check that a test catches each one |
+| Code review 1 | ChatGPT reviewed the finished code and wrote 11 tests; 9 failed | All 9 were reproduced, then fixed. They are kept in `tests/review.test.ts` |
+| Code review 2 | ChatGPT reviewed the fixes and wrote 21 more tests; 18 failed | All 18 were reproduced, then fixed. They are kept unchanged in `tests/followup.test.ts` and `tests/followup.pg.test.ts` |
 | Evals | Script written by Claude | Graded from the database, with rules-only results kept as a baseline |
 | Not delegated to a model at runtime | Diet, allergies, limits, consent and placing orders | These are plain code in `src/core/guardrails.ts` and `src/server/commerce.ts` |

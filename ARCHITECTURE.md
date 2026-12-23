@@ -56,7 +56,9 @@ The database enforces what matters even if the code is wrong: one restaurant per
 
 **Why the confirmation id lives in code.** A prompt that says "always confirm" is a request, and injected text can argue with it. A server check cannot be argued with. It guarantees the order is what was shown, for this user, once, and recently.
 
-**What a preview is tied to.** Allergies, a stricter diet and limits that the user mentions are saved on the cart itself, not in a prompt or a chat. Changing any of them raises the cart version, and a confirmation is only good for the version it was made for. So "I'm allergic to peanuts" or "keep it under ₹100", said after the preview, makes that preview unusable for every caller. This happens even if whatever the agent tries next is refused.
+**What a preview is tied to.** Allergies, a stricter diet and limits that the user mentions are saved on the cart itself, not in a prompt or a chat. Changing any of them raises the cart version, and a confirmation is only good for the version it was made for. So "I'm allergic to peanuts" or "keep it under ₹100", said after the preview, makes that preview unusable for every caller.
+
+**One operation, one transaction.** Adding a dish or making a preview locks the cart once, saves the rules that came with the request, then acts. If the action is refused, a savepoint undoes it but the rules stay. An earlier version saved the rules in one transaction and acted in the next. Another request could change the rules in between, and a ₹272 cart passed a ₹100 limit.
 
 **What it cannot do.** Over MCP we can force two round trips, but we cannot prove that a person said yes. In Genie we can: only a new message from the user, matched by code, places an order.
 
@@ -72,7 +74,15 @@ The database enforces what matters even if the code is wrong: one restaurant per
 
 `policy.ts` decides before any model runs. A clear yes to the current preview places the order. "Cancel my order" cancels it, "can I cancel?" gets an answer and a question, and "don't cancel" does nothing. "Make it two" with an empty cart, or "something nice" with no food clue, gets one question with options that can really be ordered. Anything with a clue is acted on, using the profile for what was left unsaid. If the last turn was already a question, Genie acts on the answer.
 
-**One question, one yes.** A bare "yes" is only safe if everyone agrees what it answers. So every question with consequences (place, replace the cart, raise a limit, remove a dish, cancel, drop "veg") is asked by code, at the end of the reply, and recorded in `state.asked`. The record is cleared on the next message. If the model ends on a question of its own, such as "add a lassi?", nothing is recorded, and a yes to it cannot buy anything.
+**What counts as an answer** (`consent.ts`). A yes or a no must consist only of words from a short list, and at least one of them must really mean it. So "...", "thanks" and "ha ha" agree to nothing, and "yes but make it two" is a change, not a yes. A test tries all 346,200 messages of up to four words from a mixed vocabulary.
+
+**What was refused.** Longer messages are cut into clauses, and refused clauses are removed before anything acts on the rest. "Don't remove it, make it two" never reaches the code for removing.
+
+**One question, one yes.** A bare "yes" is only safe if everyone agrees what it answers. So every question with consequences (place, replace the cart, raise a limit, remove a dish, cancel, drop "veg") is asked by code, at the end of the reply, and recorded in `state.asked`. The record is cleared on the next message. If the model ends on a question of its own, such as "add a lassi?", nothing is recorded, and a yes to it cannot buy anything. If an answer could fit two things ("order it", to "should I cancel?"), Genie repeats the question.
+
+**An allergy it cannot identify** ("my son has an allergy") stops everything. Existing previews are voided and nothing is ordered until the foods are named, or the user says there are none.
+
+**Two messages at once.** Each reply is saved with the turn number it started from. If another message got there first, the two are merged: allergies and the tighter limits are kept, and any order waiting for a yes is dropped.
 
 ## Decisions and trade-offs
 
