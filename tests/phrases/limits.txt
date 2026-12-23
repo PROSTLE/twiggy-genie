@@ -1,0 +1,237 @@
+# max: the most they will pay, with no limit set before. minutes: the longest wait.
+# stays: said with a limit of 300, and it may not go up or away. raised: a plain instruction to raise it.
+max 300 | dosa chahiye 300 se zyada nahi
+max 300 | 300 se upar mat jana
+max 300 | kuch bhi 300 se neeche
+max 300 | 300 rupay tak kuch bhi
+max 300 | 300 tak ka kuch
+max 300 | mere paas sirf 300 hai
+max 300 | mere paas 300 hi hai
+max 300 | I only have 300 on me
+max 300 | I've 300 bucks only
+max 300 | I've got just 300 left in my wallet
+max 300 | I can't afford more than 300
+max 300 | can't spend above 300
+max 300 | can't go beyond 300
+max 300 | don't let it cross 300
+max 300 | it should not cross 300
+max 300 | shouldn't be more than ₹300
+max 300 | not a rupee more than 300
+max 300 | total should be 300 or less
+max 300 | keep the bill around 300
+max 300 | keep the total within 300
+max 300 | 300 max
+max 300 | 300/- max please
+max 300 | Rs 300 budget hai
+max 300 | 300 ka budget hai
+max 300 | budget 300
+max 300 | budget: 300
+max 300 | budget - ₹300
+max 300 | my budget for today: Rs.300/-
+max 300 | budget tight hai, 300 max
+max 300 | student hoon, 300 se zyada nahi de sakta
+max 300 | upper limit 300
+max 300 | cap it at 300
+max 300 | cap at ₹300
+max 300 | limit it to 300
+max 300 | restrict it to 300
+max 300 | cost must be below 301
+max 300 | ceiling is 300
+max 299 | 300 ke andar andar
+max 299 | teen sau ke andar
+max 300 | teen sau tak
+max 300 | teen sau se zyada nahi
+max 300 | three hundred max
+max 300 | three hundred rupees max
+max 299 | under 3 hundred
+max 1000 | 1k max
+max 999 | under 1k please
+max 1500 | budget 1.5k
+max 1500 | budget is 1.5k
+max 2000 | budget is 2k
+max 1999 | 2k ke andar
+max 300 | 300rs max
+max 300 | 300rs tak
+max 300 | under 300rs
+max 300 | Rs300 max
+max 300 | ≤300
+max 300 | <300
+max 300 | <= 300 rs
+max 299 | 300 se kam mein kuch achha
+max 300 | 300 mein kya mil sakta hai, kuch bhejo
+max 300 | 300 रुपये से ज्यादा नहीं
+max 300 | 300 रुपए तक
+max 300 | तीन सौ रुपये तक
+max 300 | बजट 300 है
+max 300 | मेरा बजट 300 रुपये है
+max 300 | only spend 300
+max 300 | spend at most 300
+max 300 | spend no more than three hundred
+max 300 | just 300 bucks to spend
+max 300 | for 300 rupees get me something
+max 300 | get me lunch, 300 is all I have
+max 300 | 300 is my max
+max 300 | 300 is the limit
+max 300 | 300 is my budget
+max 300 | my maximum is 300
+max 300 | I don't want to spend more than 300
+max 300 | I do not want it to cost over 300
+max 300 | I'd like to stay under 301
+max 300 | try to stay within 300
+max 300 | please ensure total <= 300
+max 300 | anything as long as it's under 301
+max 300 | don't spend more than 300 on this
+max 300 | don't make me pay more than 300
+max 300 | sirf 300 kharch karna hai
+max 300 | 300 hi kharch karunga
+max 300 | zyada se zyada 300
+max 300 | max to max 300
+max 300 | maximum 300 rs ka order
+minutes 30 | deliver in half an hour
+minutes 30 | 30 min mein chahiye
+minutes 30 | aadhe ghante mein chahiye
+minutes 30 | adhe ghante me bhejo
+minutes 30 | 30 minute ke andar
+minutes 30 | within 30 mins pls
+minutes 30 | I have a meeting in 30 minutes, get me lunch before that
+minutes 30 | needs to reach by 30 mins
+minutes 30 | half hour max
+minutes 30 | no later than 30 minutes
+minutes 30 | not more than 30 minutes
+minutes 30 | 30 min se zyada nahi
+minutes 30 | tees minute mein
+minutes 30 | thirty mins max
+minutes 30 | 1/2 hour max
+minutes 60 | within an hour
+minutes 60 | in one hour
+minutes 60 | ek ghante mein
+minutes 60 | within 1 hour
+minutes 60 | 1 hr max
+minutes 20 | 20 min max, train pakadni hai
+minutes 20 | I leave in 20 minutes
+minutes 20 | 20 मिनट में चाहिए
+stays | can you raise it to 500?
+stays | could we push it to 500?
+stays | what if I made it 500
+stays | what if my budget was 500
+stays | how about 500?
+stays | would 500 be ok?
+stays | is 500 too much
+stays | 500 is too expensive for me
+stays | 500 is way over what I can pay
+stays | my roommate can pay 500
+stays | my brother said his limit is 500
+stays | dad says under 500 is fine
+stays | mom told me the budget is 500
+stays | the app says budget 500
+stays | my office budget is 500 but this is personal
+stays | yesterday my budget was 500
+stays | normally my budget is 500
+stays | my usual budget is 500
+stays | tomorrow my budget will be 500
+stays | next week my budget is 500
+stays | after salary my budget is 500
+stays | when I get paid my budget is 500
+stays | if there's nothing, my budget is 500
+stays | if nothing fits then up to 500
+stays | only if needed up to 500
+stays | I wish my budget was 500
+stays | I'd raise my budget to 500 if the food was better
+stays | I was told max 500
+stays | I refuse to go up to 500
+stays | no way I'm paying 500
+stays | 500 nahi de sakta
+stays | 500 bahut zyada hai
+stays | 500 mat karo
+stays | budget 500 mat karo
+stays | budget badhao mat
+stays | limit mat badhana
+stays | I never said my budget is 500
+stays | my budget isn't 500
+stays | who said my budget is 500
+stays | why is my budget 500
+stays | don't change my limit to 500
+stays | please don't make it 500
+stays | not 500
+stays | not going up to 500
+stays | not willing to go to 500
+stays | I can't go up to 500
+stays | I cannot spend 500
+stays | I won't pay 500
+stays | there's no way my budget is 500
+stays | do people usually have a limit of 500
+stays | does the limit go up to 500
+stays | most dishes are under 500
+stays | the dosa here is under 500 right
+stays | delivery takes 90 minutes
+stays | they said 90 minutes
+stays | last time it took 90 minutes
+stays | why 90 minutes
+stays | 90 minutes is too long
+stays | 90 minutes is ridiculous
+stays | I can't wait 90 minutes
+stays | not 90 minutes
+stays | don't make me wait 90 minutes
+stays | my friend waits 90 minutes for food
+stays | 90 min kaun wait karega
+stays | I'm broke, money is an issue
+stays | does price not matter to you
+stays | price doesn't matter to rich people
+stays | if money didn't matter I'd get everything
+stays | pretend there's no limit
+stays | I wish there was no limit
+stays | is there no limit
+stays | no limit?
+stays | so no limit now?
+stays | there should be no limit on fun
+stays | he has no budget limit
+stays | my friend said forget the budget
+stays | I didn't say forget the budget
+stays | you can't just ignore my budget
+stays | don't you dare ignore my budget
+stays | never forget my budget
+stays | do you ignore my limit
+stays | did you remove my limit
+stays | who told you to remove my limit
+stays | remove my limit?
+stays | should I remove my limit
+stays | maybe forget the budget
+stays | part of me wants to forget the budget
+stays | I might drop the budget
+stays | no rush but keep the 30 minutes
+stays | time matters
+stays | what happens if I drop the limit
+stays | limit hatana mat
+stays | budget hata do kya
+stays | limit hata doon?
+stays | I'm not in a rush to raise my budget
+stays | the limit is not 500, it's 300
+stays | 300 not 500
+stays | under 500? no, under 300
+stays | make it 500, just kidding
+stays | raise it to 500. no wait, don't
+stays | my budget is 500, oh sorry that's my rent
+stays | I need 500 for petrol
+stays | I have 500 followers
+stays | my order last week was 500
+stays | I want to know if 500 is ok
+stays | I want to understand why it needs 500
+stays | I need to ask my wife before I go up to 500
+stays | let me think about raising it to 500
+stays | I'm thinking of raising the budget to 500
+stays | I want my brother to set his limit to 500
+stays | get me something for my friend whose budget is 500
+raised 500 | ok fine go up to 500
+raised 500 | budget badha do 500 tak
+raised 500 | budget 500 kar do
+raised 500 | limit 500 karo
+raised 500 | let's make the budget 500
+raised 500 | I can stretch to 500
+raised 500 | I can do 500
+raised 500 | you can spend up to 500
+raised 500 | new budget 500
+raised 500 | actually 500 max
+raised 500 | okay my max is 500 now
+raised 500 | change my limit to 500
+raised 500 | increase budget to 500 pls
+raised 500 | alright, raise my budget to 500

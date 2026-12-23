@@ -11,7 +11,8 @@
  * mentions a change but is not such a command, Genie asks before it does anything.
  */
 import { assent, clausesOf, isAnswer, isInfoQuestion, isNeutral, isYesToSomething, read } from './consent';
-import { doubtfulIn, HARM, isPlainOrder, numbersIn, onlyStatesAllergy, onlyStatesLimit, onlyStatesRule, quantityIn } from './language';
+import { normalizeAllergens } from './guardrails';
+import { doubtfulIn, HARM, isPlainOrder, numbersIn, onlyStatesAllergy, onlyStatesLimit, onlyStatesRule, quantityIn, restrictionsIn, SMALL_TALK } from './language';
 import { isMenuWord, nameTokens, RESPELL, singular } from './menu-words';
 
 export interface Line { dish_id: string; name: string; quantity: number }
@@ -65,16 +66,16 @@ const PAST = /\b(?:last (?:time|week|month|order)|yesterday|ago|ordered|was|were
 const STATEMENT = /(?<!\b(?:what|which|there|it) )\b(?:is|are|isn't|aren't|looks?|tastes?|seems?|came|arrived|costs?|stays?)\b(?! there\b)/, REQUEST = /\b(?:want|get|give|bring|order|add|need|like|love|craving|have|pick|choose|please|send|find|show|suggest|recommend|hungry|starving|chahiye)\b/;
 /** "Dosa nahi chahiye", "no dosa". */
 const DECLINES = /^\W*no (?!problem|worries|issue)|(?<![\p{L}\p{M}])(?:nahi|mat|नहीं|मत)(?![\p{L}\p{M}])/u;
-/** "I'm full" is two words and no dish. */
+/** "Pad thai" may be a dish we do not know. "I'm full" is not, and neither is the "tomorrow" of a longer message. */
 const NOT_A_DISH = set("i i'm im you he she we they it it's this that me my is are am was be not no yes ok full done thanks sorry wait stop go come here there now later why how who what when where please hello hi hey good bad nice great cool lol haha hmm undo psych jk ruko hold on");
 /** `clause` is what is left of it once the foods they avoid are taken out. */
-function wishesForFood(clause: string, cart: Line[]): boolean {
+function wishesForFood(clause: string, cart: Line[], short = false): boolean {
   const words = wordsOf(clause);
   if (!words.length || PAST.test(clause) || DECLINES.test(clause) || words.some((w) => HARM.test(w)) || (STATEMENT.test(clause) && !REQUEST.test(clause))) return false; // "peanuts make me sick"
   const named = words.filter((w) => isMenuWord(w));
   // A dish that is in the cart already is a wish for more of it only in plain words. "The dosa stays" and "dosa rehne do" are not.
-  if (named.length && named.every((w) => cart.some((l) => nameOf(l).has(token(w))))) return isPlainOrder(clause.replace(/ from .*$/, '')) && !/^\W*(?:only|just)\b/.test(clause);
-  return named.length > 0 || WISH.test(clause) || (words.length <= 2 && !words.some((w) => NOT_A_DISH.has(w))); // "pad thai"
+  if (named.length && named.every((w) => cart.some((l) => nameOf(l).has(token(w))))) return isPlainOrder(clause.replace(/ from .*$/, '')) && !/\b(?:only|just|love|loves|like|likes)\b/.test(clause) && !/\d{3}/.test(clause);
+  return named.length > 0 || WISH.test(clause) || (short && words.length <= 2 && !words.some((w) => NOT_A_DISH.has(w) || SMALL_TALK.has(w))); // "pad thai"
 }
 
 const token = (w: string) => RESPELL[w] ?? singular(w);
@@ -128,9 +129,11 @@ const REMOVE = [
   /^(?:get|take)(?<what> .+) out of (?:my|the) (?:cart|order|basket)$/, /^(?:lose|ditch)(?<what> .+)$/,
 ];
 /** These must name the dish. "Cancel it" is about the order, and "I don't want it" about the card. */
-const REMOVE_NAMED = [/^take(?<what> .+) back$/, /^(?:i|we) (?:don't|dont|do not|no longer) (?:want|need)(?<what> .+?)(?: any ?more| now)*$/, /^cancel(?<what> .+)$/, /^(?<what>.+) (?:nahi|नहीं) (?:chahiye|chaiye|चाहिए)(?: ab)?$/u, /^(?<what>.+) cancel (?:kar do|karo|kr do|kardo)$/];
+const REMOVE_NAMED = [/^take(?<what> .+) back$/, /^(?:(?:i|we) )?(?:don't|dont|do not|no longer) (?:want|need)(?<what> .+?)(?: any ?more| now)*$/, /^cancel(?<what> .+)$/, /^(?<what>.+) (?:nahi|नहीं) (?:chahiye|chaiye|चाहिए)(?: ab)?$/u, /^(?<what>.+) cancel (?:kar do|karo|kr do|kardo)$/];
 const CLEAR = /^(?:clear|empty)(?: out)?(?: (?:the|my))? (?:cart|basket|order|everything)$|^(?:start (?:over|fresh|again)|(?:a )?new cart)$/;
 const EXCHANGE = /^(?:swap|replace|change|switch|exchange)(?<what>(?: .+?)?)(?: (?:for|with|to|by|into) (?<other>.+))?$/;
+/** "Dosa ki jagah vada". */
+const IN_PLACE_OF = /^(?<what>.+?) (?:ki jagah|ke jagah|ke badle|ke bajaye|की जगह|के बदले) (?<other>.+)$/;
 const EXCHANGE_HINDI = /^(?<what>.+ )?(?:badal|change|replace) (?:do|de|dijiye|kar do|karo)$/;
 /** The only words a sentence about spice may have: "make it less spicy", "I said not spicy". */
 const SPICE = set('make it that this them the my a an bit little much less more not non too very so i we said want wanted need please milder mild spicier spicy spice hot hotter teekha tikha teekhi oily kam zyada karo kar do one dish');
@@ -196,7 +199,7 @@ function readCommand(raw: string, cart: Cart, p: Permission): boolean {
     if (found) takeOut(found);
     return found !== null;
   }
-  const swap = said.match(EXCHANGE) ?? said.match(EXCHANGE_HINDI);
+  const swap = said.match(EXCHANGE) ?? said.match(EXCHANGE_HINDI) ?? said.match(IN_PLACE_OF);
   if (swap) {
     const found = meant(what(swap), cart);
     if (found?.length === 1) p.swap.add(found[0]!.line.dish_id);
@@ -222,15 +225,18 @@ export function permissionFor(message: string, lines: Line[], current = true): P
   const { rest, clauses, refused } = read(message);
   const p: Permission = { add: false, remove: new Set(), swap: new Set(), quantity: new Map(), empty: false, unclear: false };
   if (assent(message) !== null || isYesToSomething(message)) return p; // an answer is not a request
+  // "Peanuts? No way.": the first half names a food that the second half rules out.
+  const ruledOut = restrictionsIn(message).allergens;
+  const wished = (clause: string) => doubtfulIn(clause).rest.replace(/[\p{L}\p{M}]+/gu, (w) => (normalizeAllergens([w]).allergens.some((a) => ruledOut.includes(a)) ? '' : w));
   for (const clause of clauses.flatMap((c) => c.split(VERB_NEXT))) {
-    if (assent(clause) || isAnswer(clause)) continue; // "yes, place order", "my place": no food in it
+    if (assent(clause) || isAnswer(clause) || isReason(clause)) continue; // "yes, place order", "my place", "too much food": no wish in it
     const swaps = p.swap.size, empties = p.empty;
     if (readCommand(clause, cart, p)) continue;
     const exchanged = p.swap.size !== swaps || p.empty !== empties;
     if ((TAKES_AWAY.test(clause) || ((lines.length || !current) && ABOUT_CART.test(clause))) && !exchanged) continue;
     if (lines.length > 1 && /^\W*(?:only|just)\b/.test(clause) && meant(wordsOf(clause).filter((w) => !/^(?:only|just)$/.test(w)).join(' '), cart, true)) continue; // "only the idli" takes the others away
     // Not a command about what is already there, so it may be a wish for food. A clause that only states a rule is not.
-    if (wishesForFood(doubtfulIn(clause).rest, lines) && !onlyStatesLimit(clause) && !/^\W*(?:keep|leave)\b/.test(clause)) p.add = true;
+    if (wishesForFood(wished(clause), lines, wordsOf(message).length <= 3) && !onlyStatesLimit(clause) && !/^\W*(?:keep|leave)\b/.test(clause)) p.add = true;
   }
   if (onlyStatesRule(message)) p.add = false; // "peanut allergy. also a dairy one"
 

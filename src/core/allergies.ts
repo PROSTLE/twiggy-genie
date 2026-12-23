@@ -92,7 +92,8 @@ export interface Restrictions {
 const plainly = (s: string) => s.replace(/\bw\/?o\b/g, 'without').replace(/\blactose int\w*/g, 'lactose intolerant')
   .replace(/(?<![\p{L}\p{M}])([\p{L}\p{M}]{3,})(?:-less|(?<=nut|dairy|gluten|egg|onion|garlic|sugar|milk|soy)less)(?![\p{L}\p{M}])/gu, 'no $1') // "peanut-less", "peanutless"
   .replace(/\b(?:keep|leave|keeping|leaving) ((?:[\p{L}\p{M}]+ ){1,4}?)(?:out|away|off)\b/gu, 'without $1')
-  .replace(/\b(?:gave|given|giving) up\b/g, 'stopped')
+  .replace(/\b(?:gave|given|giving) up\b/g, 'stopped').replace(/\b(?:react|reacts|reacted|sensitive)(?: (?:badly|badly|really|very|horribly))? to\b/g, 'allergic to')
+  .replace(/\b(?:dying|die|kill|killing) for\b/g, 'craving').replace(/ (?:suits?|agree|agrees) nahi karta?\b/g, ' nahi khata')
   .replace(/([\p{L}\p{M}]+) *\?+ *(?:no|nope|never|not|nah|nahi|nahin)(?![\p{L}\p{M}])/gu, '$1 nahi '); // "peanuts? no way"
 interface Token { w: string; at: number; end: number }
 
@@ -376,7 +377,7 @@ export function onlyFoods(message: string): { foods: string[]; more: boolean } |
 
 // ---------------------------------------------------------------- a rule and nothing else
 
-export const SMALL_TALK = wordSet("please pls thanks for me us make it that this with without no not can could you we want do does did has have had get actually sorry today tonight oh wait hey hi genie just remember note know tell so but eat eats eating take keep be is there any order food anything everything dish dishes on at all time always bhai yaar kripya");
+export const SMALL_TALK = wordSet("please pls thanks for me us make it that this with without no not can could you we want do does did has have had get actually sorry today tonight oh wait hey hi genie just remember note know tell so but eat eats eating take keep be is there any order food anything everything dish dishes on at all time always bhai yaar kripya dena dijiye dalna daalna dalo daalo dale karna rakhna lagana bhejna khata khaata khate khati khana peeta peete peeti sakta sakte sakti hai hain hoon hu ho hum main mai mere meri mera nahi mat na wala wali wale isme usme bilkul hamesha pachta pachti chalega chalegi chalta jata jati");
 /** "No dairy", "my wife can't have egg", "make it without onions": nothing may be added because of it. */
 export const onlyStatesRule = (message: string) => restrictionsIn(message).allergens.length > 0 && !/\b(?:something|anything)\b/.test(clean(message)) &&
   (withoutRestrictions(message).match(/[\p{L}\p{M}\p{N}']+/gu) ?? []).every((w) => SMALL_TALK.has(w) || SUBJECT.has(w) || JOIN.has(w) || IN_LIST.has(w) || ABOUT.has(w));

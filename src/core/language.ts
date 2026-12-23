@@ -159,10 +159,10 @@ export function limitChange(message: string, now: Limits, asked = false): LimitC
 /** "No budget increase", "no limit change please". */
 export const keepsLimit = (message: string) => /^\W*(?:(?:please|there's|there is|i want|we want|sorry)\W+)*no (?:\w+ )?(?:budget|limit|price|spending) (?:increase|change|raise|hike|extension)s?(?: (?:please|from me|today|now|at all))*\W*$/.test(clean(message));
 
-const LIMIT_WORDS = wordSet('to a an the for of budget limit cap max maximum minimum raise increase extend bump lower reduce decrease drop cut set change move update under below less than cheaper up upto at most within only over above more exceed beyond cross go spend pay cost costs price rupees rs inr ₹ minutes minute mins min hour hours need needs i\'ve i\'d new now is hai ke andar se kam tak zyada nahi arrive arrives deliver delivered by not');
+const LIMIT_WORDS = wordSet('to a an the for of budget limit cap max maximum minimum raise increase extend bump lower reduce decrease drop cut set change move update under below less than cheaper up upto at most within only over above more exceed beyond cross go spend pay cost costs price rupees rs inr ₹ minutes minute mins min hour hours need needs i\'ve i\'d new now is hai ke andar se kam tak zyada nahi arrive arrives deliver delivered by not want wants don\'t dont do does spend pay cost sirf bas kharch karna karunga my mine me make all i\'ve upar jana mere paas hi tomorrow later longer mein me chahiye jaldi ghante ghanta me now');
 /** "Raise my budget to 400", "I need it under 200": a limit and nothing else, so it is not a wish for food. */
 export const onlyStatesLimit = (message: string) => Object.keys(limitsIn(message)).length > 0 &&
-  (withoutRestrictions(message).match(/[\p{L}\p{M}']+/gu) ?? []).every((w) => LIMIT_WORDS.has(w) || SMALL_TALK.has(w) || SUBJECT.has(w) || JOIN.has(w) || ABOUT.has(w) || w in NUMBER_WORDS || /^(hundred|thousand|sau|hazaar)$/.test(w)) && !/\bfood\b/.test(clean(message));
+  (asDigits(withoutRestrictions(message)).match(/[\p{L}\p{M}']+/gu) ?? []).every((w) => LIMIT_WORDS.has(w) || SMALL_TALK.has(w) || SUBJECT.has(w) || JOIN.has(w) || ABOUT.has(w) || w in NUMBER_WORDS || /^(hundred|thousand|sau|hazaar)$/.test(w)) && !/\bfood\b/.test(clean(message));
 
 // ---------------------------------------------------------------- quantities
 
@@ -188,7 +188,7 @@ const countable = (message: string) => asDigits(message).replace(/\bhalf a dozen
   .replace(/(?:under|below|less than|upto|up to|max|within|around|in|by|at|₹|rs\.?|inr)\s*(?:₹|rs\.?)?\s*\d+(?:\s*(?:minutes?|mins?))?/g, ' ')
   .replace(/\d+\s*(?:minutes?|mins?|rupees?|rs|₹|ke andar|tak)/g, ' ')
   .replace(/\b(?:let'?s|we|i|you|can|could|will|please|to|don't|i'll|we'll) do\b|\bdo (?:you|i|we|not|it|that|this|the)\b/g, ' ')
-  .replace(/\b(kar|place|confirm|mangwa|manga|bata|dikha|laga|hata|bhej|de|badal|nikal) do\b/g, ' ')
+  .replace(/\b(kar|place|confirm|mangwa|manga|bata|dikha|laga|rehne|hata|bhej|de|badal|nikal) do\b/g, ' ')
   .replace(/(कर|दे|मंगा|मंगवा|हटा|बदल|निकाल|भेज) दो/g, ' ')
   .replace(/(?<![\p{L}\p{M}])(\p{L}[\p{L}\p{M}]*)(?![\p{L}\p{M}])/gu, (w) => (NUMBER_HINDI[w] ? String(NUMBER_HINDI[w]) : w));
 /** "for two", "10 biryanis", "make it 3", "do kar do". Prices and times are not quantities. */

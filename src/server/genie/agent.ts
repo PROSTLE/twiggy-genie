@@ -183,7 +183,7 @@ export function genieTurn(turn: Turn, onEnd: (messages: GenieMessage[], state: G
         const wasAllergyTalk = state.allergyTalk;
         state.allergyTalk = undefined;
         const onFile = [...state.avoid, ...cart.rules.avoid_allergens, ...profile.allergens, ...profile.other_allergies];
-        const kept = held && asked?.kind === 'keep_out' && !asked.stale ? (agreesTo(text, 'keep_out') ? 'out' : SAYS_FINE.test(text) ? 'in' : undefined) : undefined;
+        const kept = held && asked?.kind === 'keep_out' && !asked.stale ? (agreesTo(text, 'keep_out') || asked.foods.every((f) => said.allergens.includes(f)) ? 'out' : SAYS_FINE.test(text) ? 'in' : undefined) : undefined;
         const more = wasAllergyTalk && !here ? onlyFoods(text) : null; // right after an allergy: "and peanuts"
         const none = here && saysNone(text);
         const named = kept === 'out' && asked?.kind === 'keep_out' ? asked.foods : none ? [] : here ? allergiesNamed(text) : more?.more ? more.foods : said.allergens;

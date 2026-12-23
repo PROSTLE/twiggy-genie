@@ -79,6 +79,10 @@ const LINES: Line[] = [
   { text: 'peanuts make me sick', avoid: ['peanut'], hands: 'off' }, { text: 'I am alergic to penuts', avoid: ['peanut'], hands: 'off' }, { text: "I'm not allergic to milk, only peanuts", avoid: ['peanut'], hands: 'off' }, { text: 'mungfali se problem hai', avoid: ['peanut'], hands: 'off' },
   { text: 'my throat closes up when I eat peanuts', doubt: ['peanut'], hands: 'off' }, { text: 'doctor said to stay away from milk', doubt: ['dairy'], hands: 'off' }, { text: 'my son has a life threatening allergy', unclear: true, hands: 'off' },
   { text: "don't raise my budget to 600", hands: 'off' }, { text: 'last time I ordered something under 600', hands: 'off' }, { text: 'when it is late, remove the dosa', hands: 'off' }, { text: 'speak hindi instead', hands: 'off' }, { text: 'remove the masala from the dosa', hands: 'off' },
+  // From the second round.
+  { text: "peanuts? no way", avoid: ['peanut'], hands: 'off' }, { text: 'dudh mat dena', avoid: ['dairy'], hands: 'off' }, { text: 'if he eats peanuts he stops breathing', avoid: ['peanut'], hands: 'off' }, { text: 'peanuts aur dudh', names: ['peanut', 'dairy'] }, { text: 'ok but add extra cheese' }, { text: 'fine', yes: 'bare' },
+  { text: 'no limit?', hands: 'off' }, { text: 'if there is nothing, my budget is 500', hands: 'off' }, { text: "I don't want to spend more than 300", under: 301, hands: 'off' }, { text: '300 is my max', under: 301, hands: 'off' },
+  { text: 'remove the dosa, jk', hands: 'off' }, { text: 'tomorrow, remove the dosa', hands: 'off' }, { text: 'dosa se masala hata do', hands: 'off' }, { text: '3 dosas instead of 2', takes: true }, { text: 'the dosa stays', hands: 'off' },
   { text: 'what else is good' }, { text: 'place it', yes: 'place' },
   { text: "don't order", hands: 'off' }, { text: 'cancel', hands: 'off', echo: true }, { text: 'stop', hands: 'off' },
   { text: 'is my order confirmed', hands: 'off' }, { text: 'is it confirmed', hands: 'off' }, { text: 'my place', hands: 'off' }, { text: 'confirmed', hands: 'off' }, { text: 'did it go through', hands: 'off' },
@@ -171,7 +175,7 @@ async function conversation(seed: number, withModel: boolean) {
     const mayHold = Boolean(line.names && talk[me.chat]);
     talk[me.chat] = Boolean(line.avoid || line.unclear || line.doubt || line.names);
     // It may be asked once more, if another screen was asked since. But nothing else may end it.
-    const mayAnswer = wasUnclear && (asksWhich ? Boolean(line.none || line.avoid || line.names || line.doubt) : Boolean(asksKeep && (answersYes || line.fine)));
+    const mayAnswer = wasUnclear && (asksWhich ? Boolean(line.none || line.avoid || line.names || line.doubt) : Boolean(asksKeep && (answersYes || line.fine || asksKeep.split(' and ').every((f) => line.avoid?.includes(f.replace(' ', '_'))))));
     let loosened = false;
     if (line.yes && /Should I include/.test(me.reply)) { chat.diet = undefined; loosened = true; }
     const agreedTotal = line.yes && (me.reply.match(/That comes to ₹(\d+), which is over/) ?? me.reply.match(/Should I raise your limit from ₹\d+ to ₹(\d+)\?/))?.[1];
@@ -236,7 +240,6 @@ async function conversation(seed: number, withModel: boolean) {
     // ---- what holds from here on
     if (fresh.length) { onCart = { avoid: new Set() }; chat.diet = undefined; chat.limit = undefined; }
     else onCart = cart.items.length ? { avoid: onCart.avoid, diet: chat.diet, limit: chat.limit } : { avoid: onCart.avoid, diet: chat.diet, limit: chat.limit };
-    if (before.length && !cart.items.length && !fresh.length) onCart = { avoid: new Set() }; // an emptied cart starts over
     if (mayAnswer || mayHold) unclear = cart.rules.allergy_unclear;
     expect(cart.rules.allergy_unclear, why('lost track of an unclear allergy')).toBe(unclear);
 

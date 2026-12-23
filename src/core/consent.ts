@@ -14,13 +14,13 @@ export const clean = (s: string) => ` ${s.toLowerCase().normalize('NFKC').replac
 
 type Meaning = 'yes' | 'no' | 'keep' | 'thing' | 'topic' | 'polite';
 const LISTS: Record<Meaning, string> = {
-  yes: 'yes|yess|yesss|fine|okk|okkk|k|kk|ok done|let\'s do it|lets do it|that\'s correct|that is correct|that\'s right|that is right|correct|yep|yeah|yup|y|ya|haan|han|haa|ha|ji|sure|ok|okay|confirm|go ahead|go for it|do it|please do|proceed|of course|absolutely|definitely|alright|all right|yea|oh yes|i confirm|sounds good|looks good|theek hai|thik hai|chalega|bilkul|pakka|' +
+  yes: 'yes|yess|yesss|okie|okey|hn|hmm ok|sure thing|all good|looks perfect|go on|let\'s go|lets go|laga do|fine|okk|okkk|k|kk|ok done|let\'s do it|lets do it|that\'s correct|that is correct|that\'s right|that is right|correct|yep|yeah|yup|y|ya|haan|han|haa|ha|ji|sure|ok|okay|confirm|go ahead|go for it|do it|please do|proceed|of course|absolutely|definitely|alright|all right|yea|oh yes|i confirm|sounds good|looks good|theek hai|thik hai|chalega|bilkul|pakka|' +
     'kar do|kardo|kar de|kr do|kr de|karo|kar dijiye|हाँ|हां|जी|ठीक है|कर दो|कर दीजिए|👍|✅',
   no: "no|nope|nah|nahi|nahin|na|don't|dont|do not|stop|not now|not yet|never mind|nevermind|forget it|mat karo|rehne do|chhodo|cancel|नहीं|मत करो|रहने दो|कैंसिल|कैंसल|👎|❌",
   keep: 'keep|leave',
   thing: 'it|this|that|them|the|my|cart|original|current|existing|old|same|as|is|place|order|book|buy|confirmed|placed|ordered|booked|ऑर्डर',
   topic: 'veg|jain|only|limit|budget',
-  polite: 'sir|madam|boss|dear|please|pls|plz|just|now|then|thanks|thank you|bhai|yaar|great|perfect|done|🙏|धन्यवाद|शुक्रिया',
+  polite: 'asap|quickly|quick|for me|sir|madam|boss|dear|please|pls|plz|just|now|then|thanks|thank you|bhai|yaar|great|perfect|done|🙏|धन्यवाद|शुक्रिया',
 };
 const PHRASES = new Map<string, Meaning>();
 for (const [meaning, words] of Object.entries(LISTS)) for (const w of words.split('|')) PHRASES.set(w, meaning as Meaning);
@@ -51,7 +51,7 @@ function answer(message: string): Meaning[] | null {
 const YES = `(?:${LISTS.yes})`, SOFT = `(?:${LISTS.polite.replace('|done', '')})`;
 const THE_ORDER = '(?:it|this|that|(?:the|my|this|that) (?:order|cart))';
 const PLACE_IT = `(?:place (?:${THE_ORDER}|order)|place kar do)`;
-const ORDER_IT = `(?:(?:confirm|order|book|buy) ${THE_ORDER}|confirm order|(?:order|confirm|book) (?:kar do|kardo|kr do|kr de|kar de|karo|kar dijiye)|mangwa do|manga do|bhej do|bhejo|ऑर्डर (?:कर दो|करो|कर दीजिए)|मंगा दो|मंगवा दो)`;
+const ORDER_IT = `(?:(?:confirm|order|book|buy) ${THE_ORDER}|confirm order|(?:order|confirm|book) (?:kar do|kardo|kr do|kr de|kar de|karo|kar dijiye)|mangwa do|manga do|mangwa lo|order laga do|deliver it|i want it|i'll take it|bhej do|bhejo|ऑर्डर (?:कर दो|करो|कर दीजिए)|मंगा दो|मंगवा दो)`;
 const EITHER = `(?:${YES}|${SOFT})`;
 const ONLY_YES = new RegExp(`^${EITHER}(?: ${EITHER})*$`, 'u'), HAS_YES = new RegExp(`(?:^| )${YES}(?: |$)`, 'u');
 const withInstruction = (words: string) => new RegExp(`^(?:(?:${EITHER} )+(?:and )?)?${words}(?: ${EITHER})*$`, 'u');

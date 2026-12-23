@@ -304,3 +304,85 @@ describe('a food nobody ordered is a question', () => {
     expect(await cart(u)).toEqual([]);
   });
 });
+
+// What a second independent check got past the code after that.
+describe('the second round', () => {
+  it('only an answer ends the allergy question: a food in a request or a question is not one', async () => {
+    for (const says of ['ok but add extra cheese', 'does the brownie have egg?', 'soy sauce on the side please', 'I will ask her, till then add butter', 'yes, but remove the onions']) {
+      const u = await user(db, 'veg'), a = open(u);
+      await a.send('peanut chikki');
+      await a.send('my son has an allergy');
+      await a.send(says);
+      expect((await viewCart(db, u)).rules, says).toMatchObject({ allergy_unclear: true, avoid_allergens: [] });
+      await a.press();
+      expect(await orders(u), says).toEqual([]);
+    }
+  });
+  it('an answer with a food we do not know keeps both, and asks on', async () => {
+    const u = await user(db, 'veg'), a = open(u);
+    await a.send('my son has an allergy');
+    expect((await a.send('peanuts and kiwi')).text).toContain('which other foods');
+    expect((await viewCart(db, u)).rules).toMatchObject({ allergy_unclear: true, avoid_allergens: ['peanut', 'kiwi'] });
+    await a.send('none');
+    expect((await viewCart(db, u)).rules).toMatchObject({ allergy_unclear: false, avoid_allergens: ['peanut', 'kiwi'] });
+  });
+  it('"fine" agrees to keep it out, and "that\'s fine" could mean either', async () => {
+    for (const [says, avoid, unclear] of [['fine', ['peanut'], false], ["that's fine", [], true], ['no problem', [], true], ['no peanuts', ['peanut'], false], ['No, it is fine', [], false]] as const) {
+      const u = await user(db, 'veg'), a = open(u);
+      await a.send('my throat closes up when I eat peanuts');
+      await a.send(says);
+      expect((await viewCart(db, u)).rules, says).toMatchObject({ avoid_allergens: avoid, allergy_unclear: unclear });
+    }
+  });
+  it('emptying the cart does not make the other chats forget', async () => {
+    const u = await user(db, 'veg'), a = open(u), b = open(u);
+    await a.send('my son is allergic to peanuts, and my budget is 300');
+    await a.send('masala dosa');
+    await a.send('remove it');
+    expect(await cart(u)).toEqual([]);
+    await b.send('peanut chikki');
+    expect(await cart(u)).toEqual([]);
+    expect((await viewCart(db, u)).rules).toMatchObject({ avoid_allergens: ['peanut'], max_total: 300 });
+  });
+  it('a yes to "remove it?" is about the cart it was asked about', async () => {
+    const u = await user(db, 'veg'), a = open(u), b = open(u);
+    await a.send('masala dosa');
+    await a.send('will it change if I remove the dosa');
+    await b.send('make the dosa 6');
+    expect((await a.send('Yes, remove it')).text).toContain('has changed since I asked');
+    expect(await cart(u)).toEqual(['6 Masala Dosa']);
+    await b.send('peanut chikki');
+    await a.send('one more dosa');
+    expect((await b.send('Yes, replace it')).text).toContain('has changed since I asked');
+    expect(await cart(u)).toEqual(['7 Masala Dosa']);
+    await b.duplicate().send('remove one dosa');
+    await b.send('clear my cart'); // this screen still shows seven
+    expect(await cart(u)).toEqual(['6 Masala Dosa']);
+  });
+  it('"one more" is one more, however often the model calls the tool, and half a swap is no swap', async () => {
+    const u = await user(db, 'veg'), a = open(u);
+    await a.send('masala dosa');
+    const id = (await viewCart(db, u)).items[0]!.dish_id;
+    const calls = (args: object, times: number) => {
+      let n = 0;
+      const model = new MockLanguageModelV4({ doStream: async () => ({ stream: simulateReadableStream({ chunks: [{ type: 'stream-start', warnings: [] }, ...(n++ < times ? [{ type: 'tool-call', toolCallId: `c${n}`, toolName: 'add_to_cart', input: JSON.stringify(args) }] : []),
+        { type: 'finish', finishReason: { unified: n <= times ? 'tool-calls' : 'stop', raw: undefined }, usage: { inputTokens: { total: 1, noCache: 1, cacheRead: 0, cacheWrite: 0 }, outputTokens: { total: 1, text: 1, reasoning: 0 } } }] as never[] }) }) });
+      setTestModels([{ id: 'eager', model }]);
+    };
+    try {
+      calls({ dish_id: id, quantity: 1 }, 3);
+      await a.send('add one more dosa');
+      expect(await cart(u)).toEqual(['2 Masala Dosa']);
+      calls({ dish_id: 'D2125', mode: 'set', quantity: 0, replace_dish_id: id }, 1);
+      await a.send('swap the dosa for a vada');
+      expect(await cart(u)).toEqual(['2 Masala Dosa']);
+    } finally { setTestModels([]); }
+  });
+  it.each([['3 dosas instead of 1', ['3 Masala Dosa']], ['dosa nahi chahiye ab', []], ["remove the dosa, I'm full", []], ['the dosa stays', ['1 Masala Dosa']], ['only the dosa please', ['1 Masala Dosa']], ['dosa ki jagah vada', ['1 Medu Vada']], ['show me chinese options', ['1 Masala Dosa']], ['biryani', ['1 Masala Dosa']]])(
+    '"%s"', async (says, left) => {
+      const u = await user(db, 'veg'), a = open(u);
+      await a.send('masala dosa');
+      await a.send(says);
+      expect(await cart(u)).toEqual(left);
+    });
+});

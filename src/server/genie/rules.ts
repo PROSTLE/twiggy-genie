@@ -66,6 +66,10 @@ export async function runRules(t: TurnTools, usual: Usual) {
     return say(`${cart.items.map((i) => `${i.name} is ${i.veg_type === 'veg' ? 'veg' : i.veg_type === 'egg' ? 'made with egg' : 'non-veg'}${/\bjain\b/.test(text) ? (getDish(i.dish_id)?.jain_friendly ? ', marked Jain-friendly' : ', not marked Jain-friendly') : ''} and ${i.allergens.length ? `tagged with ${i.allergens.map(labelOf).join(' and ')}` : 'has no allergen tags'}`).join('. ')}. Restaurants add these tags, so ask them if an allergy is severe.`);
   }
   if (!cart.items.length && REMOVING.test(text) && !/\b(add|get|order|want)\b/.test(wants)) return say('Your cart is empty, so there is nothing to remove. What would you like to eat?');
+  if (cart.items.length && !t.may.remove.size && /^\W*(clear|empty)\b.*\b(cart|basket|order|everything|all)\b/.test(text)) {
+    say('Your cart has changed on another screen, so I have not emptied it. This is what it holds now.');
+    return void await run('preview_order');
+  }
   // "The second one", from the dishes just shown.
   const nth = wants.match(/\b(first|second|third|fourth|last|other|1st|2nd|3rd|4th) (one|option|dish)\b|\b(?:option|number|no\.?) ?([1-4])\b/);
   const place = nth && (nth[3] ? Number(nth[3]) : /first|1st/.test(nth[1]!) ? 1 : /third|3rd/.test(nth[1]!) ? 3 : /fourth|4th/.test(nth[1]!) ? 4 : nth[1] === 'last' ? t.state.shown.length : 2);
@@ -98,7 +102,7 @@ export async function runRules(t: TurnTools, usual: Usual) {
   const quantity = quantityIn(withoutNames(wants));
   // "Make it spicy", "I said not spicy!": about the dish in the cart, unless it asks for "something spicy".
   const spice = q.terms.length || q.cuisine || /\b(something|anything|else)\b/.test(wants) ? 0 : q.minSpice !== undefined ? 1 : q.maxSpice !== undefined ? -1 : 0;
-  const wantsSwap = spice !== 0 || /\b(swap|replace|change|badal)\b/.test(wants) || (/\binstead\b/.test(wants) && (q.terms.some(isMenuWord) || Boolean(q.cuisine) || /\b(something|anything|else)\b/.test(wants)));
+  const wantsSwap = spice !== 0 || (/\b(swap|replace|change|badal|jagah|badle|bajaye)\b/.test(wants) && !t.may.quantity.size) || (/\binstead\b/.test(wants) && !t.may.quantity.size && (q.terms.some(isMenuWord) || Boolean(q.cuisine) || /\b(something|anything|else)\b/.test(wants)));
   // "Chicken biryani instead" names its replacement, so it is a new search, not a pick from the same menu.
   const namesAnother = q.terms.some((w) => isMenuWord(w) && !line?.name.toLowerCase().includes(w));
   const outgoing = wantsSwap ? named ?? only : undefined;
@@ -143,8 +147,11 @@ export async function runRules(t: TurnTools, usual: Usual) {
 
   // ---- a new request
   // Only plain wishes are searched for. "Not that one" and "I don't like dosa" name what they do not want.
-  const isNot = /\b(not|never|\w+n't|dont|nahi|nahin|mat)\b/;
-  const wish = wants.split(/(?<=[,.;!?।])/).filter((c) => !isNot.test(withoutRestrictions(c).replace(/\b(not|\w+n't|dont)\b( \w+){0,3} (spicy|teekha|tikha|oily)\b|\b(not|non)[ -](jain|veg)\b|\bnahi chahiye\b/g, ' '))).join('').trim();
+  const isNot = /\b(not|never(?! (?:tried|had|eaten))|\w+n't|dont|nahi|nahin|mat)\b/;
+  const wishes = wants.split(/(?<=[,.;!?।])/).filter((c) => !isNot.test(withoutRestrictions(c).replace(/\b(not|\w+n't|dont)\b( \w+){0,3} (spicy|teekha|tikha|oily)\b|\b(not|non)[ -](jain|veg)\b|\bnahi chahiye\b/g, ' ')));
+  // "Something sweet, dudh nahi pachta": the half that names food is the search. The other half is a rule already.
+  const naming = wishes.filter((c) => { const { terms, cuisine } = parseQuery(c); return terms.some(isMenuWord) || Boolean(cuisine); });
+  const wish = (naming.length ? naming : wishes).join('').trim();
   const about = parseQuery(wish);
   const facts = { ...restrictionsIn(t.text), ...limitsIn(t.text) };
   // "Remove the vada" when there is no vada.
@@ -178,7 +185,7 @@ export async function runRules(t: TurnTools, usual: Usual) {
     }
   }
   // "Swap the dosa for idli" searches for idli.
-  const query = outgoing && namesAnother ? wish.split(' ').filter((w) => !outgoing.name.toLowerCase().includes(w.replace(/\W/g, '')) || !/\w/.test(w)).join(' ') : wish;
+  const query = outgoing && namesAnother ? wish.replace(/\b(?:ki|ke) (?:jagah|badle|bajaye)\b/, ' ').split(' ').filter((w) => !outgoing.name.toLowerCase().includes(w.replace(/\W/g, '')) || !/\w/.test(w)).join(' ') : wish;
   let s = await run('search_restaurants', { query, limit: 5 });
   // One word we do not know ("a dosa, let's go") should not hide the dish that we do.
   const dishWords = about.terms.filter(isMenuWord);
@@ -209,12 +216,15 @@ export async function runRules(t: TurnTools, usual: Usual) {
   const best = s.restaurants[0]?.matching_dishes[0];
   if (!best && about.terms.length && !about.terms.some(isMenuWord) && !about.cuisine) {
     const unknown = about.terms.join(' ');
+    if (facts.allergens.length || facts.diet || facts.maxTotal || facts.maxEtaMinutes) return say('Noted. What would you like to eat?'); // "we are vegetarians"
     if (!/^[\x00-\x7f]+$/.test(wish)) return say('I did not catch which dish you want. Could you name a dish or a cuisine, in English letters?');
     if (about.terms.length <= 2 && !HUNGRY.test(wish)) return say(`I did not find "${unknown}" on the menus in ${t.profile.city}.${t.state.pending ? '' : ' Which other dish or cuisine would you like?'}`);
     return t.state.pending ? say('I did not catch that.') : ask(t, { kind: 'clarification', question: 'What are you in the mood for?', options: moodOptions(t.who, t.profile.city) });
   }
   if (!best) return say(explainNothing(s, t));
   if ((s.notes as string[]).some((n) => n.includes('does not sell'))) return say(`${s.restaurants[0].name} doesn't sell that. Would you like something else from its menu?`);
+  // "Only the dosa please": nothing to add, and nothing to ask about either.
+  if (!t.may.add && !outgoing && cart.items.some((i) => i.dish_id === best.dish_id)) return say('I left your cart as it is.');
   const a = await run('add_to_cart', {
     dish_id: best.dish_id, quantity: quantity ?? 1,
     replace_cart: true, // dropped by enforce() unless this message asked for it
