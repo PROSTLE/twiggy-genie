@@ -8,11 +8,15 @@
  *   anything with a food clue           -> act, using the profile for everything left unsaid
  *
  * At most one clarifying question per request: if we just asked, the next answer is acted on.
+ *
+ * Every question has an id, and an answer names the question that was on the user's screen (store.ts
+ * compares them). A yes from a tab that shows an older question is never used for a newer one.
  */
 import { CUISINES, getMenu, isMenuWord, parseQuery, restaurants } from '../../core/catalogue';
 import { checkDish, dietFor, stricter } from '../../core/guardrails';
-import { agreesTo, assent, cancelIntent, isExplicitNo, isKeep, isNeutral, read, type Action, type AskedVerb } from '../../core/consent';
-import { limitsIn, limitsLifted, onlyStatesAllergy, restrictionsIn, type Limits } from '../../core/language';
+import { agreesTo, assent, cancelIntent, isExplicitNo, isKeep, isNeutral, isYesToSomething, read, type Action, type AskedVerb } from '../../core/consent';
+import { limitChange, limitsIn, limitsLifted, onlyStatesAllergy, onlyStatesLimit, onlyStatesRule, restrictionsIn, type LimitChange, type Limits } from '../../core/language';
+import type { CartCall } from '../../core/commands';
 import type { Diet, Eligibility } from '../../core/types';
 
 export interface Pending {
@@ -20,24 +24,40 @@ export interface Pending {
   total: number;
   /** Set after the server demanded a second yes for this same preview. */
   acknowledgeToken?: string;
+  /** Why it demanded one, so that the question can be asked again in full. */
+  because?: string;
+  /** The id a yes must name to place this: the preview's own at first, a new one for the second check. */
+  askId?: string;
+  /** The user's screen shows something else than this preview. It has to be shown again before a yes counts. */
+  stale?: true;
 }
 /**
  * The one question a bare "yes" may answer. Only code sets it, only for a question that code itself
  * put at the end of the reply, and it is cleared at the start of every turn. The model's own
  * questions never land here, so a "yes" to "add a lassi?" cannot buy, replace or cancel anything.
  */
-export type Asked = { question: string; options?: string[] } & (
+export type Asked = {
+  /** Unique for every question, and sent to the client with it. */
+  id?: string;
+  /** This question is not the one on the user's screen, so nothing they say can be an answer to it. */
+  stale?: true;
+  question: string;
+  options?: string[];
+} & (
   | { kind: 'place' }
   | { kind: 'clarification' }
   | { kind: 'which_allergy'; request?: string }
-  | { kind: 'raise_limit'; limit: keyof Limits }
+  /** `to` is what they agree to. There is always a number: a yes to ₹544 is not a yes to any price. */
+  | { kind: 'raise_limit'; limit: keyof Limits; to?: number }
+  /** A change to the cart that was mentioned, but not clearly asked for. The yes makes exactly this call. */
+  | { kind: 'edit_cart'; call: CartCall }
   | { kind: 'replace_cart'; dishes: { dish_id: string; quantity: number }[] }
   | { kind: 'remove_blocked'; dish_ids: string[] }
   | { kind: 'cancel_order'; order_id: string }
   | { kind: 'drop_diet'; request: string });
 /** Questions that ask to do something: the verb a yes may repeat, and what "don't" would refuse. */
 const VERB: Partial<Record<Asked['kind'], [AskedVerb, Action]>> = {
-  replace_cart: ['replace', 'edit'], remove_blocked: ['remove', 'edit'], cancel_order: ['cancel', 'cancel'], drop_diet: ['include', 'edit'], raise_limit: ['lift', 'limit'],
+  replace_cart: ['replace', 'edit'], remove_blocked: ['remove', 'edit'], cancel_order: ['cancel', 'cancel'], drop_diet: ['include', 'edit'], raise_limit: ['lift', 'limit'], edit_cart: ['edit', 'edit'],
 };
 
 export interface GenieState {
@@ -48,7 +68,7 @@ export interface GenieState {
   limits: { maxTotal?: number; maxEtaMinutes?: number };
   avoid: string[];
   diet?: 'veg' | 'jain';
-  /** Dishes from the latest search, so "the second one" has a meaning. */
+  /** The dishes on the cards of the latest search, in order, so "the second one" has a meaning. */
   shown: { dish_id: string; name: string; price: number; spice_level: number; restaurant: string }[];
 }
 export const freshState = (): GenieState => ({ turn: 0, limits: {}, avoid: [], shown: [] });
@@ -73,8 +93,7 @@ export function mergeStates(saved: GenieState, mine: GenieState): GenieState {
     diet: saved.diet === 'jain' || mine.diet === 'jain' ? 'jain' : saved.diet ?? mine.diet,
     limits: { maxTotal: lower(saved.limits.maxTotal, mine.limits.maxTotal), maxEtaMinutes: lower(saved.limits.maxEtaMinutes, mine.limits.maxEtaMinutes) },
     pending: undefined,
-    // An open question about an allergy stays open.
-    asked: [saved.asked, mine.asked].find((a) => a?.kind === 'which_allergy'),
+    asked: undefined, // two replies, two questions: neither may be answered. An unclear allergy is kept on the cart.
   };
 }
 
@@ -86,6 +105,10 @@ export type Decision =
   | { kind: 'agree'; to: Asked }
   /** The answer fits no question, or the wrong one. Ask again instead of guessing. */
   | { kind: 'repeat' }
+  /** "Yes, replace it" when nothing asked to replace anything, for example from a screen that is behind. */
+  | { kind: 'not_open' }
+  /** "Is it confirmed?" while a card is waiting. */
+  | { kind: 'not_yet' }
   /** "Thanks", "...": nothing to do, so no model gets a chance to do something. */
   | { kind: 'thanks' }
   /** "Don't remove it": change nothing. */
@@ -93,8 +116,10 @@ export type Decision =
   | { kind: 'add'; dish_id: string }
   | { kind: 'cancel'; sure: boolean; order_id?: string }
   | { kind: 'note_allergy' }
+  | { kind: 'note_limit' }
   | { kind: 'ask_which_allergy' }
   | { kind: 'lift_limits'; limits: (keyof Limits)[]; sure: boolean }
+  | { kind: 'ask_raise_limit' } & NonNullable<LimitChange['ask']>
   | { kind: 'ask_drop_diet' }
   | { kind: 'ask'; question: string; options: string[] }
   | { kind: 'agent' };
@@ -106,6 +131,12 @@ const VAGUE_ORDER = /\b(order|get|want|need|bring|send|mangao|manga|chahiye) (me
 
 /** "Review my order", "can you place it?", "I want to order it": show the card and ask properly. */
 const SHOW_CARD = /^((you can|can you|could you|will you|would you|can we|i want to|i'd like to|i would like to|let's|please|ok|now|just|go ahead and)[ ,]+)*(review|preview|check ?out|place|confirm|order|book)( (my|the|this|it|that))?( (order|cart))?( (now|please))*[ .!?]*$/i;
+/** "Is my order confirmed", "did it go through", "confirmed": asks, or might be asking, how things stand. */
+const STATUS_CHECK = /\b(?:is|was|has|have|did|are)\b.*\b(?:confirmed|placed|ordered|booked|done|through|you (?:order|place|book))\b|\b(?:confirmed|placed|ordered|booked)\b/i;
+const WANTS_FOOD = /\b(something|anything|whatever|food|khana|kuch|lunch|dinner|breakfast|brunch|snacks?|dessert|meal|find|show|suggest|recommend|surprise)\b/i;
+export const asksForFood = (text: string) => { const q = parseQuery(text); return q.terms.some(isMenuWord) || Boolean(q.cuisine) || WANTS_FOOD.test(text); };
+/** A lone "cancel" can mean "stop", so it gets a question. "Cancel it" and "cancel my order" do not. */
+const NAMES_ORDER = /\b(it|this|that|order|tw-[0-9a-f]{12})\b|ऑर्डर|इसे/i;
 /** What the Add button on a dish sends. */
 const ADD_BUTTON = /^add .+ \((D\d{4})\) from .+$/i;
 export function decide(message: string, state: GenieState, cart: CartLineLite[], who: Eligibility, city: string): Decision {
@@ -115,16 +146,20 @@ export function decide(message: string, state: GenieState, cart: CartLineLite[],
   const said = read(text);
   const [verb, action] = (asked && VERB[asked.kind]) ?? [];
 
-  // ---- answers. A yes answers the question on the table, and no other.
+  // ---- answers. A yes answers the question on the user's screen, and no other.
   const yes = assent(text);
-  if (yes && asked?.kind === 'place') return pending ? { kind: 'place' } : cart.length ? { kind: 'preview' } : { kind: 'agent' };
+  const showCard: Decision = cart.length ? { kind: 'preview' } : { kind: 'agent' }; // with an empty cart there is only something to say
+  if (yes === 'place' && pending && !pending.stale && asked?.kind !== 'place') return { kind: 'place' }; // the button on the card names its own card
+  if (asked?.stale && (yes || isExplicitNo(text) || isKeep(text) || (verb && agreesTo(text, verb)))) return asked.kind === 'place' ? showCard : { kind: 'repeat' };
+  if (yes && asked?.kind === 'place') return pending && !pending.stale ? { kind: 'place' } : showCard;
   if (yes && verb) {
     if (yes === 'bare' || asked!.kind === 'raise_limit') return { kind: 'agree', to: asked! };
-    // "Place order" is what the button on the card says. "Order it" could mean the card or the question.
-    return yes === 'place' && pending ? { kind: 'place' } : { kind: 'repeat' };
+    return { kind: 'repeat' }; // "Order it" could mean the card or the question
   }
-  if (yes && yes !== 'bare') return pending ? { kind: 'place' } : cart.length ? { kind: 'preview' } : { kind: 'agent' };
+  if (yes && yes !== 'bare') return pending && !pending.stale ? { kind: 'place' } : showCard;
   if (verb && agreesTo(text, verb)) return { kind: 'agree', to: asked! };
+  if (isYesToSomething(text)) return /\bcancel\b/i.test(text) ? { kind: 'cancel', sure: false } : { kind: 'not_open' };
+  if (pending && text.length < 60 && STATUS_CHECK.test(text) && !parseQuery(text).terms.some(isMenuWord)) return { kind: 'not_yet' };
 
   const lifted = limitsLifted(text);
   const no = isExplicitNo(text) && !lifted.limits.length; // "no limit" is a request
@@ -136,15 +171,20 @@ export function decide(message: string, state: GenieState, cart: CartLineLite[],
   // ---- requests that need no model
   if (cart.length > 0 && SHOW_CARD.test(text)) return { kind: 'preview' };
   const limits = limitsIn(text);
+  const looser = limitChange(text, state.limits).ask;
   const stated = restrictionsIn(text);
   const q = parseQuery(text);
   const statesFacts = stated.allergens.length > 0 || stated.diet !== undefined || limits.maxTotal !== undefined || limits.maxEtaMinutes !== undefined;
   if (said.refused.size && !said.rest && !statesFacts) return { kind: 'leave', refused: [...said.refused] };
   const cancel = said.refused.has('cancel') ? null : cancelIntent(text);
-  if (cancel === 'request' || cancel === 'question') return { kind: 'cancel', sure: cancel === 'request', order_id: text.match(/\btw-[0-9a-f]{12}\b/i)?.[0].toUpperCase() };
+  if (cancel === 'request' || cancel === 'question') return { kind: 'cancel', sure: cancel === 'request' && NAMES_ORDER.test(text), order_id: text.match(/\btw-[0-9a-f]{12}\b/i)?.[0].toUpperCase() };
   const button = text.match(ADD_BUTTON);
   if (button) return { kind: 'add', dish_id: button[1]!.toUpperCase() };
   if (onlyStatesAllergy(text) || (stated.allergens.length && said.refused.size && !said.rest)) return { kind: 'note_allergy' };
+  // "No dairy", "I can't eat peanuts": a rule and nothing else, so nothing is added because of it.
+  if (onlyStatesRule(text) && !stated.diet && !text.includes('?')) return { kind: 'note_allergy' };
+  if (looser) return { kind: 'ask_raise_limit', ...looser };
+  if (onlyStatesLimit(text) && !stated.diet && !text.includes('?')) return cart.length ? { kind: 'preview' } : { kind: 'note_limit' };
   if (lifted.limits.length && !q.terms.some(isMenuWord) && !q.cuisine) return { kind: 'lift_limits', ...lifted };
   if (asked?.kind === 'clarification') return { kind: 'agent' };
 

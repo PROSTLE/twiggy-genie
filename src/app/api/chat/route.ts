@@ -2,7 +2,7 @@ import { createUIMessageStreamResponse } from 'ai';
 import { Refusal } from '@/core/errors';
 import { rateLimit } from '@/server/accounts';
 import { genieTurn } from '@/server/genie/agent';
-import { isChatId, latestChat, loadChat, saveChat } from '@/server/genie/store';
+import { isChatId, latestChat, loadChat, openTurn, saveChat } from '@/server/genie/store';
 import { json, limitByIp, readJson, userRoute } from '@/server/http';
 
 export const maxDuration = 120;
@@ -19,9 +19,11 @@ export const POST = userRoute(async (c) => {
   await rateLimit(db, `chat:${userId}`, perHour, 3600);
   await limitByIp(c, 'chat-ip', perHour * 3, 3600);
   await rateLimit(db, 'chat-all', perDay, 86_400); // protects the model budget
-  const { messages, state } = await loadChat(db, userId, chatId);
+  // The question and the order card on this client's screen. Without them, a "yes" answers nothing.
+  const id = (v: unknown) => (typeof v === 'string' ? v : null);
+  const { messages, state } = await openTurn(db, userId, chatId, id(body.seen), id(body.card));
   const stream = genieTurn(
-    { db, userId, text, history: messages, state, signal: req.signal, seen: typeof body.seen === 'string' ? body.seen : undefined },
+    { db, userId, text, history: messages, state, signal: req.signal },
     (all, next) => saveChat(db, userId, chatId, all, next),
   );
   return createUIMessageStreamResponse({ stream });

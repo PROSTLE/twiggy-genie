@@ -21,24 +21,37 @@ interface Props {
 }
 const toolsIn = (m: GenieMessage) => m.parts.filter((p) => p.type === 'dynamic-tool').map((p) => ({ name: p.toolName, input: p.input as Record<string, any>, output: ('output' in p ? p.output : undefined) as ToolOutput | undefined }));
 
-/** Which preview can still be confirmed, and which became orders. Derived from the conversation, so it cannot drift from it. */
+/**
+ * Which preview can still be confirmed, which became orders, and which question was asked last.
+ * Derived from the conversation this screen received, so it cannot drift from what the person sees.
+ */
 function orderState(messages: GenieMessage[], cartRevision: number) {
   let pending: string | null = null;
   let revision = -1;
   let askedAgain = false;
+  /** The last question of any kind, and the last one a press on the order card answers. */
+  let question: string | null = null;
+  let placeId: string | null = null;
   const placed: string[] = [];
-  for (const m of messages) for (const t of toolsIn(m)) {
-    if (!t.output) continue;
-    if (t.name === 'preview_order') { pending = t.output.ok ? t.output.confirmation_id : null; revision = t.output.revision ?? -1; askedAgain = false; }
-    if (t.name === 'add_to_cart' && t.output.ok) pending = null;
-    if (t.name === 'place_order') {
-      if (t.output.ok) { placed.push(t.input.confirmation_id); pending = null; }
-      else if (t.output.error?.code === 'EXTRA_CONFIRMATION_REQUIRED') askedAgain = true;
+  for (const m of messages) for (const part of m.parts) {
+    if (part.type === 'data-question') { question = part.data.id; if (part.data.kind === 'place') placeId = part.data.id; }
+    if (part.type !== 'dynamic-tool' || !('output' in part) || !part.output) continue;
+    const { toolName: name } = part, input = part.input as Record<string, any>, output = part.output as ToolOutput;
+    if (name === 'preview_order') { // a card is on the screen: its own id answers it until a question says otherwise
+      pending = output.ok ? output.confirmation_id : null;
+      if (pending) question = placeId = pending;
+      revision = output.revision ?? -1;
+      askedAgain = false;
+    }
+    if (name === 'add_to_cart' && output.ok) pending = null;
+    if (name === 'place_order') {
+      if (output.ok) { placed.push(input.confirmation_id); pending = null; }
+      else if (output.error?.code === 'EXTRA_CONFIRMATION_REQUIRED') askedAgain = true;
       else pending = null;
     }
   }
   if (pending && revision !== cartRevision) pending = null; // the cart was edited in the side panel
-  return { pending, placedIds: placed.join(' '), askedAgain };
+  return { pending, placedIds: placed.join(' '), askedAgain, question, placeId };
 }
 
 export function Genie(props: Props) {
@@ -52,7 +65,7 @@ export function Genie(props: Props) {
   const sheet = useRef<HTMLDialogElement>(null);
   const settings = useRef<HTMLDialogElement>(null);
   const connect = useRef<HTMLDialogElement>(null);
-  const seen = useRef<string | null>(null);
+  const seen = useRef<{ question: string | null; card: string | null }>({ question: null, card: null });
 
   const transport = useMemo(() => new DefaultChatTransport<GenieMessage>({
     api: '/api/chat',
@@ -74,16 +87,17 @@ export function Genie(props: Props) {
   const latestKey = latestCart ? `${last!.id}:${latestCart.revision}` : '';
   useEffect(() => { if (busy && latestCart) setCart(latestCart as unknown as CartView); }, [latestKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const { pending, placedIds, askedAgain } = useMemo(() => orderState(messages, cart.revision), [messages, cart.revision]);
-  useEffect(() => { seen.current = pending; }, [pending]);
+  const { pending, placedIds, askedAgain, question, placeId } = useMemo(() => orderState(messages, cart.revision), [messages, cart.revision]);
+  useEffect(() => { seen.current = { question, card: pending && placeId }; }, [question, pending, placeId]);
 
-  const send = useCallback((text: string, confirming?: string) => {
+  /** Every message says which question and which open card were on this screen. A "yes" to any other one is asked again, not acted on. */
+  const send = useCallback((text: string, answering?: string) => {
     const t = text.trim();
     if (!t) return;
     clearError();
     setDraft('');
     sheet.current?.close();
-    void sendMessage({ text: t }, { body: { seen: confirming ?? seen.current ?? undefined } });
+    void sendMessage({ text: t }, { body: { seen: answering ?? seen.current.question ?? undefined, card: seen.current.card ?? undefined } });
   }, [sendMessage, clearError]);
 
   const voice = useVoice((text, final) => { setDraft(text); if (final) send(text); });
@@ -160,7 +174,7 @@ export function Genie(props: Props) {
             </div>
           )}
           {messages.map((m, i) => (
-            <Turn key={m.id} message={m} busy={busy} pending={pending} placedIds={placedIds} askedAgain={askedAgain} isLast={i === messages.length - 1} onSend={send} onChange={change} />
+            <Turn key={m.id} message={m} busy={busy} pending={pending} placeId={placeId} placedIds={placedIds} askedAgain={askedAgain} isLast={i === messages.length - 1} onSend={send} onChange={change} />
           ))}
           {status === 'submitted' && <p className="busy" role="status">Genie is looking</p>}
           {error && <p className="error" role="alert">{readable(error)}</p>}

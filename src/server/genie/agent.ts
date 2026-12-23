@@ -2,21 +2,25 @@
  * One Genie turn. Code decides (policy.ts), the model fills in the gaps, and code checks the result:
  *   - the model never receives place_order or cancel_order, so no prompt or injected text can trigger either
  *   - allergies, diet and limits stated in chat are written to the cart here, before the model runs
+ *   - every change to the cart is compared with what the message asked for (commands.ts), at the point
+ *     where the tool runs, so neither a model nor our own rules can remove food because of a question
  *   - code has the last word: it shows the preview and asks the one question a bare "yes" can answer
  */
 import { createMCPClient, type MCPClient } from '@ai-sdk/mcp';
 import { createUIMessageStream, dynamicTool, isStepCount, jsonSchema, streamText, type ModelMessage, type ToolSet, type UIMessage, type UIMessageChunk } from 'ai';
 import { getDish, getRestaurant } from '../../core/catalogue';
 import { dietFor, labelOf, narrow, normalizeAllergens, stricter } from '../../core/guardrails';
-import { asksToReplaceCart, isExplicitNo, isNeutral, questionIn } from '../../core/consent';
-import { allergiesNamed, limitsIn, onlyStatesAllergy, restrictionsIn } from '../../core/language';
+import { check, permissionFor, type CartCall, type Line, type Permission } from '../../core/commands';
+import { isExplicitNo, isInfoQuestion, isNeutral, questionIn, saysNone } from '../../core/consent';
+import { allergiesNamed, isKnownAllergen, limitChange, namesMore, onlyStatesAllergy, restrictionsIn } from '../../core/language';
+import { offersIn } from '../../core/offer';
 import { issueToken } from '../accounts';
-import { getProfile, listOrders, setCartRules, usualDishes, viewCart, voidPreviews, type CartRules, type CartView, type Profile } from '../commerce';
-import type { Eligibility } from '../../core/types';
+import { getProfile, listOrders, setCartRules, usualDishes, viewCart, type CartRules, type CartView, type Profile } from '../commerce';
+import type { Diet, Eligibility } from '../../core/types';
 import type { Db } from '../db';
 import { runRules } from './rules';
 import { costUsd, modelChain, reasoningEffort } from './model';
-import { clearAfterOrder, decide, freshState, wantsLooserDiet, type Asked, type Decision, type GenieState } from './policy';
+import { asksForFood, clearAfterOrder, decide, freshState, wantsLooserDiet, type Asked, type Decision, type GenieState } from './policy';
 import { contextFor, INSTRUCTIONS } from './prompt';
 
 export const MAX_STEPS = 8;
@@ -28,7 +32,11 @@ export interface TurnMetadata {
   tokens?: { input: number; cached: number; output: number };
   costUsd?: number | null;
 }
-export type GenieData = { choices: { options: string[] } };
+export type GenieData = {
+  choices: { options: string[] };
+  /** The question that ends this reply. The client sends the id back with the next message. */
+  question: { id: string; kind: Asked['kind'] };
+};
 export type GenieMessage = UIMessage<TurnMetadata, GenieData>;
 type Chunk = UIMessageChunk<TurnMetadata, GenieData>;
 export type ToolOutput = { ok: boolean; error?: { code: string; message: string; total?: number; eta_minutes?: number; acknowledge_token?: string }; ms?: number } & Record<string, any>;
@@ -51,9 +59,14 @@ export interface Turn {
   seen?: string;
 }
 export interface TurnTools {
-  run: (name: string, args?: Record<string, unknown>, callId?: string) => Promise<ToolOutput>;
+  /** `agreed`: the user said yes to exactly this call, so it needs no permission from the message. */
+  run: (name: string, args?: Record<string, unknown>, callId?: string, agreed?: boolean) => Promise<ToolOutput>;
   say: (text: string) => void;
   choices: (options: string[]) => void;
+  question: (id: string, kind: Asked['kind']) => void;
+  /** What the message being answered allows to happen to the cart, and the cart it was about. */
+  may: Permission;
+  before: Line[];
   /** Change what the user said about this order. Any change voids the preview they were shown. */
   setRules: (rules: CartRules) => Promise<CartView>;
   db: Db;
@@ -71,7 +84,8 @@ interface Progress {
   preview?: ToolOutput;
   /** Dishes refused because the cart holds another restaurant's food. */
   refusedSwap: { dish_id: string; quantity: number }[];
-  mayReplaceCart: boolean;
+  /** A change that was mentioned but not clearly asked for. The turn ends by asking about it. */
+  unasked?: CartCall;
   tracked: boolean;
   found: boolean;
 }
@@ -88,7 +102,7 @@ export function genieTurn(turn: Turn, onEnd: (messages: GenieMessage[], state: G
     originalMessages: [...turn.history, userMessage],
     generateId: () => crypto.randomUUID(),
     onError: (e) => { console.error('[genie] turn failed', e); return 'Genie hit a problem. Nothing was ordered. Please try again.'; },
-    onEnd: ({ messages }) => onEnd(messages, state),
+    onEnd: ({ messages }) => { delete state.pending?.stale; return onEnd(messages, state); }, // what one screen has not seen is not a fact about the chat
     async execute({ writer }) {
       const write = (c: Chunk) => writer.write(c);
       write({ type: 'start' });
@@ -109,7 +123,9 @@ export function genieTurn(turn: Turn, onEnd: (messages: GenieMessage[], state: G
         };
         const choices = (options: string[]) => { if (options.length) write({ type: 'data-choices', data: { options } }); };
 
-        const progress: Progress = { cartChanged: false, refusedSwap: [], mayReplaceCart: asksToReplaceCart(text), tracked: false, found: false };
+        const question = (id: string, kind: Asked['kind']) => write({ type: 'data-question', data: { id, kind } });
+
+        const progress: Progress = { cartChanged: false, refusedSwap: [], tracked: false, found: false };
         let cartNow = cart;
         const setRules: TurnTools['setRules'] = async (rules) => {
           const before = cartNow.revision;
@@ -119,55 +135,71 @@ export function genieTurn(turn: Turn, onEnd: (messages: GenieMessage[], state: G
         };
 
         // ---- every tool call, by model or by code, goes through here
-        const run: TurnTools['run'] = async (name, given = {}, callId = crypto.randomUUID()) => {
+        const run: TurnTools['run'] = async (name, given = {}, callId = crypto.randomUUID(), agreed = false) => {
           // The model can notice a restriction that our patterns missed (another language, say). It can add one, never remove one.
           if (Array.isArray(given.avoid_allergens)) state.avoid = tidy([...state.avoid, ...given.avoid_allergens.map(String)]);
-          const args = enforce(name, given, state, progress.mayReplaceCart);
+          const args = enforce(name, given, state, agreed || tools.may.empty);
           write({ type: 'tool-input-available', toolCallId: callId, toolName: name, input: redact(args), dynamic: true });
           const t0 = performance.now();
           let out: ToolOutput;
-          try {
-            const r = await mcp.callTool({ name, arguments: args });
-            out = ((r as { structuredContent?: ToolOutput }).structuredContent) ?? { ok: false, error: { code: 'BAD_ARGUMENTS', message: JSON.stringify((r as { content?: unknown }).content).slice(0, 400) } };
-          } catch (e) {
-            console.error('[genie] tool failed', name, e);
-            out = { ok: false, error: { code: 'TOOL_UNAVAILABLE', message: 'That tool did not respond. Try once more or tell the user.' } };
+          const verdict = name === 'add_to_cart' && !agreed ? check(args as unknown as CartCall, tools.may, tools.before, tools.text) : { ok: true as const };
+          if (!verdict.ok) {
+            if (verdict.ask) progress.unasked ??= args as unknown as CartCall;
+            out = { ok: false, error: { code: 'NOT_ASKED', message: `${verdict.why} Nothing was changed.${verdict.ask ? ' The app now asks the user about it. End your turn without a question.' : ''}` } };
+          } else {
+            try {
+              const r = await mcp.callTool({ name, arguments: args });
+              out = ((r as { structuredContent?: ToolOutput }).structuredContent) ?? { ok: false, error: { code: 'BAD_ARGUMENTS', message: JSON.stringify((r as { content?: unknown }).content).slice(0, 400) } };
+            } catch (e) {
+              console.error('[genie] tool failed', name, e);
+              out = { ok: false, error: { code: 'TOOL_UNAVAILABLE', message: 'That tool did not respond. Try once more or tell the user.' } };
+            }
+            meta.toolCalls++;
           }
-          meta.toolCalls++;
           out = { ...out, ms: Math.round(performance.now() - t0) };
           write({ type: 'tool-output-available', toolCallId: callId, output: redact(out), dynamic: true });
           remember(name, args, out, state, progress);
           return out;
         };
 
-        // ---- facts stated in this message become rules on the cart, whatever happens next
+        // ---- facts stated in this message become rules on the cart, whatever happens next.
+        // The cart is shared by every chat and every connected assistant, so what was said there counts here too.
         const asked = state.asked;
         state.asked = undefined; // whatever we asked last time, this message was the answer
-        const naming = asked?.kind === 'which_allergy';
+        state.limits = { maxTotal: cart.rules.max_total ?? state.limits.maxTotal, maxEtaMinutes: cart.rules.max_eta_minutes ?? state.limits.maxEtaMinutes };
         const said = restrictionsIn(text);
+        // An allergy without a food is a hold on the cart. Only an answer to that very question ends it.
+        const naming = cart.rules.allergy_unclear && asked?.kind === 'which_allergy' && !asked.stale;
         const named = naming ? allergiesNamed(text) : said.allergens;
-        state.avoid = tidy([...state.avoid, ...named]);
-        state.diet = said.diet ? stricter(state.diet ?? 'nonveg', said.diet) as GenieState['diet'] : state.diet;
-        state.limits = { ...state.limits, ...limitsIn(text) };
-        await setRules({ avoidAllergens: state.avoid, diet: state.diet, ...state.limits });
+        const settled = naming && (saysNone(text) || (named.length > 0 && named.every(isKnownAllergen) && !said.unclear && !namesMore(text)));
+        const known = [...state.avoid, ...cart.rules.avoid_allergens, ...profile.allergens, ...profile.other_allergies].length > 0;
+        const unclear = Boolean(said.unclear) && !naming && !(known && /\bmy (allerg|intoleran)/i.test(text));
+        state.avoid = tidy([...state.avoid, ...cart.rules.avoid_allergens, ...named]);
+        const diet = stricter(stricter(state.diet ?? 'nonveg', cart.rules.diet as Diet | undefined), said.diet);
+        state.diet = diet === 'nonveg' ? undefined : diet as GenieState['diet'];
+        Object.assign(state.limits, limitChange(text, state.limits).set);
+        await setRules({ avoidAllergens: state.avoid, diet: state.diet, ...state.limits, allergyUnclear: settled ? false : unclear ? true : undefined });
 
         const who = () => narrow({ diet: profile.diet, allergens: profile.allergens, otherAllergies: profile.other_allergies }, { allergens: state.avoid, diet: state.diet });
-        const tools: TurnTools = { run, say, choices, setRules, db, userId, state, cart: cartNow, profile, text, who: who() };
-        const onFile = state.avoid.length + profile.allergens.length + profile.other_allergies.length > 0;
+        const tools: TurnTools = { run, say, choices, question, setRules, db, userId, state, cart: cartNow, profile, text, who: who(), may: permissionFor(text, cartNow.items), before: cartNow.items };
+        const decideOn = (message: string, open: Asked | undefined): Decision => {
+          const d = decide(message, { ...state, asked: open }, cartNow.items, who(), profile.city);
+          return d.kind === 'agent' && wantsLooserDiet(message, state, profile.diet) ? { kind: 'ask_drop_diet' } : d;
+        };
+        let request = text;
+        let decision = decideOn(text, asked);
+        if (settled) {
+          request = asked.request ?? text; // go on with what they wanted before we had to ask
+          decision = asked.request ? decideOn(request, undefined) : { kind: 'note_allergy' };
+        } else if (cartNow.rules.allergy_unclear) {
+          // Until we know which food it is, nothing is an order. Looking at the cart or cancelling an earlier order is harmless.
+          const looks = decision.kind === 'agent' && !unclear && isInfoQuestion(text) && /\b(cart|order|track|status|total|cost|price|budget|limit)\b/i.test(text);
+          if (decision.kind !== 'cancel' && !looks) decision = { kind: 'ask_which_allergy' };
+        }
 
-        let decision: Decision = decide(text, { ...state, asked }, cartNow.items, who(), profile.city);
-        if (decision.kind === 'agent' && wantsLooserDiet(text, state, profile.diet)) decision = { kind: 'ask_drop_diet' };
-        if (naming) {
-          // Until we know which food it is, nothing else is an answer. "Yes" and "place order" are not either.
-          if (named.length) decision = asked.request ? { kind: 'agent' } : { kind: 'note_allergy' };
-          else decision = isExplicitNo(text) || /^\W*(none|nothing|nil|kuch nahi)\b/i.test(text) ? (asked.request ? { kind: 'agent' } : { kind: 'note_allergy' }) : { kind: 'repeat' };
-        } else if (said.unclear && !(onFile && /\bmy (allerg|intoleran)/i.test(text))) decision = { kind: 'ask_which_allergy' };
-
-        const useAgent = async (request: string) => {
-          tools.text = request;
-          tools.cart = cartNow;
-          const context = contextFor(profile, cartNow, state, usual, asked?.kind === 'clarification');
-          progress.mayReplaceCart ||= asksToReplaceCart(request);
+        const useAgent = async (wish: string) => {
+          Object.assign(tools, { text: wish, cart: cartNow, may: permissionFor(wish, cartNow.items), before: cartNow.items });
+          const context = contextFor(profile, cartNow, state, usual, asked?.kind === 'clarification', mayChange(tools.may));
           let reply = await runModel({ tools, progress, context, history: turn.history, signal: turn.signal, write, meta });
           if (reply === null) { meta.engine = 'rules'; await runRules(tools, usual); reply = ''; }
           await finish(tools, progress, reply);
@@ -180,18 +212,34 @@ export function genieTurn(turn: Turn, onEnd: (messages: GenieMessage[], state: G
           case 'preview': await previewAndAsk(tools); break;
           case 'agree': await agreed(tools, progress, decision.to, useAgent); break;
           case 'cancel': await cancel(tools, decision.sure, decision.order_id); break;
-          case 'decline': declined(tools, asked); break;
-          case 'repeat': ask(tools, { ...asked!, question: SORRY + asked!.question.replace(SORRY, '') }); break;
+          case 'decline': await declined(tools, asked); break;
+          case 'repeat': {
+            if (asked!.kind === 'place' && state.pending?.stale) { await previewAndAsk(tools); break; } // another screen changed the order, so show it
+            const { stale: _s, ...again } = asked!;
+            ask(tools, { ...again, question: SORRY + again.question.replace(SORRY, '') });
+            break;
+          }
+          case 'not_open':
+            say('That question is not open any more, so I have not changed anything.');
+            if (cartNow.items.length) await previewAndAsk(tools);
+            break;
+          case 'not_yet': say('Not yet: nothing is ordered until you say yes.'); await remindOfPreview(tools); break;
           case 'thanks': say(/\p{L}|🙏/u.test(text) ? 'You\'re welcome!' : 'What would you like to eat?'); break;
           case 'leave':
             say(decision.refused.includes('cancel') ? 'Okay, your order stays as it is.' : decision.refused.includes('limit') ? 'Okay, I will keep to your limit.' : 'Okay, I have not changed anything.');
-            remindOfPreview(tools);
+            await remindOfPreview(tools);
             break;
+          case 'ask_raise_limit': {
+            const { limit, to } = decision;
+            if (to === undefined) ask(tools, { kind: 'clarification', question: `Your limit is ${limitText(limit, state)}. What should it be? For example: "my budget is 400".` });
+            else ask(tools, { kind: 'raise_limit', limit, to, question: `Should I raise your limit from ${limitText(limit, state)} to ${limitText(limit, { limits: { [limit]: to } })}?`, options: ['Yes, raise it', 'No, keep it'] });
+            break;
+          }
           case 'lift_limits': {
             const [limit] = decision.limits;
             if (decision.limits.every((l) => state.limits[l] === undefined)) {
               say(profile.budget && limit === 'maxTotal' ? `You have not set a limit in this chat. Your profile has a usual budget of ₹${profile.budget}: above that I ask twice.` : 'You have not set a limit in this chat, so there is nothing to lift.');
-              remindOfPreview(tools);
+              await remindOfPreview(tools);
               break;
             }
             if (!decision.sure) {
@@ -204,13 +252,18 @@ export function genieTurn(turn: Turn, onEnd: (messages: GenieMessage[], state: G
             if (cartNow.items.length) await previewAndAsk(tools); else say('What would you like to eat?');
             break;
           }
-          case 'ask_which_allergy':
-            state.pending = undefined;
-            await voidPreviews(db, userId); // the card on screen, and any other assistant's, stops working too
-            ask(tools, { kind: 'which_allergy', question: 'Before I order anything: which foods should I keep out because of the allergy? If there are none, say "none".', ...(onlyStatesAllergy(text) ? {} : { request: text }) });
+          case 'ask_which_allergy': {
+            const again = asked?.kind === 'which_allergy';
+            const start = named.length ? `I'll keep ${named.map(labelOf).join(' and ')} out. ` : isExplicitNo(text) ? 'Okay, nothing is ordered. ' : again ? SORRY : '';
+            const wish = again ? asked.request : tools.may.add && !onlyStatesAllergy(text) && asksForFood(text) ? text : undefined;
+            ask(tools, {
+              kind: 'which_allergy', ...(wish ? { request: wish } : {}),
+              question: `${start}Before I order anything: which ${named.length ? 'other ' : ''}foods should I keep out because of the allergy? If there are ${named.length ? 'no others' : 'none'}, say "none".`,
+            });
             break;
+          }
           case 'add': {
-            const a = await run('add_to_cart', { dish_id: decision.dish_id });
+            const a = await run('add_to_cart', { dish_id: decision.dish_id }, undefined, true);
             if (!a.ok && !progress.refusedSwap.length) say(plain(a.error?.message));
             await finish(tools, progress, '');
             break;
@@ -221,6 +274,7 @@ export function genieTurn(turn: Turn, onEnd: (messages: GenieMessage[], state: G
             else { say(noted); if (cartNow.items.length) await previewAndAsk(tools); else say('What would you like to eat?'); }
             break;
           }
+          case 'note_limit': say(`Noted: ${[state.limits.maxTotal && `at most ${limitText('maxTotal', state)}`, state.limits.maxEtaMinutes && `within ${limitText('maxEtaMinutes', state)}`].filter(Boolean).join(', ')}. What would you like to eat?`); break;
           case 'ask_drop_diet': {
             const diet = state.diet === 'jain' ? 'Jain' : 'veg';
             const wanted = { nonveg: 'include non-veg', eggetarian: 'include egg', none: 'drop that' }[dietFor(text) as 'nonveg' | 'eggetarian' ?? 'none'];
@@ -228,7 +282,7 @@ export function genieTurn(turn: Turn, onEnd: (messages: GenieMessage[], state: G
             break;
           }
           case 'ask': ask(tools, { kind: 'clarification', question: decision.question, options: decision.options }); break;
-          default: await useAgent((naming && asked.request) || text);
+          default: await useAgent(request);
         }
       } finally {
         await mcp.close().catch(() => {});
@@ -247,6 +301,7 @@ const tidy = (words: string[]) => { const n = normalizeAllergens(words); return 
 
 function enforce(name: string, given: Record<string, unknown>, state: GenieState, mayReplaceCart: boolean): Record<string, unknown> {
   const args = { ...given };
+  for (const k of ['dish_id', 'replace_dish_id']) if (typeof args[k] === 'string') args[k] = args[k].trim().toUpperCase(); // as the server reads them, so that the check below sees the same dish
   const smaller = (a: unknown, b: number | undefined) => (b === undefined ? a : typeof a === 'number' ? Math.min(a, b) : b);
   if (['search_restaurants', 'get_menu', 'add_to_cart', 'preview_order'].includes(name)) {
     if (state.avoid.length) args.avoid_allergens = state.avoid;
@@ -256,9 +311,9 @@ function enforce(name: string, given: Record<string, unknown>, state: GenieState
     args.max_price = smaller(args.max_price, state.limits.maxTotal);
     args.max_eta_minutes = smaller(args.max_eta_minutes, state.limits.maxEtaMinutes);
   }
-  if (name === 'preview_order') {
-    args.max_total = state.limits.maxTotal;
-    args.max_eta_minutes = state.limits.maxEtaMinutes;
+  if (name === 'preview_order') { // limits are on the cart. A model cannot change them.
+    delete args.max_total;
+    delete args.max_eta_minutes;
   }
   // Emptying someone's cart needs their word, not the model's.
   if (name === 'add_to_cart' && !mayReplaceCart) delete args.replace_cart;
@@ -268,24 +323,25 @@ function enforce(name: string, given: Record<string, unknown>, state: GenieState
 
 function remember(name: string, args: Record<string, unknown>, out: ToolOutput, state: GenieState, p: Progress) {
   if (name === 'search_restaurants' && out.ok) {
-    const from = out.restaurants?.length ? out.restaurants : (out.alternatives ?? []);
-    state.shown = from.flatMap((r: any) => r.matching_dishes.slice(0, 3).map((d: any) => ({ dish_id: d.dish_id, name: d.name, price: d.price, spice_level: d.spice_level, restaurant: r.name }))).slice(0, 8);
+    state.shown = offersIn(out).map(({ dish: d, restaurant: r }) => ({ dish_id: d.dish_id, name: d.name, price: d.price, spice_level: d.spice_level, restaurant: r.name }));
     p.found = state.shown.length > 0;
   }
   if (name === 'add_to_cart' && out.ok) {
     state.pending = undefined; // the old preview no longer matches
-    Object.assign(p, { cartChanged: true, preview: undefined, refusedSwap: [] });
+    Object.assign(p, { cartChanged: true, preview: undefined, refusedSwap: [], unasked: undefined });
   }
   if (out.error?.code === 'CART_RESTAURANT_MISMATCH' && !p.refusedSwap.some((d) => d.dish_id === args.dish_id)) {
     p.refusedSwap.push({ dish_id: String(args.dish_id), quantity: Number(args.quantity ?? 1) || 1 });
   }
   if (name === 'preview_order') {
-    state.pending = out.ok ? { confirmationId: out.confirmation_id, total: out.total } : undefined;
+    state.pending = out.ok ? { confirmationId: out.confirmation_id, total: out.total, askId: out.confirmation_id } : undefined;
     p.preview = out;
   }
   if (name === 'track_order' && out.ok) p.tracked = true;
 }
 
+/** Could this message change the cart at all? If not, the model is only given tools that look. */
+const mayChange = (p: Permission) => p.add || p.empty || p.unclear || p.remove.size + p.swap.size + p.quantity.size > 0;
 const SECRET_KEYS = new Set(['acknowledge_token']);
 /** The browser needs the confirmation id to say which card was on screen. It never needs the second token. */
 function redact(value: unknown): unknown {
@@ -297,17 +353,35 @@ function redact(value: unknown): unknown {
 // ---------------------------------------------------------------- the last word is ours
 
 const SORRY = 'Sorry, I want to be sure. ';
-/** The only way a question with consequences is asked: say it, offer the answers, and record it. */
+/** The only way a question with consequences is asked: say it, offer the answers, record it, and send its id. */
 export function ask(t: TurnTools, asked: Asked) {
   t.say(asked.question);
   t.choices(asked.options ?? []);
-  t.state.asked = asked;
+  record(t, asked);
+}
+/**
+ * A question about a preview has the id of that preview (or of its second check). Every other question gets a
+ * new one, and so does a question about a card this screen has not shown: a yes to it can only bring up the card.
+ */
+function record(t: TurnTools, asked: Asked) {
+  const { pending } = t.state;
+  const id = (asked.kind === 'place' && !pending?.stale && pending?.askId) || crypto.randomUUID();
+  t.state.asked = { ...asked, id };
+  t.question(id, asked.kind);
 }
 /** After a side question is settled, the order card may still be waiting for its own answer. */
-function remindOfPreview(t: TurnTools) {
-  if (t.state.pending) ask(t, { kind: 'place', question: `Your ₹${t.state.pending.total} order is still waiting. Shall I place it?` });
+async function remindOfPreview(t: TurnTools) {
+  const { pending } = t.state;
+  if (!pending) return;
+  if (pending.stale) return previewAndAsk(t); // this screen never showed that card
+  if (pending.because) return askTwice(t);
+  ask(t, { kind: 'place', question: `Your ₹${pending.total} order is still waiting. Shall I place it?` });
 }
-const limitText = (limit: 'maxTotal' | 'maxEtaMinutes', s: GenieState) => (limit === 'maxTotal' ? `₹${s.limits.maxTotal}` : `${s.limits.maxEtaMinutes} minutes`);
+function askTwice(t: TurnTools) {
+  const { because, total } = t.state.pending!;
+  ask(t, { kind: 'place', question: `One more check before I order: ${because}. Do you still want to place it for ₹${total}?` });
+}
+const limitText = (limit: 'maxTotal' | 'maxEtaMinutes', s: Pick<GenieState, 'limits'>) => (limit === 'maxTotal' ? `₹${s.limits.maxTotal}` : `${s.limits.maxEtaMinutes} minutes`);
 
 /**
  * Ends a turn that a model or the rules worked on. If the cart changed there is always a fresh
@@ -315,6 +389,7 @@ const limitText = (limit: 'maxTotal' | 'maxEtaMinutes', s: GenieState) => (limit
  */
 async function finish(t: TurnTools, p: Progress, reply: string) {
   if (p.refusedSwap.length && !p.cartChanged) return askToReplaceCart(t, p.refusedSwap);
+  if (p.unasked && !p.cartChanged) return askToEdit(t, p.unasked);
   if (p.preview) return explainPreview(t, p.preview, reply);
   if (p.cartChanged && (await viewCart(t.db, t.userId)).items.length) await previewAndAsk(t, reply);
 }
@@ -327,14 +402,14 @@ async function explainPreview(t: TurnTools, p: ToolOutput, reply = '') {
     const open = questionIn(reply);
     if (open === 'other') return t.say('Nothing is ordered yet. If the card is right as it is, press Place order or say "place order".');
     if (open === 'none') return ask(t, { kind: 'place', question: 'Here is your order. Shall I place it?' });
-    t.state.asked = { kind: 'place', question: 'Shall I place it?' }; // the model has just asked exactly this
+    record(t, { kind: 'place', question: 'Shall I place it?' }); // the model has just asked exactly this
     return;
   }
   const e = p.error!;
   if (e.code === 'OVER_LIMIT') {
-    ask(t, { kind: 'raise_limit', limit: 'maxTotal', question: `That comes to ₹${e.total}, which is over your limit of ${limitText('maxTotal', t.state)}. Should I go ahead anyway, or change something?` });
+    ask(t, { kind: 'raise_limit', limit: 'maxTotal', to: e.total, question: `That comes to ₹${e.total}, which is over your limit of ${limitText('maxTotal', t.state)}. Should I go ahead anyway, or change something?` });
   } else if (e.code === 'TOO_SLOW') {
-    ask(t, { kind: 'raise_limit', limit: 'maxEtaMinutes', question: `That would take about ${e.eta_minutes} minutes, and you asked for ${t.state.limits.maxEtaMinutes}. Should I go ahead anyway, or change something?` });
+    ask(t, { kind: 'raise_limit', limit: 'maxEtaMinutes', to: e.eta_minutes!, question: `That would take about ${e.eta_minutes} minutes, and you asked for ${t.state.limits.maxEtaMinutes}. Should I go ahead anyway, or change something?` });
   } else if (e.code === 'ALLERGEN_BLOCKED' || e.code === 'DIET_BLOCKED') askToRemoveBlocked(t, await viewCart(t.db, t.userId));
   else t.say(plain(e.message));
 }
@@ -347,6 +422,18 @@ function askToReplaceCart(t: TurnTools, dishes: { dish_id: string; quantity: num
     options: ['Yes, replace it', 'No, keep my cart'],
   });
 }
+/** "Will it change if I remove the dosa?": they mentioned it, so offer it. The yes makes this one call and no other. */
+function askToEdit(t: TurnTools, call: CartCall) {
+  const line = t.before.find((l) => l.dish_id === (call.replace_dish_id ?? call.dish_id));
+  if (!line) return t.say('I have not changed anything. Tell me what to change, for example "remove the dosa".');
+  const quantity = Number(call.quantity ?? 1);
+  const to = call.mode === 'set' ? quantity : line.quantity + quantity;
+  const [exact, question, verb]: [CartCall, string, string] = call.replace_dish_id
+    ? [call, `Should I swap ${line.name} for ${getDish(call.dish_id)?.name ?? 'the other dish'}?`, 'swap']
+    : to === 0 ? [{ dish_id: line.dish_id, quantity: 0, mode: 'set' }, `Should I remove ${line.name} from your cart?`, 'remove']
+      : [{ dish_id: line.dish_id, quantity: to, mode: 'set' }, `Should I change ${line.name} from ${line.quantity} to ${to}?`, 'change'];
+  ask(t, { kind: 'edit_cart', call: exact, question: `I have not changed anything yet. ${question}`, options: [`Yes, ${verb} it`, 'No, keep it'] });
+}
 export function askToRemoveBlocked(t: TurnTools, cart: CartView) {
   const blocked = cart.items.filter((i) => i.blocked_reasons.length);
   ask(t, {
@@ -357,25 +444,30 @@ export function askToRemoveBlocked(t: TurnTools, cart: CartView) {
   });
 }
 /** Tool messages end with advice for agents ("Call preview_order again…"). People only need the first part. */
-export const plain = (message = 'Something went wrong.') => message.split(/\s(?=Call |Use |Ask the user|This cannot be|Offer |Change the cart)/)[0]!;
+export const plain = (message = 'Something went wrong.') => message.startsWith('The user did not ask') ? 'I was not sure what to change, so I left your cart as it is.' : message.split(/\s(?=Call |Use |Ask the user|This cannot be|Offer |Change the cart)/)[0]!;
 
 // ---------------------------------------------------------------- acting on the answer, without the model
 
 async function agreed(t: TurnTools, p: Progress, to: Asked, useAgent: (request: string) => Promise<void>) {
   switch (to.kind) {
     case 'raise_limit':
-      t.state.limits[to.limit] = undefined;
-      if ((await t.setRules({ [to.limit]: null })).items.length) return previewAndAsk(t);
-      return ask(t, { kind: 'clarification', question: 'Okay, that limit is gone. What would you like to eat?' });
+      t.state.limits[to.limit] = to.to;
+      if ((await t.setRules({ [to.limit]: to.to ?? null })).items.length) return previewAndAsk(t);
+      return ask(t, { kind: 'clarification', question: `Okay, ${to.to ? `your limit is now ${limitText(to.limit, t.state)}` : 'that limit is gone'}. What would you like to eat?` });
+    case 'edit_cart': {
+      const a = await t.run('add_to_cart', { ...to.call }, undefined, true);
+      if (!a.ok && !p.refusedSwap.length) t.say(plain(a.error?.message));
+      if (a.ok && !a.items?.length) return ask(t, { kind: 'clarification', question: 'Removed, and your cart is empty now. What would you like instead?' });
+      return finish(t, p, '');
+    }
     case 'replace_cart':
-      p.mayReplaceCart = true;
       for (const [i, d] of to.dishes.entries()) {
-        const a = await t.run('add_to_cart', { ...d, replace_cart: i === 0 });
+        const a = await t.run('add_to_cart', { ...d, replace_cart: i === 0 }, undefined, true);
         if (!a.ok) t.say(plain(a.error?.message));
       }
       return finish(t, p, '');
     case 'remove_blocked': {
-      for (const dish_id of to.dish_ids) await t.run('add_to_cart', { dish_id, quantity: 0, mode: 'set' });
+      for (const dish_id of to.dish_ids) await t.run('add_to_cart', { dish_id, quantity: 0, mode: 'set' }, undefined, true);
       const left = await viewCart(t.db, t.userId);
       if (left.items.length) return previewAndAsk(t);
       return ask(t, { kind: 'clarification', question: 'Removed, and your cart is empty now. What would you like instead?' });
@@ -388,13 +480,14 @@ async function agreed(t: TurnTools, p: Progress, to: Asked, useAgent: (request: 
     default:
   }
 }
-function declined(t: TurnTools, asked: Asked | undefined) {
+async function declined(t: TurnTools, asked: Asked | undefined) {
   const kept = asked && ({
     cancel_order: 'Okay, your order stays as it is.',
     replace_cart: 'Okay, I kept your cart as it was.',
     remove_blocked: 'Okay, it stays in your cart, but I cannot order it with that rule in place.',
     drop_diet: `Okay, only ${t.state.diet === 'jain' ? 'Jain' : 'veg'} food.`,
     raise_limit: 'Okay, I will keep to your limit. Tell me what to change.',
+    edit_cart: 'Okay, your cart stays as it is.',
   } as Partial<Record<Asked['kind'], string>>)[asked.kind];
   if (kept) { t.say(kept); return remindOfPreview(t); }
   t.state.pending = undefined;
@@ -433,7 +526,7 @@ async function cancel(t: TurnTools, sure: boolean, orderId?: string) {
 
 async function placePending(t: TurnTools, seen: string | undefined) {
   const pending = t.state.pending!;
-  if (seen && seen !== pending.confirmationId) {
+  if (seen && seen !== pending.confirmationId && seen !== pending.askId) {
     t.say('Your order changed since that card was shown, so please check it once more.');
     return previewAndAsk(t);
   }
@@ -444,9 +537,9 @@ async function placePending(t: TurnTools, seen: string | undefined) {
     return;
   }
   if (r.error?.code === 'EXTRA_CONFIRMATION_REQUIRED') {
-    pending.acknowledgeToken = r.error.acknowledge_token;
-    const why = r.error.message.match(/NOT placed yet: (.*?)\. Ask the user/)?.[1] ?? 'this needs a second look';
-    return ask(t, { kind: 'place', question: `One more check before I order: ${why}. Do you still want to place it for ₹${r.error.total}?` });
+    // The second check is a question of its own, with its own id. A second copy of the first yes does not answer it.
+    Object.assign(pending, { acknowledgeToken: r.error.acknowledge_token, because: r.error.message.match(/NOT placed yet: (.*?)\. Ask the user/)?.[1] ?? 'this needs a second look', askId: crypto.randomUUID() });
+    return askTwice(t);
   }
   t.state.pending = undefined;
   if (['CONFIRMATION_EXPIRED', 'CART_CHANGED', 'PROFILE_CHANGED', 'PRICE_CHANGED'].includes(r.error?.code ?? '')) {
@@ -472,21 +565,23 @@ function slim(name: string, out: ToolOutput): unknown {
   if (out.error?.code === 'CART_RESTAURANT_MISMATCH') return { ok: false, error: { code: out.error.code, message: 'The cart holds food from another restaurant.' }, app: 'The app now asks the user whether to replace the cart. End your turn without a question.' };
   if (!out.ok) return { ok: false, error: { code: out.error?.code, message: out.error?.message } };
   if (name === 'search_restaurants') {
-    return { total: out.total_matching_dishes, restaurants: out.restaurants.map(place), excluded: out.excluded, alternatives: out.alternatives.map(place), did_you_mean: out.did_you_mean, available_in_cities: out.available_in_cities, notes: out.notes };
+    // The same dishes in the same order as the cards on the screen, so that "the second one" means one thing.
+    const shown = offersIn(out).map(({ dish: d, restaurant: r }) => place({ ...r, matching_dishes: [d] }));
+    return { total: out.total_matching_dishes, [out.restaurants.length ? 'restaurants' : 'alternatives']: shown, excluded: out.excluded, did_you_mean: out.did_you_mean, available_in_cities: out.available_in_cities, notes: out.notes };
   }
   if (name === 'get_menu') return { restaurant: place(out.restaurant), dishes: out.dishes.map(dish) };
   const { ms: _ms, confirmation_id: _id, timeline: _t, ...rest } = out;
   return rest;
 }
 
-/** Tools with consequences are never given to a model. Code calls them, on the user's word. */
+/** Tools with consequences are never given to a model. Code calls them, on the user's word. A question gets no cart tool either. */
 const CODE_ONLY = new Set(['place_order', 'cancel_order']);
 /** Returns what the model said, or null if no model was available and nothing happened. */
 async function runModel(o: {
   tools: TurnTools; progress: Progress; context: string; history: GenieMessage[]; signal?: AbortSignal; write: (c: Chunk) => void; meta: TurnMetadata;
 }): Promise<string | null> {
   const { tools: t } = o;
-  const allowed = toolDefs!.filter((d) => !CODE_ONLY.has(d.name));
+  const allowed = toolDefs!.filter((d) => !CODE_ONLY.has(d.name) && (d.name !== 'add_to_cart' || mayChange(t.may)));
   const toolset: ToolSet = Object.fromEntries(allowed.map((d) => [d.name, dynamicTool({
     description: d.description ?? '',
     inputSchema: jsonSchema(d.inputSchema as never),

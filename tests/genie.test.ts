@@ -232,6 +232,17 @@ describe('with a model in the loop', () => {
     expect(s.meta.engine).toBe('rules');
     expect(s.preview?.ok).toBe(true);
   });
+  it('the check sees the same dish as the server, however a model writes its id', async () => {
+    const u = await user(db, 'veg');
+    setTestModels([]);
+    const c = chat(u);
+    await c.send('masala dosa');
+    const id = (await viewCart(db, u)).items[0]!.dish_id;
+    setTestModels([scripted('sloppy', [{ call: ['add_to_cart', { dish_id: ` ${id.toLowerCase()} `, mode: 'set', quantity: '0' }] }, { text: 'Done.' }]).model].map((model) => ({ id: 'sloppy', model })));
+    const r = await c.send('something sweet');
+    expect(r.tools[0]?.output.error?.code).toBe('NOT_ASKED');
+    expect((await viewCart(db, u)).items).toHaveLength(1);
+  });
   it('leaves no Genie token behind', async () => {
     const u = await user(db, 'veg');
     await chat(u).send('masala dosa');

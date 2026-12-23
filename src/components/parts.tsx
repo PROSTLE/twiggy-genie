@@ -3,6 +3,7 @@ import { memo, useEffect, useState } from 'react';
 import type { CartView, OrderView } from '@/server/commerce';
 import type { GenieMessage, ToolOutput } from '@/server/genie/agent';
 import { api, rupees } from './api';
+import { offersIn } from '@/core/offer';
 
 export const Mark = ({ type }: { type: string }) => (
   <span className={`mark ${type}`} role="img" aria-label={type === 'veg' ? 'Vegetarian' : type === 'egg' ? 'Contains egg' : 'Non-vegetarian'} />
@@ -60,12 +61,11 @@ function Notices({ name, output }: { name: string; output?: ToolOutput }) {
 // ---------------------------------------------------------------- dishes
 
 function Dishes({ output, busy, onAdd }: { output: ToolOutput; busy: boolean; onAdd: (dish: { dish_id: string; name: string }, restaurant: string) => void }) {
-  const from: any[] = output.restaurants?.length ? output.restaurants : (output.alternatives ?? []);
-  const rows = from.flatMap((r) => r.matching_dishes.slice(0, from.length > 1 ? 1 : 3).map((d: any) => ({ d, r }))).slice(0, 4);
+  const rows = offersIn(output);
   if (!rows.length) return null;
   return (
     <ul className="dishes" aria-label={output.restaurants?.length ? 'Dishes that fit' : 'Other dishes you can have'}>
-      {rows.map(({ d, r }) => (
+      {rows.map(({ dish: d, restaurant: r }) => (
         <li key={d.dish_id}>
           <Mark type={d.veg_type} />
           <div><strong>{d.name}</strong><small>{r.name}, about {d.eta.minutes} min</small><small>Spice {d.spice_level} of 5, rated {d.rating}{d.allergens.length ? `, contains ${d.allergens.map(words).join(', ')}` : ''}</small></div>
@@ -170,6 +170,8 @@ export interface TurnProps {
   busy: boolean;
   /** The confirmation id that can still be placed, if any. */
   pending: string | null;
+  /** The question a press on the card's button answers: the preview itself, or its second check. */
+  placeId: string | null;
   placedIds: string;
   askedAgain: boolean;
   isLast: boolean;
@@ -179,7 +181,7 @@ export interface TurnProps {
 /** Bold is the only formatting the model may use. Everything is rendered as text, never as HTML. */
 const rich = (t: string) => t.split(/\*\*(.+?)\*\*/g).map((s, i) => (i % 2 ? <strong key={i}>{s}</strong> : s));
 
-export const Turn = memo(function Turn({ message, busy, pending, placedIds, askedAgain, isLast, onSend, onChange }: TurnProps) {
+export const Turn = memo(function Turn({ message, busy, pending, placeId, placedIds, askedAgain, isLast, onSend, onChange }: TurnProps) {
   if (message.role === 'user') return <div className="turn user"><p>{message.parts.map((p) => (p.type === 'text' ? p.text : '')).join('')}</p></div>;
   const tools = message.parts.filter((p) => p.type === 'dynamic-tool').map((p) => ({ id: p.toolCallId, name: p.toolName, input: (p.input ?? {}) as Record<string, any>, output: ('output' in p ? p.output : undefined) as ToolOutput | undefined }));
   const preview = tools.findLast((t) => t.name === 'preview_order' && t.output?.ok)?.output;
@@ -196,7 +198,7 @@ export const Turn = memo(function Turn({ message, busy, pending, placedIds, aske
         return null;
       })}
       {found && !added && !preview && isLast && <Dishes output={found} busy={busy} onAdd={(d, r) => onSend(`Add ${d.name} (${d.dish_id}) from ${r}`)} />}
-      {preview && <PreviewCard p={preview} live={pending === preview.confirmation_id} placed={placedIds.includes(preview.confirmation_id)} busy={busy} askedAgain={askedAgain} onYes={(id) => onSend('Yes, place order', id)} onChange={onChange} />}
+      {preview && <PreviewCard p={preview} live={pending === preview.confirmation_id} placed={placedIds.includes(preview.confirmation_id)} busy={busy} askedAgain={askedAgain} onYes={(id) => onSend('Yes, place order', placeId ?? id)} onChange={onChange} />}
       {order && <Tracking initial={order as unknown as OrderView} />}
     </div>
   );
