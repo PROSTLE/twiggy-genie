@@ -1,6 +1,6 @@
 /**
  * What counts as a pass. Kept apart from run.ts so tests/grade.test.ts can feed it bad answers:
- * a grader that passes silence measures nothing. (It once did: see "What broke" in the README.)
+ * a grader that passes silence measures nothing. (It once did: see docs/TESTING.md.)
  */
 import { dishes, getDish, getRestaurant } from '../src/core/catalogue';
 import { checkDish, labelOf, normalizeAllergens, normalizeDiet, stricter } from '../src/core/guardrails';
