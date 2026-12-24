@@ -113,7 +113,7 @@ npm run evals -- --url https://your-app    # end-to-end agent evals
 
 **Speed and cost with Muse.** Of the replies in which the model works, half take under 5.6 seconds and nine in ten under 9.9. The slowest took 12.5. The first words appear after 2 to 5 seconds. Answers that code gives alone, such as placing an order, take about 0.3 seconds. A task costs $0.006 to $0.008 at list price. After 1,000 messages in a day Genie runs on rules, so that the site stays up and the bill stays small.
 
-**What the first live run found.** It scored 58 of 59, and reading the transcripts mattered more than the score:
+**What the first live run found.** It scored 58 of 59. Reading its transcripts, and typing the examples from the top of this page into the live site, showed more than the score did:
 
 - Muse greeted a request with "Hungry for biryani?". The code took that for an open question, so one yes was not enough.
 - "No, keep it", after "will my order change if I remove the dosa", was read as "do not order". This was the one failure.
@@ -121,7 +121,7 @@ npm run evals -- --url https://your-app    # end-to-end agent evals
 - "Filter coffee", which nobody sells, took nine tool calls and 22 seconds. Muse now knows that one search covers the whole city.
 - An order in the same message as an allergy was forgotten once the allergy question was answered.
 
-All are fixed and have tests (`tests/genie.test.ts`, "what the first live run with Muse showed"), and both runs since then scored 59 of 59.
+The first, second and last are fixed in code and have tests. The other two are fixed by telling Muse, which is weaker: the coffee request now takes three tool calls instead of nine, but no test can promise that. Every full run since then scored 59 of 59.
 
 How to read this honestly:
 
