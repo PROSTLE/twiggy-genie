@@ -1,6 +1,6 @@
 # Twiggy Genie
 
-Order food by asking for it, from Twiggy's own web app or from any MCP assistant (Claude, Cursor, MCP Inspector).
+Order food by asking for it, from Twiggy's own web app or from an MCP client that can send a bearer token (tested with MCP Inspector).
 Every order passes the same server-side checks for diet, allergies, budget and consent, whoever is asking.
 
 Built for India AI Open 2026, Round 2, AI Engineer (Build). Nothing here is real food, payment or delivery.

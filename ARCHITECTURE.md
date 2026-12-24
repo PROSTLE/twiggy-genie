@@ -107,7 +107,7 @@ Being wrong costs a question. An allergy with no food in it holds the cart in th
 |---|---|---|
 | One Next.js app | One deployment for UI, API, MCP and streaming | Parts cannot scale separately |
 | MCP TypeScript SDK v2, stateless | Serves both the 2026-07-28 protocol and older clients from one address | No server-to-client requests, so no built-in confirmation dialogs |
-| Bearer tokens, not OAuth | The brief asks for them, and they work in Inspector and Cursor | Claude.ai's web connectors generally expect OAuth |
+| Bearer tokens, not OAuth | The brief asks for them, and they work in MCP Inspector and the MCP SDK clients. Cursor and Claude Desktop should accept them too, but we have not tested that | Claude.ai's web connectors generally expect OAuth |
 | Opaque tokens and sessions, hashed | One update revokes them, and a leaked table is useless | A database read per request |
 | Postgres with plain SQL | Lock order and rollback are visible and testable | More SQL to read than with an ORM |
 | Catalogue in memory | Fast search. Orders re-read price and status from Postgres | A price change shows in search only after a redeploy. It is still enforced when ordering |
