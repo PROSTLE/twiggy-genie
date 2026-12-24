@@ -175,7 +175,10 @@ export function genieTurn(turn: Turn, onEnd: (messages: GenieMessage[], state: G
         // The cart is shared by every chat and every connected assistant, so what was said there counts here too.
         const asked = state.asked;
         state.asked = undefined; // whatever we asked last time, this message was the answer
-        state.limits = { maxTotal: cart.rules.max_total ?? state.limits.maxTotal, maxEtaMinutes: cart.rules.max_eta_minutes ?? state.limits.maxEtaMinutes };
+        // Limits and "veg today" belong to one order, so the cart alone knows them. What this chat remembers may be from before
+        // another chat ordered, or lifted the limit. Allergies are the exception: what was said here holds in this chat.
+        const fromCart = (c: CartView) => { state.limits = { maxTotal: c.rules.max_total, maxEtaMinutes: c.rules.max_eta_minutes }; state.diet = c.rules.diet as GenieState['diet']; };
+        fromCart(cart);
         const said = restrictionsIn(text);
         // An allergy without a food is a hold on the cart. Only an answer to that very question ends it.
         const held = cart.rules.allergy_unclear;
@@ -196,10 +199,12 @@ export function genieTurn(turn: Turn, onEnd: (messages: GenieMessage[], state: G
         const settled = held && (kept !== undefined || (here && !aside.length && !asked?.stale && asked?.kind === 'which_allergy' && (none || (named.length > 0 && named.every(isKnownAllergen) && !said.unclear && !namesMore(text)))));
         const unclear = !settled && !(here && held) && ((Boolean(said.unclear) && !(onFile.length > 0 && ALREADY_KNOWN.test(text))) || strangeIn(text).length > 0);
         state.avoid = tidy([...state.avoid, ...cart.rules.avoid_allergens, ...named]);
-        const diet = stricter(stricter(state.diet ?? 'nonveg', cart.rules.diet as Diet | undefined), said.diet);
-        state.diet = diet === 'nonveg' ? undefined : diet as GenieState['diet'];
-        Object.assign(state.limits, limitChange(text, state.limits, asked?.kind === 'raise_limit').set);
-        await setRules({ avoidAllergens: state.avoid, diet: state.diet, ...state.limits, allergyUnclear: settled ? false : unclear || doubtful.foods.length > 0 ? true : undefined });
+        // Only what this message says is written. The rest may have changed since we read it.
+        await setRules({
+          avoidAllergens: state.avoid, diet: said.diet, ...limitChange(text, state.limits, asked?.kind === 'raise_limit').set, limitsSeen: { ...state.limits },
+          allergyUnclear: settled ? false : unclear || doubtful.foods.length > 0 ? true : undefined,
+        });
+        fromCart(cartNow);
 
         const sameCart = turn.cartSeen === undefined || turn.cartSeen === cart.revision;
         const who = () => narrow({ diet: profile.diet, allergens: profile.allergens, otherAllergies: profile.other_allergies }, { allergens: state.avoid, diet: state.diet });
@@ -490,9 +495,11 @@ export const plain = (message = 'Something went wrong.') => message.startsWith('
 // ---------------------------------------------------------------- acting on the answer, without the model
 
 async function agreed(t: TurnTools, p: Progress, to: Asked, useAgent: (request: string) => Promise<void>) {
-  if ((to.kind === 'edit_cart' || to.kind === 'replace_cart') && to.cart !== undefined && to.cart !== t.revision()) {
-    t.say('Your cart has changed since I asked that, so I have not changed anything.');
-    return (await viewCart(t.db, t.userId)).items.length ? previewAndAsk(t) : undefined;
+  // A yes to "raise it to ₹544?" is not a yes over a limit that another chat has set since.
+  if (['edit_cart', 'replace_cart', 'raise_limit', 'drop_diet'].includes(to.kind) && to.cart !== undefined && to.cart !== t.revision()) {
+    t.say(`Your ${to.kind === 'raise_limit' || to.kind === 'drop_diet' ? 'order' : 'cart'} has changed since I asked that, so I have not changed anything.`);
+    if ((await viewCart(t.db, t.userId)).items.length) return previewAndAsk(t);
+    return to.kind === 'raise_limit' || to.kind === 'drop_diet' ? ask(t, { kind: 'clarification', question: 'What would you like to eat?' }) : undefined;
   }
   switch (to.kind) {
     case 'raise_limit':

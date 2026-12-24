@@ -461,3 +461,83 @@ describe('what forty blind conversations got wrong, without a model', () => {
     expect(await codeOf(addToCart(db, u, { dishId: all.find((d) => d.name.startsWith('Aloo Paratha'))!.id }))).not.toBe('OK');
   });
 });
+
+describe('two chats, one cart: what one of them said last week, or a second ago', () => {
+  const rules = async (u: string) => (await viewCart(db, u)).rules;
+  /** Runs a message whose first write waits until `meanwhile` is done: it has read the cart, and the cart then changes. */
+  async function overtaken(u: string, chat: string, text: string, meanwhile: () => Promise<unknown>) {
+    const { messages, state } = await openTurn(db, u, chat, null);
+    let first = true;
+    const slow = new Proxy(db, { get: (d, k) => k === 'tx' ? async (f: Parameters<Db['tx']>[0]) => { if (first) { first = false; await meanwhile(); } return d.tx(f); } : typeof (d as never)[k] === 'function' ? ((d as never)[k] as () => unknown).bind(d) : (d as never)[k] }) as Db;
+    for await (const _ of genieTurn({ db: slow, userId: u, text, history: messages, state }, (all, next) => saveChat(db, u, chat, all, next)) as unknown as AsyncIterable<unknown>);
+  }
+  it('a message that was already on its way does not put an older limit back', async () => {
+    const u = await user(db, 'veg'), a = open(u), b = open(u);
+    await a.send('keep it under 500 rupees');
+    await overtaken(u, a.chat, 'masala dosa', () => b.send('keep it under 300 rupees'));
+    expect((await rules(u)).max_total).toBe(299);
+  });
+  it('nor raise it to its own number, if that is higher than what was said meanwhile', async () => {
+    const u = await user(db, 'veg'), a = open(u), b = open(u);
+    await a.send('keep it under 500 rupees');
+    await overtaken(u, a.chat, 'keep it under 400 rupees', () => b.send('keep it under 300 rupees'));
+    expect((await rules(u)).max_total).toBe(299);
+  });
+  it('nor bring back a limit that was lifted meanwhile', async () => {
+    const u = await user(db, 'veg'), a = open(u), b = open(u);
+    await a.send('keep it under 500 rupees');
+    await overtaken(u, a.chat, 'masala dosa', () => b.send('remove my spending limit'));
+    expect((await rules(u)).max_total).toBeUndefined();
+  });
+  it('and compares a new price with the limit there is, not with one this chat remembers', async () => {
+    const u = await user(db, 'veg'), a = open(u), b = open(u);
+    await a.send('keep it under 200 rupees'); await b.send('remove my spending limit');
+    await a.send('masala dosa for 350 rupees');
+    expect((await rules(u)).max_total).toBe(350);
+  });
+  it('nor a time limit', async () => {
+    const u = await user(db, 'veg'), a = open(u), b = open(u);
+    await a.send('within 60 minutes please');
+    await overtaken(u, a.chat, 'masala dosa', () => b.send('actually within 30 minutes'));
+    expect((await rules(u)).max_eta_minutes).toBe(30);
+  });
+  it('a yes to an old "raise it to 544?" does not undo a lower limit set in another chat since', async () => {
+    const u = await user(db, 'veg'), a = open(u), b = open(u);
+    await a.send('2 masala dosa');
+    const total = (await viewCart(db, u)).total;
+    await a.send(`my budget is ${total - 50}`); // over the limit, so a asks whether to go ahead
+    await b.send('my budget is 100');
+    await a.send('yes');
+    expect((await rules(u)).max_total).toBe(100);
+    expect(await listOrders(db, u)).toEqual([]);
+  });
+  it('a yes to "include egg?" does not drop a stricter diet that another chat asked for since', async () => {
+    const u = await user(db, 'nonveg'), a = open(u), b = open(u);
+    await a.send('veg today please'); await a.send('chicken biryani');
+    await b.send('only jain food please');
+    await a.send('yes');
+    expect((await rules(u)).diet).toBe('jain');
+  });
+  it('a limit ends with its order in every chat, not only in the one that ordered', async () => {
+    const u = await user(db, 'veg'), a = open(u), b = open(u);
+    await a.send('keep it under 400 rupees, and veg only');
+    await b.send('masala dosa'); await b.send('yes');
+    expect(await listOrders(db, u)).toHaveLength(1);
+    await a.send('gulab jamun');
+    expect(await rules(u)).toMatchObject({ max_total: undefined, diet: undefined });
+  });
+  it('a limit that was lifted in one chat stays lifted when the other one speaks', async () => {
+    const u = await user(db, 'veg'), a = open(u), b = open(u);
+    await a.send('keep it under 300 rupees'); await b.send('remove my spending limit');
+    await a.send('gulab jamun');
+    expect((await rules(u)).max_total).toBeUndefined();
+  });
+  it('asks which order to cancel when there are two, from a chat that placed neither', async () => {
+    const u = await user(db, 'veg'), a = open(u), b = open(u), c = open(u);
+    await a.send('masala dosa'); await a.send('yes'); await b.send('gulab jamun'); await b.send('yes');
+    const [second, first] = await listOrders(db, u);
+    for (const text of ['cancel my order', 'cancel my dosa order', 'cancel the last order']) expect((await c.send(text)).text).toContain('Which one?');
+    await c.send(`Cancel order ${first!.order_id}`);
+    expect((await listOrders(db, u)).map((o) => [o.order_id, o.status === 'CANCELLED'])).toEqual([[second!.order_id, false], [first!.order_id, true]]);
+  });
+});

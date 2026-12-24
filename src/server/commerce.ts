@@ -141,13 +141,20 @@ export interface CartRules {
   maxEtaMinutes?: number | null;
   /** true: someone has an allergy and we do not know to what, so nothing can be ordered. false: they told us. */
   allergyUnclear?: boolean;
+  /** The limits that the caller had in front of it. If one has changed since, this call can only make it tighter. */
+  limitsSeen?: { maxTotal?: number; maxEtaMinutes?: number };
 }
 /** Rules belong to the whole cart. Any change bumps the revision, so every earlier preview is void. */
 async function saveRules(q: Sql, cart: CartRow, rules: CartRules): Promise<CartRow> {
   const avoid = narrow({ diet: 'nonveg', allergens: [], otherAllergies: [] }, { allergens: [...cart.avoid_allergens, ...(rules.avoidAllergens ?? [])] });
   const diet = rules.diet === null ? 'nonveg' : stricter(cart.diet ?? 'nonveg', rules.diet);
-  const limit = (now: number | null, said: number | null | undefined) => (said === undefined ? now : said === null ? null : Math.max(1, Math.floor(said)));
-  const next = [[...avoid.allergens, ...avoid.otherAllergies], diet === 'nonveg' ? null : diet, limit(cart.max_total, rules.maxTotal), limit(cart.max_eta_minutes, rules.maxEtaMinutes), rules.allergyUnclear ?? cart.allergy_unclear];
+  const limit = (now: number | null, said: number | null | undefined, seen: number | undefined) => {
+    if (said === undefined) return now;
+    const next = said === null ? null : Math.max(1, Math.floor(said));
+    const outdated = rules.limitsSeen !== undefined && now !== null && now !== (seen ?? null);
+    return outdated ? Math.min(now, next ?? now) : next;
+  };
+  const next = [[...avoid.allergens, ...avoid.otherAllergies], diet === 'nonveg' ? null : diet, limit(cart.max_total, rules.maxTotal, rules.limitsSeen?.maxTotal), limit(cart.max_eta_minutes, rules.maxEtaMinutes, rules.limitsSeen?.maxEtaMinutes), rules.allergyUnclear ?? cart.allergy_unclear];
   if (JSON.stringify(next) === JSON.stringify([cart.avoid_allergens, cart.diet, cart.max_total, cart.max_eta_minutes, cart.allergy_unclear])) return cart;
   const [row] = await q.query<CartRow>('UPDATE carts SET rev = rev + 1, avoid_allergens = $2, diet = $3, max_total = $4, max_eta_minutes = $5, allergy_unclear = $6, rules_at = clock_timestamp() WHERE user_id = $1 RETURNING *', [cart.user_id, ...next]);
   return row!;

@@ -99,7 +99,7 @@ Being wrong costs a question. An allergy with no food in it holds the cart in th
 
 **"The second one".** The cards, the sentence in the reply, the list the model reads and the meaning of "the second one" come from one function (`offer.ts`).
 
-**Two messages at once.** Each reply is saved with the turn number it started from. If another message got there first, the two are merged: allergies and the tighter limits are kept, and any order waiting for a yes is dropped. An unclear allergy needs no merging, because it is on the cart.
+**Two messages at once.** Each reply is saved with the turn number it started from. If another message got there first, the two are merged: allergies are kept, and any order waiting for a yes is dropped. Limits and "veg today" are read from the cart at every turn, because another chat may have changed them. A turn writes only what its own message says, and sends along the limits it had read. If one has changed since, the write can only make it tighter. An unclear allergy needs no merging, because it is on the cart.
 
 ## Decisions and trade-offs
 

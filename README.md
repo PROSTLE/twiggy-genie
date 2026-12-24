@@ -130,6 +130,11 @@ Evals use sentences we chose. So three more lists, 1,480 messages in all, were w
 | Price or time limit missed or misread | 38 of 80, 44 of 80, 27 of 50 | 4 of 80 | 2 of 50 |
 | Harmless message read as a restriction | 32 of 80, 42 of 120, 29 of 100 | 19 of 120 | 18 of 100 |
 | Placed an order on something that was not a yes | 0 of 60, 0 of 60, 0 of 50 | 0 of 60 | 0 of 50 |
+| Numbers that are no limit, taken as one | 8 of 40, 6 of 50, not in list 3 | 1 of 50 | |
+| A clear yes that was asked about again | 7 of 30, 12 of 40, not in list 3 | 9 of 40 | |
+| Cart would change although nobody asked | 1 of 60, 2 of 60, not in list 3 | 2 of 60 | |
+
+List 1 has 530 messages, list 2 has 590 and list 3 has 360.
 
 - The new version was written from list 1, so list 1 says nothing about it. It changed again between lists 2 and 3, and once more after list 3.
 - List 3 asked for allergies told as stories and jokes ("gave nani jheenga once, she was on oxygen all night"). On those the new version was hardly better than the old one. The causes are fixed, but **the final version has not been measured on unseen sentences**.
@@ -138,6 +143,7 @@ Evals use sentences we chose. So three more lists, 1,480 messages in all, were w
 
 ## What broke, and what changed
 
+- **Two chats could undo each other's limits.** Each turn wrote back the limit it had read at the start. "Under 300" in one tab was replaced by the older 500 of a message that was still running in another, a yes to "raise it to ₹544?" overrode a lower limit set since, and a limit from a finished order came back in the other chat. ChatGPT pointed at this in its fourth review, by reading alone. Six new tests failed. Now the cart is the only place that knows a limit, a message writes only what it says itself, and anything based on an outdated value can only make a limit tighter.
 - **The safer-looking rule was the dangerous one.** To stop needless questions, a food counted as wanted when the sentence also asked for something. Every stored phrase still passed. Then we wrote thirty jokes to attack it, and nine went through in silence, eight of which the version before would have asked about, such as "peanut is my kryptonite please be kind". Now a food is wanted only if it is what the request points at.
 - **Hindi has a word for every number up to 99, and we knew twenty.** "Dedh sau ke andar" (within 150) was read as 99, and "paune do sau" (175) as 200. `numbers.ts` has the whole list in both scripts, with sava, dedh, dhai, paune and saadhe.
 
@@ -171,10 +177,11 @@ Five of our own older assertions had to change with this, on purpose: a preview 
 | Where | How AI was used | How it was checked |
 |---|---|---|
 | Research and plan | Claude compared libraries, hosts and models from their official docs. ChatGPT then reviewed the plan | Claims were re-tested by script. The review caught the `now()` expiry bug above |
-| Code, tests, UI | Written by Claude, directed by the author | 857 automated tests, 40-way order races on real Postgres, thousands of random conversations with three screens open at once, and about 70 deliberate bugs put in to check that a test catches each one |
+| Code, tests, UI | Written by Claude, directed by the author | 867 automated tests, 40-way order races on real Postgres, thousands of random conversations with three screens open at once, and about 75 deliberate bugs put in to check that a test catches each one |
 | Code review 1 | ChatGPT reviewed the finished code and wrote 11 tests; 9 failed | All 9 were reproduced, then fixed. They are kept in `tests/review.test.ts` |
 | Code review 2 | ChatGPT reviewed the fixes and wrote 21 more tests; 18 failed | All 18 were reproduced, then fixed. They are kept unchanged in `tests/followup.test.ts` and `tests/followup.pg.test.ts` |
 | Code review 3 | ChatGPT reviewed those fixes and wrote 32 more tests; 24 failed | All 24 were reproduced, then fixed by reversing the default from "act" to "ask". They are kept unchanged in `tests/third-review.test.ts` and `tests/http/tabs.test.mjs` |
+| Code review 4 | ChatGPT read the code without running it. It checked the claims in this file and named three risks: cancelling the wrong order, overlapping budget changes, and approvals that are out of date | The first was already handled and has a test now. The other two were real: 6 new tests failed, then were fixed (`tests/tabs.test.ts`, "two chats, one cart") |
 | Independent checks | Six separate Claude sessions tried to break the result with their own sentences, without having written any of it | Every finding was replayed on the code before it was believed. The sentences are kept in `tests/phrases/` |
 | Evals | Script written by Claude | Graded from the database, with rules-only results kept as a baseline |
 | Not delegated to a model at runtime | Diet, allergies, limits, consent and placing orders | These are plain code in `src/core/guardrails.ts` and `src/server/commerce.ts` |
