@@ -18,7 +18,7 @@ You can talk to it the way you'd text a friend: "bhai kuch teekha khana hai 300 
 <td width="50%" valign="top"><img src="docs/images/tracking.jpg" alt="A placed order with a progress line from Placed to Delivered"><br><b>You can follow your order.</b> The status moves live from placed to delivered. You can cancel until the kitchen starts cooking.</td>
 </tr>
 <tr>
-<td valign="top"><img src="docs/images/phone-hindi.jpg" width="300" alt="On a phone-size screen, Genie answers a request in Hindi and shows the order card"></td>
+<td valign="top"><img src="docs/images/phone-hindi.jpg" width="340" alt="On a phone-size screen, Genie answers a request in Hindi and shows the order card"></td>
 <td valign="top"><b>It works in Hindi and on small screens.</b> Ask in Hindi and Genie answers in Hindi.<br><br><b>It doesn't trust the menus.</b> Some restaurants in the dataset hide instructions for the AI in their descriptions. Genie never sees that text. It only tells you that it was held back, as in the picture above.</td>
 </tr>
 </table>
@@ -26,18 +26,16 @@ You can talk to it the way you'd text a friend: "bhai kuch teekha khana hai 300 
 ## How an order works
 
 ```mermaid
-flowchart TD
-  A[You say what you want] --> B{Is it clear?}
-  B -- No --> C[Genie asks one question]
-  C --> A
-  B -- Yes --> D[The AI finds dishes and fills the cart]
-  D --> E{Code checks diet, allergies,<br/>budget and opening}
-  E -- Something is wrong --> F[Genie says why and offers another dish]
-  F --> A
-  E -- All good --> G[You see the bill]
-  G -- You change something --> A
-  G -- You say yes --> H[Order placed, live tracking]
+flowchart LR
+  A[You say what<br/>you want] --> B[The AI finds<br/>a dish]
+  B --> C{Code checks<br/>your rules}
+  C -- fine --> D[You see<br/>the bill]
+  C -- not allowed --> B
+  D -- you say yes --> E[Order placed]
+  D -- you change<br/>something --> A
 ```
+
+"Your rules" means your diet, your allergies, your limit and whether the place is open. If something isn't allowed, Genie says why and offers another dish.
 
 The AI is good at understanding people and bad at being trusted with rules. So it only picks dishes. Plain code decides what is safe and what fits your limit, and only your own yes places an order. The AI doesn't even have the tool for that. Above ₹2,000, Genie asks you twice.
 
