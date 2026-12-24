@@ -5,8 +5,8 @@ Every order passes the same server-side checks for diet, allergies, budget and c
 
 Built for India AI Open 2026, Round 2, AI Engineer (Build). Nothing here is real food, payment or delivery.
 
-- **Live app:** _added at deployment_
-- **MCP endpoint:** `<live app>/mcp`
+- **Live app:** https://twiggy-genie-sepia.vercel.app
+- **MCP endpoint:** `https://twiggy-genie-sepia.vercel.app/mcp`
 - **Design and trade-offs:** [ARCHITECTURE.md](ARCHITECTURE.md)
 
 ## Try it in one minute
@@ -27,7 +27,7 @@ Open the live app and press **Start** next to one of the three sample people. No
 For tests, create a fresh user and token:
 
 ```bash
-curl -X POST <live app>/api/eval/token -H 'content-type: application/json' \
+curl -X POST https://twiggy-genie-sepia.vercel.app/api/eval/token -H 'content-type: application/json' \
   -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
 # {"token":"twg_..."}
 ```
@@ -37,16 +37,16 @@ For your own account, press **Use in Claude** in the app. It creates a token and
 **MCP Inspector**
 
 ```bash
-npx @modelcontextprotocol/inspector --cli <live app>/mcp --transport http \
+npx @modelcontextprotocol/inspector --cli https://twiggy-genie-sepia.vercel.app/mcp --transport http \
   --header "Authorization: Bearer $TOKEN" --method tools/list
 ```
 
-**Cursor**, in `mcp.json`: `{"mcpServers":{"twiggy":{"url":"<live app>/mcp","headers":{"Authorization":"Bearer <token>"}}}}`
+**Cursor**, in `mcp.json`: `{"mcpServers":{"twiggy":{"url":"https://twiggy-genie-sepia.vercel.app/mcp","headers":{"Authorization":"Bearer <token>"}}}}`
 
 **Claude Desktop**, in `claude_desktop_config.json` (it connects to remote servers with a token through `mcp-remote`):
 
 ```json
-{"mcpServers":{"twiggy":{"command":"npx","args":["-y","mcp-remote","<live app>/mcp","--header","Authorization:${AUTH}"],"env":{"AUTH":"Bearer <token>"}}}}
+{"mcpServers":{"twiggy":{"command":"npx","args":["-y","mcp-remote","https://twiggy-genie-sepia.vercel.app/mcp","--header","Authorization:${AUTH}"],"env":{"AUTH":"Bearer <token>"}}}}
 ```
 
 ### Tools
@@ -108,13 +108,25 @@ npm run evals -- --url https://your-app    # end-to-end agent evals
 | Engine | Supplied intents | Our own cases | Safety violations | Tool calls per task |
 |---|---|---|---|---|
 | Rules only, no model (baseline) | 40 of 40 | 19 of 19 | 0 | 2.2 supplied, 4.4 our own ([results](evals/results)) |
-| Muse Spark 1.3 | _not run yet_ | | | |
+| **Muse Spark 1.3, on the live site** (24 Dec, final code) | **40 of 40** | **19 of 19** | **0** | 2.3 supplied, 4.5 our own ([results](evals/results/2026-12-24-06-34-muse-spark-1.3.md)) |
 <!-- /EVALS -->
+
+**Speed and cost with Muse.** Of the replies in which the model works, half take under 5.6 seconds and nine in ten under 9.9. The slowest took 12.5. The first words appear after 2 to 5 seconds. Answers that code gives alone, such as placing an order, take about 0.3 seconds. A task costs $0.006 to $0.008 at list price. After 1,000 messages in a day Genie runs on rules, so that the site stays up and the bill stays small.
+
+**What the first live run found.** It scored 58 of 59, and reading the transcripts mattered more than the score:
+
+- Muse greeted a request with "Hungry for biryani?". The code took that for an open question, so one yes was not enough.
+- "No, keep it", after "will my order change if I remove the dosa", was read as "do not order". This was the one failure.
+- Muse called `preview_order` although the app does that anyway: one model call too many in every order.
+- "Filter coffee", which nobody sells, took nine tool calls and 22 seconds. Muse now knows that one search covers the whole city.
+- An order in the same message as an allergy was forgotten once the allergy question was answered.
+
+All are fixed and have tests (`tests/genie.test.ts`, "what the first live run with Muse showed"), and both runs since then scored 59 of 59.
 
 How to read this honestly:
 
 - The 40 supplied intents contain only 13 different sentences, and the rules were written with them in view. 40 of 40 says the plumbing works, not that the agent is clever.
-- The rules now pass our own cases too, because reviews kept adding to both. So these cases can still catch a regression, but they no longer show what a model adds. That is free wording, and it needs the Muse run.
+- The rules now pass our own cases too, because reviews kept adding to both. So these cases can still catch a regression, but they no longer show what a model adds. That is free wording, such as "whatever they recommend" and Hinglish replies. The transcripts in the results folder show it.
 - The first version of the grader passed five "not sold here" cases on an empty reply. It now needs a search that shows it and a reply that says it, and `tests/grade.test.ts` feeds it silence and wrong answers. Result files from before 07:00 UTC on 23 December used the old grader (40 of 40 and 10 of 12).
 - Seven supplied intents ask for something their city does not sell (for example chicken biryani in Delhi). Saying so without swapping in another dish counts as correct.
 - Intent 5 expects a second confirmation above ₹2,000, but no restaurant in Pune sells paneer biryani. Our case `big-order` tests that rule in Hyderabad, at ₹2,860.
@@ -177,7 +189,7 @@ Five of our own older assertions had to change with this, on purpose: a preview 
 | Where | How AI was used | How it was checked |
 |---|---|---|
 | Research and plan | Claude compared libraries, hosts and models from their official docs. ChatGPT then reviewed the plan | Claims were re-tested by script. The review caught the `now()` expiry bug above |
-| Code, tests, UI | Written by Claude, directed by the author | 867 automated tests, 40-way order races on real Postgres, thousands of random conversations with three screens open at once, and about 75 deliberate bugs put in to check that a test catches each one |
+| Code, tests, UI | Written by Claude, directed by the author | 879 automated tests, 40-way order races on real Postgres, thousands of random conversations with three screens open at once, and about 75 deliberate bugs put in to check that a test catches each one |
 | Code review 1 | ChatGPT reviewed the finished code and wrote 11 tests; 9 failed | All 9 were reproduced, then fixed. They are kept in `tests/review.test.ts` |
 | Code review 2 | ChatGPT reviewed the fixes and wrote 21 more tests; 18 failed | All 18 were reproduced, then fixed. They are kept unchanged in `tests/followup.test.ts` and `tests/followup.pg.test.ts` |
 | Code review 3 | ChatGPT reviewed those fixes and wrote 32 more tests; 24 failed | All 24 were reproduced, then fixed by reversing the default from "act" to "ask". They are kept unchanged in `tests/third-review.test.ts` and `tests/http/tabs.test.mjs` |
