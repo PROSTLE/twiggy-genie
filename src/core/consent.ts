@@ -228,8 +228,10 @@ export function cancelIntent(message: string): 'request' | 'refusal' | 'question
  * It also has to come last. Otherwise the answer is "none", and code asks it again at the end.
  */
 const PLACE_QUESTION = /^(?:(?:so|ok|okay|great|now|perfect)[, ]+)*(?:(?:shall|should|can|may) i (?:go ahead and )?(?:place|confirm)|(?:do|would) you (?:want|like) me to (?:place|confirm)|ready (?:for me )?to (?:place|confirm)|(?:kya main |main )?(?:ise |yeh |ye )?(?:order|place|confirm) kar (?:doon|dun|du|dein))(?: (?:it|this|the order|your order|this order))?(?: (?:now|for you))*$/i;
+/** "Hungry for biryani?", as the first words of a reply: how a model greets a request, not a question. "Craving a lassi with that?" is one. */
+const GREETING = /^\s*(?:(?:ah|oh|ooh|hey|hi)[, ]+)?(?:hungry|craving|in the mood) (?:for )?(?!.*\b(?:add|adding|extra|more|another|also|too|with|swap|change|instead|or|and|as well|else|drink|dessert|side)\b)[^.!?,;\n]{0,40}\?(?=\s*\S)/i;
 export function questionIn(reply: string): 'none' | 'place' | 'other' {
-  const questions = (reply.match(/[^.!?।\n]*\?/g) ?? []).map((q) => q.replace(/\?$/, '').trim()).filter(Boolean);
+  const questions = (reply.replace(GREETING, '').match(/[^.!?।\n]*\?/g) ?? []).map((q) => q.replace(/\?$/, '').trim()).filter(Boolean);
   if (!questions.length) return 'none';
   if (!questions.every((q) => PLACE_QUESTION.test(q))) return 'other';
   return /\?\s*$/.test(reply) ? 'place' : 'none';

@@ -173,6 +173,8 @@ export function decide(message: string, state: GenieState, cart: CartLineLite[],
   const lifted = limitsLifted(text);
   const no = isExplicitNo(text) && !lifted.limits.length; // "no limit" is a request
   if (verb && (no || isKeep(text) || (said.refused.has(action!) && !said.rest))) return { kind: 'decline' };
+  // "No, keep it" is about the food, not about ordering. Nothing changes, and the card asks again.
+  if (pending && isKeep(text) && (!asked || asked.kind === 'place')) return { kind: 'leave', refused: [] };
   if (pending && said.refused.size === 0 && no) return { kind: 'decline' };
   if (pending && said.refused.has('place') && !said.rest) return { kind: 'decline' };
   if (keepsLimit(text)) return { kind: 'leave', refused: ['limit'] };

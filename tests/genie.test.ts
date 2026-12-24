@@ -519,3 +519,52 @@ describe('two messages at once', () => {
     expect((await loadChat(db, a, id)).state.avoid).toEqual(['peanut']);
   });
 });
+
+describe('what the first live run with Muse showed', () => {
+  const pick = (text: string): Step[] => [{ call: ['add_to_cart', { dish_id: 'D2118' }] }, { text }];
+  const again = async (u: string, say: ReturnType<typeof chat>, first: string, then: string) => { setTestModels([scripted('m', pick(first))]); const a = await say.send('masala dosa'); const b = await say.send(then); return { a, b, orders: await listOrders(db, u) }; };
+  it('"Hungry for a dosa?" is a greeting, so one yes is enough', async () => {
+    const u = await user(db, 'veg');
+    const { a, orders } = await again(u, chat(u), 'Hungry for a masala dosa? I picked the top rated one.', 'yes');
+    expect(a.text).toContain('Shall I place it?');
+    expect(orders).toHaveLength(1);
+  });
+  it.each(['Craving a lassi with that? I picked the dosa.', 'Hungry for something more? I picked the dosa.', 'I picked the dosa. Hungry for dessert?', 'Feeling like adding a lassi? I picked the dosa.'])('"%s" is a question, and a yes to it orders nothing', async (reply) => {
+    const u = await user(db, 'veg');
+    expect((await again(u, chat(u), reply, 'yes')).orders).toEqual([]);
+  });
+  it('"No, keep it" after a side question keeps the food, and the order goes on', async () => {
+    const u = await user(db, 'veg'), c = chat(u);
+    setTestModels([scripted('m', [...pick('I picked the top rated one.'), { text: 'Yes, removing it would empty your cart. I left it in.' }])]);
+    await c.send('masala dosa');
+    expect((await c.send('will my order change if I remove the dosa')).text).toContain('is still waiting. Shall I place it?');
+    expect((await c.send('No, keep it')).text).toMatch(/not changed anything\..*Shall I place it\?/);
+    expect(await listOrders(db, u)).toEqual([]);
+    await c.send('yes');
+    expect(await listOrders(db, u)).toHaveLength(1);
+  });
+  it('but a side question that ends with a question of its own leaves the card alone', async () => {
+    const u = await user(db, 'veg'), c = chat(u);
+    setTestModels([scripted('m', [...pick('I picked the top rated one.'), { text: 'About 20 minutes. Do you want a lassi too?' }])]);
+    await c.send('masala dosa');
+    expect((await c.send('how long will it take')).text).not.toContain('Shall I place it?');
+    await c.send('yes');
+    expect(await listOrders(db, u)).toEqual([]);
+  });
+  it('asks in Hindi when the request was in Hindi', async () => {
+    const u = await user(db, 'veg'), c = chat(u);
+    setTestModels([scripted('m', pick('सबसे अच्छा मसाला डोसा चुना है।'))]);
+    expect((await c.send('एक मसाला डोसा चाहिए')).text).toContain('क्या मैं इसे प्लेस कर दूँ?');
+    await c.send('हाँ');
+    expect(await listOrders(db, u)).toHaveLength(1);
+  });
+  it('goes on with rules when the budget for the model is used up', async () => {
+    const u = await user(db, 'veg'), m = scripted('m', pick('Hello.'));
+    setTestModels([m]);
+    let last: GenieMessage[] = [];
+    for await (const _ of genieTurn({ db, userId: u, text: 'masala dosa', history: [], state: freshState(), noModel: true }, async (all) => { last = all; }) as unknown as AsyncIterable<unknown>);
+    expect(m.model.doStreamCalls).toHaveLength(0);
+    expect(last.at(-1)!.metadata!.engine).toBe('rules');
+    expect((await viewCart(db, u)).items).toHaveLength(1);
+  });
+});

@@ -57,6 +57,8 @@ export interface Turn {
   signal?: AbortSignal;
   /** The confirmation id of the preview card on the user's screen, if the client knows it. */
   seen?: string;
+  /** The day's budget for the model is used up. Genie goes on with rules instead of turning people away. */
+  noModel?: boolean;
   /** The version of the cart on the user's screen. If it is behind, "remove it" may mean something else. */
   cartSeen?: number;
 }
@@ -233,11 +235,12 @@ export function genieTurn(turn: Turn, onEnd: (messages: GenieMessage[], state: G
         const useAgent = async (wish: string) => {
           Object.assign(tools, { text: wish, cart: cartNow, may: permissionFor(wish, cartNow.items, sameCart), before: cartNow.items });
           const context = contextFor(profile, cartNow, state, usual, asked?.kind === 'clarification', mayChange(tools.may));
-          let reply = await runModel({ tools, progress, context, history: turn.history, signal: turn.signal, write, meta });
+          let reply = turn.noModel ? null : await runModel({ tools, progress, context, history: turn.history, signal: turn.signal, write, meta });
           if (reply === null) { meta.engine = 'rules'; await runRules(tools, usual); reply = ''; }
           await finish(tools, progress, reply);
           // An answer to a side question should not leave the open order hanging. Not after another question, though: one yes, one meaning.
-          if (meta.engine === 'rules' && state.pending && !state.asked && !progress.preview && lastSaid && !lastSaid.trimEnd().endsWith('?')) await remindOfPreview(tools);
+          const quiet = meta.engine === 'rules' ? lastSaid && !lastSaid.trimEnd().endsWith('?') : reply.trim() && questionIn(reply) === 'none';
+          if (quiet && state.pending && !state.asked && !progress.preview) await remindOfPreview(tools);
           // A model may return nothing at all. The user still gets an answer.
           if (!spoke && !reply.trim()) say(progress.found ? 'Here is what I found. Which one would you like?' : 'I did not catch that. Which dish or cuisine would you like?');
         };
@@ -447,7 +450,7 @@ async function explainPreview(t: TurnTools, p: ToolOutput, reply = '') {
     // Two open questions and one "yes" is how people buy things they did not mean to.
     const open = questionIn(reply);
     if (open === 'other') return t.say('Nothing is ordered yet. If the card is right as it is, press "Yes, place order" on it, or say "review my order".');
-    if (open === 'none') return ask(t, { kind: 'place', question: 'Here is your order. Shall I place it?' });
+    if (open === 'none') return ask(t, { kind: 'place', question: /[\u0900-\u097f]{2}/.test(t.text) ? 'यह रहा आपका ऑर्डर। क्या मैं इसे प्लेस कर दूँ?' : 'Here is your order. Shall I place it?' });
     record(t, { kind: 'place', question: 'Shall I place it?' }); // the model has just asked exactly this
     return;
   }
@@ -623,7 +626,7 @@ function slim(name: string, out: ToolOutput): unknown {
   }
   if (name === 'get_menu') return { restaurant: place(out.restaurant), dishes: out.dishes.map(dish) };
   const { ms: _ms, confirmation_id: _id, timeline: _t, ...rest } = out;
-  return rest;
+  return name === 'add_to_cart' ? { ...rest, app: 'If the cart is complete, end your turn now with one short statement about your pick. The app shows the order card and asks the user.' } : rest;
 }
 
 /** Tools with consequences are never given to a model. Code calls them, on the user's word. A question gets no cart tool either. */
