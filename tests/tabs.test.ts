@@ -455,6 +455,13 @@ describe('what forty blind conversations got wrong, without a model', () => {
     await a.send('yes, place order');
     expect(await listOrders(db, u)).toEqual([]);
   });
+  it.each([['kathal khane se mera gala band ho jata hai, ek masala dosa bhej do', 'Masala Dosa'], ['doctor ne baingan mana kiya hai, 1 idli sambar please', 'Idli Sambar'], ['ek masala dosa bhej do, papita se mujhe chakatte ho jate hai', 'Masala Dosa']])('"%s": asks first, and then remembers the order', async (text, dish) => {
+    const u = await user(db, 'veg'), a = open(u);
+    expect((await a.send(text)).text).toMatch(/^You mentioned/);
+    expect((await viewCart(db, u)).items).toEqual([]);
+    expect((await a.send('yes, keep it out')).text).toContain('Shall I place it?');
+    expect((await dishes(u))[0]).toContain(dish);
+  });
   it('knows that aloo is in Aloo Paratha for someone who avoids potatoes', async () => {
     const u = await user(db, 'veg', ['potato']);
     const { dishes: all } = await import('../src/core/catalogue');

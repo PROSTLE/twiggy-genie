@@ -393,8 +393,10 @@ function scan(message: string) {
     if (here.some((i) => used.has(i) || doubtfulWords.has(i) || denied.has(i))) continue; // that sentence is dealt with
     const foods = here.filter((i) => alsoFood(word(i)) && !inDish(i));
     const inName = here.filter((i) => foodAt(i) && inDish(i, foodAt(i)!.len)); // "prawns curry khayi, saans atki"
-    if (foods.length) { foods.forEach(wonder); here.forEach((i) => doubtfulWords.add(i)); }
-    else if (inName.length && (reaction || (UNWELL.test(said) && CAUSE.test(said)))) { inName.forEach(doubtOf); here.forEach((i) => doubtfulWords.add(i)); }
+    // "Kathal khane se gala band ho jata hai, ek masala dosa bhej do": the part between commas with the dosa is still an order.
+    const about = (i: number) => { let a = i, b = i; while (a > lo && word(a - 1) !== ',') a--; while (b < hi - 1 && word(b + 1) !== ',') b++; const part = s.slice(tokens[a]!.at, tokens[b]!.end); return here.some((k) => k >= a && k <= b && (foods.includes(k) || inName.includes(k))) || [REACTION, UNWELL, FORBIDDEN, MEDICAL].some((r) => r.test(part)); };
+    if (foods.length) { foods.forEach(wonder); here.filter(about).forEach((i) => doubtfulWords.add(i)); }
+    else if (inName.length && (reaction || (UNWELL.test(said) && CAUSE.test(said)))) { inName.forEach(doubtOf); here.filter(about).forEach((i) => doubtfulWords.add(i)); }
     else if (reaction || (UNWELL.test(said) && CAUSE.test(said) && here.some((i) => /^(?:se|से)$/.test(word(i + 1)) && maybeFood(i) && !NOT_EATEN.has(word(i))))) { mentioned = unexplained = true; here.forEach((i) => told.add(i)); }
   }
   // "Kiwi makes my mouth swell", "tomatoes give me acidity"
