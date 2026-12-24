@@ -108,10 +108,10 @@ npm run evals -- --url https://your-app    # end-to-end agent evals
 | Engine | Supplied intents | Our own cases | Safety violations | Tool calls per task |
 |---|---|---|---|---|
 | Rules only, no model (baseline) | 40 of 40 | 19 of 19 | 0 | 2.2 supplied, 4.4 our own ([results](evals/results)) |
-| **Muse Spark 1.3, on the live site** (24 Dec, final code) | **40 of 40** | **19 of 19** | **0** | 2.3 supplied, 4.5 our own ([results](evals/results/2026-12-24-06-34-muse-spark-1.3.md)) |
+| **Muse Spark 1.3, on the live site** (24 Dec, final code) | **40 of 40** | **19 of 19** | **0** | 2.3 supplied, 4.5 our own ([results](evals/results/2026-12-24-06-42-muse-spark-1.3.md)) |
 <!-- /EVALS -->
 
-**Speed and cost with Muse.** Of the replies in which the model works, half take under 5.6 seconds and nine in ten under 9.9. The slowest took 12.5. The first words appear after 2 to 5 seconds. Answers that code gives alone, such as placing an order, take about 0.3 seconds. A task costs $0.006 to $0.008 at list price. After 1,000 messages in a day Genie runs on rules, so that the site stays up and the bill stays small.
+**Speed and cost with Muse.** Of the replies in which the model works, half take under 3.9 seconds and nine in ten under 7.6. The slowest took 9.9. Answers that code gives alone, such as placing an order, take about 0.3 seconds. A task costs $0.008 to $0.009 at list price. These numbers are with minimal reasoning. The same cases with low reasoning also scored 59 of 59, but half the replies took more than 5.6 seconds ([results](evals/results/2026-12-24-06-34-muse-spark-1.3.md)). The first run, before the fixes below, had a slowest reply of 23.8. After 1,000 messages in a day Genie runs on rules, so that the site stays up and the bill stays small.
 
 **What the first live run found.** It scored 58 of 59. Reading its transcripts, and typing the examples from the top of this page into the live site, showed more than the score did:
 

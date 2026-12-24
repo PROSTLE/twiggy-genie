@@ -23,9 +23,10 @@ export function modelChain(): Candidate[] {
   const ids = (process.env.GENIE_MODELS ?? 'muse-spark-1.3,muse-ember-1.1').split(',').map((s) => s.trim()).filter(Boolean);
   return ids.map((id) => ({ id, model: meta(id) }));
 }
+/** Minimal: the hard decisions are made in code. Against "low" it passed the same 59 of 59 cases, a third faster (evals/results, 24 Dec). */
 export const reasoningEffort = () => {
-  const v = process.env.GENIE_REASONING ?? 'low';
-  return (['minimal', 'low', 'medium', 'high'] as const).find((x) => x === v) ?? 'low';
+  const v = process.env.GENIE_REASONING ?? 'minimal';
+  return (['minimal', 'low', 'medium', 'high'] as const).find((x) => x === v) ?? 'minimal';
 };
 export function costUsd(id: string, u: { input: number; cached: number; output: number }): number | null {
   const p = PRICES[id];
