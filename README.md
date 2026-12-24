@@ -120,8 +120,9 @@ npm run evals -- --url https://your-app    # end-to-end agent evals
 - Muse called `preview_order` although the app does that anyway: one model call too many in every order.
 - "Filter coffee", which nobody sells, took nine tool calls and 22 seconds. Muse now knows that one search covers the whole city.
 - An order in the same message as an allergy was forgotten once the allergy question was answered.
+- After an order for "something spicy under 300", a plain "masala dosa" in the same chat got the spicy one. The cart had forgotten the old wishes, but Muse still read them in the chat. It now reads only what was said since the last order. (Found later, by ordering twice by hand.)
 
-The first, second and last are fixed in code and have tests. The other two are fixed by telling Muse, which is weaker: the coffee request now takes three tool calls instead of nine, but no test can promise that. Every full run since then scored 59 of 59.
+Greeting, "keep it", the forgotten order and the old wishes are fixed in code and have tests. The other two are fixed by telling Muse, which is weaker: the coffee request now takes three tool calls instead of nine, but no test can promise that. Every full run since then scored 59 of 59.
 
 How to read this honestly:
 
@@ -189,7 +190,7 @@ Five of our own older assertions had to change with this, on purpose: a preview 
 | Where | How AI was used | How it was checked |
 |---|---|---|
 | Research and plan | Claude compared libraries, hosts and models from their official docs. ChatGPT then reviewed the plan | Claims were re-tested by script. The review caught the `now()` expiry bug above |
-| Code, tests, UI | Written by Claude, directed by the author | 879 automated tests, 40-way order races on real Postgres, thousands of random conversations with three screens open at once, and about 75 deliberate bugs put in to check that a test catches each one |
+| Code, tests, UI | Written by Claude, directed by the author | 880 automated tests, 40-way order races on real Postgres, thousands of random conversations with three screens open at once, and about 75 deliberate bugs put in to check that a test catches each one |
 | Code review 1 | ChatGPT reviewed the finished code and wrote 11 tests; 9 failed | All 9 were reproduced, then fixed. They are kept in `tests/review.test.ts` |
 | Code review 2 | ChatGPT reviewed the fixes and wrote 21 more tests; 18 failed | All 18 were reproduced, then fixed. They are kept unchanged in `tests/followup.test.ts` and `tests/followup.pg.test.ts` |
 | Code review 3 | ChatGPT reviewed those fixes and wrote 32 more tests; 24 failed | All 24 were reproduced, then fixed by reversing the default from "act" to "ask". They are kept unchanged in `tests/third-review.test.ts` and `tests/http/tabs.test.mjs` |

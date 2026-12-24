@@ -631,11 +631,25 @@ function slim(name: string, out: ToolOutput): unknown {
 
 /** Tools with consequences are never given to a model. Code calls them, on the user's word. A question gets no cart tool either. */
 const CODE_ONLY = new Set(['place_order', 'cancel_order']);
+/**
+ * Limits and wishes belong to one order. The cart forgets them once it is placed, so the model must not read them
+ * again in the old messages: "something spicy under 300" is not part of the next "masala dosa".
+ */
+function sinceLastOrder(history: GenieMessage[]) {
+  const orderIn = (m: GenieMessage) => m.parts.flatMap((p) => (p.type === 'dynamic-tool' && p.toolName === 'place_order' && p.state === 'output-available' ? [p.output as ToolOutput] : [])).find((o) => o.ok);
+  const at = history.findLastIndex((m) => orderIn(m));
+  if (at < 0) return { recent: history, placed: undefined };
+  const o = orderIn(history[at]!)!;
+  const items = (o.items as { quantity: number; name: string; dish_id: string }[] | undefined ?? []).map((i) => `${i.quantity} x ${i.name} [${i.dish_id}]`).join('; ');
+  return { recent: history.slice(at + 1), placed: `Already ordered in this chat: ${items} from ${o.restaurant.name}. The cart is for a new order.` };
+}
+
 /** Returns what the model said, or null if no model was available and nothing happened. */
 async function runModel(o: {
   tools: TurnTools; progress: Progress; context: string; history: GenieMessage[]; signal?: AbortSignal; write: (c: Chunk) => void; meta: TurnMetadata;
 }): Promise<string | null> {
   const { tools: t } = o;
+  const { recent, placed } = sinceLastOrder(o.history);
   const allowed = toolDefs!.filter((d) => !CODE_ONLY.has(d.name) && (d.name !== 'add_to_cart' || mayChange(t.may)));
   const toolset: ToolSet = Object.fromEntries(allowed.map((d) => [d.name, dynamicTool({
     description: d.description ?? '',
@@ -643,7 +657,7 @@ async function runModel(o: {
     execute: async (args, { toolCallId }) => slim(d.name, await t.run(d.name, (args ?? {}) as Record<string, unknown>, toolCallId)) as never,
   })]));
   const messages: ModelMessage[] = [
-    ...o.history.slice(-10).map((m): ModelMessage => ({ role: m.role as 'user' | 'assistant', content: m.parts.map((p) => (p.type === 'text' ? p.text : '')).filter(Boolean).join('\n').slice(0, 1500) || '(showed a card)' })),
+    ...recent.slice(-10).map((m): ModelMessage => ({ role: m.role as 'user' | 'assistant', content: m.parts.map((p) => (p.type === 'text' ? p.text : '')).filter(Boolean).join('\n').slice(0, 1500) || '(showed a card)' })),
     { role: 'user', content: t.text },
   ];
 
@@ -654,7 +668,7 @@ async function runModel(o: {
     try {
       const result = streamText({
         model,
-        instructions: `${INSTRUCTIONS}\n\nCurrent situation\n${o.context}`,
+        instructions: `${INSTRUCTIONS}\n\nCurrent situation\n${o.context}${placed ? `\n${placed}` : ''}`,
         messages,
         tools: toolset,
         stopWhen: isStepCount(MAX_STEPS),

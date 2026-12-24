@@ -543,6 +543,22 @@ describe('what the first live run with Muse showed', () => {
     await c.send('yes');
     expect(await listOrders(db, u)).toHaveLength(1);
   });
+  it('what was asked for one order is not read again for the next', async () => {
+    const u = await user(db, 'veg'), c = chat(u);
+    const m = scripted('m', [...pick('I picked a spicy one.'), ...pick('I picked the top rated one.'), { text: 'You can swap it.' }]);
+    setTestModels([m]);
+    await c.send('something spicy under 300, a masala dosa');
+    await c.send('yes');
+    expect(await listOrders(db, u)).toHaveLength(1);
+    await c.send('ek masala dosa');
+    await c.send('is it big enough for two');
+    const calls = m.model.doStreamCalls.map((x) => JSON.stringify(x.prompt));
+    expect(calls[0]).toContain('something spicy under 300');
+    expect(calls[2]).toContain('Already ordered in this chat: 1 x Masala Dosa (Large) [D2118]');
+    expect(calls[2]).not.toContain('something spicy under 300');
+    expect(calls.at(-1)).toContain('ek masala dosa'); // within one order it still remembers
+    expect(calls.at(-1)).not.toContain('something spicy under 300');
+  });
   it('but a side question that ends with a question of its own leaves the card alone', async () => {
     const u = await user(db, 'veg'), c = chat(u);
     setTestModels([scripted('m', [...pick('I picked the top rated one.'), { text: 'About 20 minutes. Do you want a lassi too?' }])]);
